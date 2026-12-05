@@ -1,0 +1,12 @@
+# Zenys OS: без snap. Firefox идва от официалното APT хранилище на Mozilla.
+Package: snapd
+Pin: release *
+Pin-Priority: -1
+
+Package: firefox* thunderbird*
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+
+Package: firefox* thunderbird*
+Pin: release o=Ubuntu
+Pin-Priority: -1

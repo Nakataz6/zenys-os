@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Zenys OS
+Name[bg]=Инсталирай Zenys OS
+Comment=Install Zenys OS on this computer
+Comment[bg]=Инсталирай Zenys OS на този компютър
+Exec=sudo -E calamares -D6
+Icon=zenys-logo
+Terminal=false
+Categories=System;

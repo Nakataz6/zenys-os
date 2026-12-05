@@ -1,0 +1,46 @@
+# Zenys OS
+
+Чиста и красива операционна система за всеки ден, изградена върху **Ubuntu 26.04 LTS** и **KDE Plasma 6**.
+Версия **1.0 „Искра“**.
+
+## Какво има вътре
+
+- **Визия Zenys:** тъмно нощно синьо, лого Z в синьо-оранжево, горна лента с дата и час и плаващ Dock отдолу.
+- **Собствени екрани:** меню при стартиране (GRUB), екран при зареждане (Plymouth), вход (SDDM) и инсталатор (Calamares).
+- **Програми:** Firefox (официалният, не snap), LibreOffice, Dolphin, Konsole, Kate, Okular, Gwenview, Elisa, VLC и Haruna.
+- **Магазин:** Discover + Flathub (Flatpak). Snap няма.
+- **Драйвери:** NVIDIA 620 (open), подписан за Secure Boot; фърмуер за Wi-Fi и Bluetooth.
+- **Език:** български по подразбиране, клавиатура US + BG (фонетична), превключване с Alt+Shift, часова зона Europe/Sofia.
+
+## Сглобяване на ISO
+
+Нужна е машина с Ubuntu 24.04+ или Debian 12+, около 25 GB свободно място и интернет.
+
+```bash
+sudo apt install debootstrap xorriso squashfs-tools mtools dosfstools grub-pc-bin grub-efi-amd64-bin grub-common python3-pil
+sudo ./build.sh
+```
+
+Резултатът е в `out/zenys-os-1.0-amd64.iso`.
+
+Етапите могат да се пускат и поотделно: `bootstrap`, `chroot`, `iso`, `clean`.
+
+## Структура
+
+| Път | Какво е |
+|---|---|
+| `build.sh` | Сглобява ISO-то |
+| `config/zenys.conf` | Версия, име, основа на Ubuntu |
+| `config/packages.list` | Списък с пакетите в системата |
+| `config/chroot-setup.sh` | Настройки вътре в системата |
+| `includes.chroot/` | Файлове, които се копират директно в системата (теми, лого, тапети, настройки) |
+| `iso/grub/grub.cfg` | Меню на инсталационната флашка |
+| `tools/make-artwork.py` | Генерира тапетите, логото и екрана при стартиране |
+
+## Запис на флашка
+
+Използвай [Ventoy](https://www.ventoy.net), balenaEtcher или Rufus (в режим DD), или в Linux:
+
+```bash
+sudo dd if=out/zenys-os-1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```

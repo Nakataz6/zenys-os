@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Zenys OS" } ],
+        "Category": "",
+        "Description": "Zenys OS - тъмна тема с горна лента и Dock",
+        "Description[bg]": "Zenys OS - тъмна тема с горна лента и Dock",
+        "Id": "org.zenys.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

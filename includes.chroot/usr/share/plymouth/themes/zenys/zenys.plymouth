@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenys OS
+Description=Zenys OS boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenys
+ScriptFile=/usr/share/plymouth/themes/zenys/zenys.script

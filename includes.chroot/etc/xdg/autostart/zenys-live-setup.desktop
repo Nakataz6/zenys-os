@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys live setup
+Exec=/usr/bin/zenys-live-setup
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1
