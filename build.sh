@@ -105,19 +105,24 @@ stage_iso() {
         > "$ISODIR/casper/filesystem.manifest"
     cp "$HERE/config/live-only.list" "$ISODIR/casper/filesystem.manifest-remove"
 
-    log "iso: компресиране на системата (squashfs)"
-    mksquashfs "$ROOTFS" "$ISODIR/casper/filesystem.squashfs" \
-        -noappend -comp xz -b 1M -Xdict-size 100% \
-        -e boot/grub -e var/cache/apt/archives -e tmp
+    # squashfs се прави наново само ако системата е променена след последния път
+    local sq="$WORK/filesystem.squashfs"
+    if [ ! -f "$sq" ] || [ "$WORK/.chroot-done" -nt "$sq" ]; then
+        log "iso: компресиране на системата (squashfs)"
+        mksquashfs "$ROOTFS" "$sq" \
+            -noappend -comp xz -b 1M -Xdict-size 100% \
+            -e boot/grub -e var/cache/apt/archives -e tmp
+    else
+        log "iso: системата не е променена, ползвам готовия squashfs"
+    fi
+    ln "$sq" "$ISODIR/casper/filesystem.squashfs" 2>/dev/null || cp "$sq" "$ISODIR/casper/filesystem.squashfs"
     du -sx --block-size=1 "$ROOTFS" | cut -f1 > "$ISODIR/casper/filesystem.size"
 
     log "iso: меню за стартиране (GRUB)"
     cp -r "$HERE/iso/grub/." "$ISODIR/boot/grub/"
     sed -i "s/@VERSION@/$ZENYS_VERSION/g; s/@CODENAME@/$ZENYS_CODENAME/g" "$ISODIR/boot/grub/grub.cfg"
-    cp -r "$ROOTFS/usr/share/grub/themes/zenys" "$ISODIR/boot/grub/themes/" 2>/dev/null || {
-        mkdir -p "$ISODIR/boot/grub/themes"
-        cp -r "$HERE/includes.chroot/usr/share/grub/themes/zenys" "$ISODIR/boot/grub/themes/"
-    }
+    mkdir -p "$ISODIR/boot/grub/themes"
+    cp -r "$HERE/includes.chroot/usr/share/grub/themes/zenys" "$ISODIR/boot/grub/themes/zenys"
     cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISODIR/boot/grub/" 2>/dev/null || true
 
     # UEFI (с Secure Boot): подписани shim + GRUB от Ubuntu
