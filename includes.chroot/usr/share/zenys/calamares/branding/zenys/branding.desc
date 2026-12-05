@@ -17,10 +17,10 @@ strings:
     versionedName:       "Zenys OS 1.0 „Искра“"
     shortVersionedName:  "Zenys 1.0"
     bootloaderEntryName: "Zenys OS"
-    productUrl:          "https://zenys.app/"
-    supportUrl:          "https://zenys.app/help"
-    knownIssuesUrl:      "https://zenys.app/help"
-    releaseNotesUrl:     "https://zenys.app/"
+    productUrl:          "https://github.com/Nakataz6/zenys-os"
+    supportUrl:          "https://github.com/Nakataz6/zenys-os/issues"
+    knownIssuesUrl:      "https://github.com/Nakataz6/zenys-os/issues"
+    releaseNotesUrl:     "https://github.com/Nakataz6/zenys-os"
     donateUrl:           ""
 
 images:

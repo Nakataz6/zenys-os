@@ -69,9 +69,9 @@ VERSION="${ZENYS_VERSION} (${ZENYS_CODENAME})"
 VERSION_CODENAME=${UBUNTU_SUITE}
 ID=zenys
 ID_LIKE="ubuntu debian"
-HOME_URL="https://zenys.app/"
-SUPPORT_URL="https://zenys.app/help"
-BUG_REPORT_URL="https://zenys.app/help"
+HOME_URL="https://github.com/Nakataz6/zenys-os"
+SUPPORT_URL="https://github.com/Nakataz6/zenys-os/issues"
+BUG_REPORT_URL="https://github.com/Nakataz6/zenys-os/issues"
 LOGO=zenys-logo
 UBUNTU_CODENAME=${UBUNTU_SUITE}
 EOF
