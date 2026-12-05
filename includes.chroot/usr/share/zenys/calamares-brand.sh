@@ -1,2 +1,33 @@
 #!/bin/bash
-echo "calamares branding: TODO"
+# Zenys OS - превръща настройките на Calamares от Kubuntu в Zenys OS.
+# Изпълнява се от chroot-setup.sh след инсталирането на calamares-settings-kubuntu.
+set -euo pipefail
+C=/etc/calamares
+M=$C/modules
+
+# Брандинг
+rm -rf "$C/branding/zenys"
+cp -r /usr/share/zenys/calamares/branding/zenys "$C/branding/zenys"
+sed -i 's/^branding:.*/branding: zenys/' "$C/settings.conf"
+
+# Чиста инсталация: без страницата за избор на пакети (snap и др. от Kubuntu)
+sed -i '/^  - pkgselect$/d; /contextualprocess@pkgselect_action/d; /contextualprocess@pkgselect_snap_action/d' \
+    "$C/settings.conf"
+
+# Имена
+sed -i 's/^distribution:.*/distribution: Zenys/' "$M/automirror.conf"
+sed -i 's/kubuntu_boot/zenys_boot/; s/kubuntu_2604/zenys_os/' "$M/partition.conf"
+sed -i 's/^batch-identifier:.*/batch-identifier: zenys-1.0-${DATE}/' "$M/oemid.conf"
+sed -i 's|^showDonateUrl:.*|showDonateUrl: false|; s|https://networkcheck.kde.org|http://connectivity-check.ubuntu.com|' \
+    "$M/welcome.conf"
+
+# Пакети, които се махат от инсталираната система
+grep -q '^      - casper$' "$M/packages.conf" || sed -i 's/      - kubuntu-installer-prompt/      - kubuntu-installer-prompt\n      - casper/' "$M/packages.conf"
+sed -i '/libreoffice-help-\$LOCALE/d' "$M/packages.conf"
+
+# Стартер
+sed -i "s/sudo -H -u kubuntu firefox/sudo -H -u ${ZENYS_LIVE_USER:-zenys} firefox/" /usr/bin/calamares-launch-normal
+rm -f /usr/share/applications/kubuntu-calamares.desktop /usr/share/applications/calamares-launch-oem.desktop
+
+
+echo "Calamares: брандинг Zenys OS приложен"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Zenys OS - изпълнява се ВЪТРЕ в системата (chroot) от build.sh
 set -euo pipefail
-source /tmp/zenys/zenys.conf
+set -a; source /tmp/zenys/zenys.conf; set +a
 export DEBIAN_FRONTEND=noninteractive
 APT="apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 
@@ -10,6 +10,18 @@ step() { printf '\n--- %s\n' "$*"; }
 # Без стартиране на услуги по време на сглобяването
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod +x /usr/sbin/policy-rc.d
+# Скриптовете на пакетите питат "uname -r" и получават ядрото на машината за сглобяване.
+# По време на сглобяването uname връща ядрото, инсталирано в Zenys OS.
+mkdir -p /usr/local/sbin
+cat > /usr/local/sbin/uname <<'UNAME'
+#!/bin/sh
+if [ "$1" = "-r" ]; then
+    k="$(ls -1 /lib/modules 2>/dev/null | sort -V | tail -1)"
+    [ -n "$k" ] && { echo "$k"; exit 0; }
+fi
+exec /usr/bin/uname "$@"
+UNAME
+chmod +x /usr/local/sbin/uname
 
 step "APT хранилища"
 rm -f /etc/apt/sources.list
@@ -42,7 +54,7 @@ EOF
 
 step "Пакети"
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages.list)
-$APT install "${PKGS[@]}"
+$APT install "${PKGS[@]}" || { dpkg --configure -a; $APT install -f; $APT install "${PKGS[@]}"; }
 
 step "Име на системата"
 # os-release се презаписва при обновяване на base-files, затова го пренасочваме
@@ -113,8 +125,9 @@ $APT autoremove --purge
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /tmp/* /var/tmp/*
 mkdir -p /var/lib/apt/lists/partial
+rm -f "/boot/initrd.img-$(/usr/bin/uname -r)"   # остатък за ядрото на машината за сглобяване
 update-initramfs -u -k all
-rm -f /usr/sbin/policy-rc.d
+rm -f /usr/sbin/policy-rc.d /usr/local/sbin/uname
 : > /etc/machine-id
 rm -f /var/lib/dbus/machine-id
 rm -f /etc/resolv.conf && ln -s ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf

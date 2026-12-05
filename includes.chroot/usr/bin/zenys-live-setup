@@ -5,3 +5,13 @@ desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 mkdir -p "$desk"
 cp /usr/share/zenys/install-zenys.desktop "$desk/install-zenys.desktop"
 chmod +x "$desk/install-zenys.desktop"
+mkdir -p "$HOME/.local/share/applications"
+cp /usr/share/zenys/install-zenys.desktop "$HOME/.local/share/applications/"
+# В live сесията: без заключване и без угасване на екрана
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false
+for p in AC Battery LowBattery; do
+    kwriteconfig6 --file powerdevilrc --group "$p" --group Display --key TurnOffDisplayWhenIdle false
+    kwriteconfig6 --file powerdevilrc --group "$p" --group Display --key DimDisplayWhenIdle false
+    kwriteconfig6 --file powerdevilrc --group "$p" --group SuspendAndShutdown --key AutoSuspendAction 0
+done

@@ -74,7 +74,7 @@ stage_chroot() {
     fi
     mount_chroot
     log "chroot: инсталиране на пакети (това отнема време)"
-    chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+    chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
         LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive \
         bash /tmp/zenys/chroot-setup.sh
     umount_chroot
