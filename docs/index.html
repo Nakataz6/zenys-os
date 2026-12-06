@@ -177,6 +177,17 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 #lightbox::backdrop{background:rgba(3,6,15,.85);backdrop-filter:blur(4px)}
 #lightbox img{display:block;max-width:94vw;max-height:92vh;border-radius:12px}
 #lightbox button{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}
+.soon{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:760px;margin:44px auto 0;text-align:left}
+.soon-card{position:relative;padding:24px;border-radius:18px;background:var(--panel);border:1px dashed rgba(255,200,80,.45);overflow:hidden;transition:transform .3s}
+.soon-card:hover{transform:translateY(-6px) rotate(-.6deg)}
+.soon-card h3{margin:0 0 6px;font-size:22px}
+.soon-card.pro h3 b{color:#ffcf5a}
+.soon-card.lite h3 b{color:#7fc4ff}
+.soon-card p{margin:0;color:var(--dim);font-size:15px}
+.soon-card .badge{position:absolute;top:16px;right:16px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#ffe07a,#f2a91c);color:#2a1700;animation:badge 2s ease-in-out infinite}
+@keyframes badge{0%,100%{transform:scale(1)}50%{transform:scale(1.12) rotate(-4deg)}}
+.soon-pill{display:inline-block;margin-top:16px;padding:7px 16px;border-radius:999px;background:rgba(255,200,80,.12);border:1px solid rgba(255,200,80,.4);color:#ffe2a0;font-size:14px;text-decoration:none}
+.soon-pill:hover{background:rgba(255,200,80,.22);color:#fff}
 </style>
 </head>
 <body>
@@ -211,6 +222,7 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
       <a class="btn ghost" href="#install">Как се инсталира</a>
     </div>
     <small class="fadeup" style="animation-delay:1.8s">Безплатно · 64-битови компютри · на основата на Linux</small>
+    <a class="soon-pill fadeup" style="animation-delay:2.1s" href="#download">🚀 Скоро: <b>Zenys Pro</b> и <b>Zenys Lite</b></a>
   </div>
   <a class="scrollcue" href="#features" aria-label="Надолу"></a>
 </header>
@@ -330,6 +342,10 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
         Изтегли последната версия
       </a>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
+    </div>
+    <div class="soon">
+      <div class="soon-card pro"><span class="badge">Скоро</span><h3>Zenys <b>Pro</b></h3><p>За работа и програмиране: VS Code, Git, Arduino IDE, Docker, резервни копия и криптиран диск.</p></div>
+      <div class="soon-card lite"><span class="badge">Скоро</span><h3>Zenys <b>Lite</b></h3><p>За по-стари компютри: по-лека и по-бърза, върви и с 2–4 GB RAM.</p></div>
     </div>
     <p class="sub" style="margin:40px auto 0">Харесва ли ти? Сподели Zenys с приятели:</p>
     <div class="share">
@@ -464,15 +480,46 @@ document.querySelectorAll('.gallery button').forEach(b=>b.addEventListener('clic
 lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()});
 // ---------- Зени ----------
 (function(){
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const z=document.getElementById('zeni'),bub=document.getElementById('zbubble'),cl=document.getElementById('zclose');
  if(localStorage.getItem('zeniOff')==='1')return;
  z.hidden=false;cl.hidden=false;
  const say=(t,ms)=>{bub.textContent=t;bub.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>bub.classList.remove('show'),ms||4200)};
  const act=c=>{z.classList.remove(c);void z.offsetWidth;z.classList.add(c);setTimeout(()=>z.classList.remove(c),2200)};
- const tips=['Здрасти! Аз съм Зени 👋','Знаеше ли, че при Linux почти няма вируси? 🛡️','Пробвай ме от флашка, без да пипаш Windows!','Старт менюто е в центъра, точно където го търсиш 😉','Драйверът за видеокартата се слага сам. Магия! ✨','Има и лесна инсталация: избираш я от менюто при стартиране.','Безплатно е. Завинаги. Без абонаменти 💛','Гъделичкаш ме! 🤭','Хайде, натисни златния бутон „Изтегли“!','Пиши ни във „Проблем?“, ако нещо не тръгне.'];
+ const tips=['Здрасти! Аз съм Зени 👋','Знаеше ли, че при Linux почти няма вируси? 🛡️','Пробвай ме от флашка, без да пипаш Windows!','Старт менюто е в центъра, точно където го търсиш 😉','Драйверът за видеокартата се слага сам. Магия! ✨','Има и лесна инсталация: избираш я от менюто при стартиране.','Безплатно е. Завинаги. Без абонаменти 💛','Гъделичкаш ме! 🤭','Хайде, натисни златния бутон „Изтегли“!','Пиши ни във „Проблем?“, ако нещо не тръгне.','Скоро идват Zenys Pro и Zenys Lite! 🚀'];
  let ti=0,idle;
  const wake=()=>{if(z.classList.contains('sleep')){z.classList.remove('sleep');say('А? Тук съм! 😳',2200)}clearTimeout(idle);idle=setTimeout(()=>{z.classList.add('sleep');bub.classList.remove('show')},25000)};
- setTimeout(()=>{z.classList.add('on');setTimeout(()=>{act('wave');say(tips[0]);ti=1},900)},2600);
+ const heroBtn=document.querySelector('.hero .btn.main');
+ const svg=z.querySelector('svg'),pupilsI=z.querySelectorAll('.pupil');
+ const look=(x)=>pupilsI.forEach(p=>p.style.transform='translate('+x+'px,0)');
+ const intro=async()=>{
+  const r=heroBtn.getBoundingClientRect(),W=z.offsetWidth,H=z.offsetHeight;
+  if(r.bottom<0||r.top>innerHeight)return false;
+  const st=z.style;st.transition='none';st.transform='none';st.right='auto';st.bottom='auto';
+  st.left=(r.left+r.width*0.72-W/2)+'px';st.top=(r.bottom-H)+'px';st.zIndex='1';
+  st.clipPath='inset(-400px -400px 0 -400px)';z.classList.add('on');
+  const A=(el,k,o)=>el.animate(k,Object.assign({fill:'forwards',easing:'ease-in-out'},o)).finished;
+  const ty=v=>'translateY('+v+'px)';
+  await A(svg,[{transform:ty(H)},{transform:ty(H*0.42)}],{duration:700,easing:'cubic-bezier(.3,1.5,.6,1)'});   // връхчето на главата
+  await A(svg,[{transform:ty(H*0.42)+' rotate(0)'},{transform:ty(H*0.38)+' rotate(-12deg)'},{transform:ty(H*0.42)+' rotate(12deg)'},{transform:ty(H*0.40)+' rotate(0)'}],{duration:600});
+  await A(svg,[{transform:ty(H*0.40)},{transform:ty(H*0.12)}],{duration:450,easing:'cubic-bezier(.3,1.6,.6,1)'});   // поглежда
+  look(-4);await new Promise(t=>setTimeout(t,450));look(4);await new Promise(t=>setTimeout(t,450));look(0);
+  const bs=bub.style;bs.right='auto';bs.bottom='auto';bs.left=(r.left+r.width*0.72+W/2-10)+'px';bs.top=(r.top-70)+'px';
+  bub.textContent='Пссст… 👀';bub.classList.add('show');
+  await new Promise(t=>setTimeout(t,900));
+  await A(svg,[{transform:ty(H*0.12)},{transform:ty(H*0.5)+' scale(1.2,.7)'}],{duration:220});              // клекване
+  bub.classList.remove('show');st.clipPath='';st.zIndex='40';
+  const svgSpring=A(svg,[{transform:ty(H*0.5)+' scale(1.2,.7)'},{transform:'translateY(0) scale(.85,1.2)'},{transform:'none'}],{duration:500});
+  const end={x:innerWidth-W-22,y:innerHeight-H-18},start=z.getBoundingClientRect(),dx=end.x-start.left,dy=end.y-start.top;
+  await svgSpring;
+  await A(z,[{transform:'translate(0,0) rotate(0)'},{transform:'translate('+dx*0.5+'px,'+(Math.min(dy,0)-220)+'px) rotate(200deg)',offset:.5},{transform:'translate('+dx+'px,'+dy+'px) rotate(360deg)'}],{duration:1100,easing:'cubic-bezier(.4,0,.6,1)'});
+  z.getAnimations().forEach(a=>a.cancel());svg.getAnimations().forEach(a=>a.cancel());
+  ['left','top','right','bottom','zIndex','transform','transition'].forEach(k=>st[k]='');bs.left=bs.top=bs.right=bs.bottom='';
+  act('jump');setTimeout(()=>{act('wave');say(tips[0]);ti=1},500);
+  return true;
+ };
+ setTimeout(async()=>{let ok=false;if(!reduce&&heroBtn&&scrollY<200){try{ok=await intro()}catch(e){ok=false}}
+  if(!ok){z.classList.add('on');setTimeout(()=>{act('wave');say(tips[0]);ti=1},900)}},2600);
  const poke=()=>{act('jump');say(tips[ti]);ti=(ti+1)%tips.length;wake()};
  z.addEventListener('click',poke);z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();poke()}});
  cl.addEventListener('click',()=>{say('Чао! 👋',1200);setTimeout(()=>{z.classList.remove('on');bub.classList.remove('show');cl.hidden=true;localStorage.setItem('zeniOff','1')},900)});
@@ -483,7 +530,7 @@ lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()
  addEventListener('scroll',wake,{passive:true});
  // реагира на бутона „Изтегли“ и на секциите
  document.querySelectorAll('.btn.main').forEach(b=>b.addEventListener('mouseenter',()=>{if(z.classList.contains('on')){act('jump');say('Да! Точно този! 🤩',2000)}}));
- const lines={features:'Ето защо ме харесват 😎',look:'Виж как се отваря менюто!',install:'Само 4 стъпки. Лесно е!',faq:'Питай смело 🙂',report:'Опиши какво стана. Ще помогнем!',download:'Хайде, изтегли ме! 💾'};
+ const lines={features:'Ето защо ме харесват 😎',look:'Виж как се отваря менюто!',install:'Само 4 стъпки. Лесно е!',faq:'Питай смело 🙂',report:'Опиши какво стана. Ще помогнем!',download:'Хайде, изтегли ме! А скоро и Pro и Lite 🚀'};
  const seen={};const io=new IntersectionObserver(es=>es.forEach(e=>{const id=e.target.id;if(e.isIntersecting&&!seen[id]&&z.classList.contains('on')){seen[id]=1;act('wave');say(lines[id],3000)}}),{threshold:.5});
  Object.keys(lines).forEach(id=>{const el=document.getElementById(id);el&&io.observe(el)});
  wake();
