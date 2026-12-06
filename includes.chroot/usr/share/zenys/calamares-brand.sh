@@ -21,6 +21,9 @@ sed -i "s/^batch-identifier:.*/batch-identifier: zenys-${ZENYS_VERSION:-2.0}-\${
 sed -i 's|^showDonateUrl:.*|showDonateUrl: false|; s|https://networkcheck.kde.org|http://connectivity-check.ubuntu.com|' \
     "$M/welcome.conf"
 
+# Часова зона по подразбиране: София (ако няма интернет за автоматично откриване)
+sed -i 's/^region:.*/region: "Europe"/; s/^zone:.*/zone: "Sofia"/' "$M/locale.conf"
+
 # Пакети, които се махат от инсталираната система
 grep -q '^      - casper$' "$M/packages.conf" || sed -i 's/      - kubuntu-installer-prompt/      - kubuntu-installer-prompt\n      - casper/' "$M/packages.conf"
 sed -i '/libreoffice-help-\$LOCALE/d' "$M/packages.conf"

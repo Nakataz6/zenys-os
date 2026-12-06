@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys easy install
+Exec=/usr/bin/zenys-easy-install
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

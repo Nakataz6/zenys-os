@@ -1,0 +1,22 @@
+#!/bin/sh
+# Zenys OS: "Лесна инсталация" - ако флашката е стартирана от реда
+# "Инсталирай Zenys OS (лесна инсталация)" (zenys.install=auto), инсталаторът
+# се отваря сам на цял екран, с всичко предварително избрано:
+# български, София, "Изтрий диска и инсталирай", ext4, swap файл.
+# Преди да запише нещо на диска, Calamares пита за потвърждение.
+grep -qw boot=casper /proc/cmdline || exit 0
+grep -qw zenys.install=auto /proc/cmdline || exit 0
+C=/etc/calamares
+sudo sh -s <<'EOS'
+C=/etc/calamares
+# Изтриване на диска е избрано по подразбиране (дискът се избира/потвърждава на същата страница)
+sed -i '/^initialPartitioningChoice:/d' $C/modules/partition.conf
+echo 'initialPartitioningChoice: erase' >> $C/modules/partition.conf
+# Изричен въпрос "Сигурни ли сте?" преди записа на диска
+sed -i '/^prompt-install:/d' $C/settings.conf
+echo 'prompt-install: true' >> $C/settings.conf
+# Цял екран
+sed -i 's/^windowExpanding:.*/windowExpanding: fullscreen/' $C/branding/zenys/branding.desc
+EOS
+sleep 3   # нека работният плот се зареди
+exec sudo /usr/bin/calamares-launch-normal
