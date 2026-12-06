@@ -78,6 +78,72 @@ details p{margin:10px 0 0;color:var(--dim)}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 @media (max-width:640px){nav .links{display:none}header.hero{min-height:560px}.hero p.lead{font-size:18px}section{padding:56px 0}}
+/* ---------- анимации ---------- */
+header.hero{overflow:hidden;background:#060b18}
+header.hero .bgimg{position:absolute;inset:-4%;background:url(assets/wallpaper.jpg) center/cover no-repeat;animation:kb 26s ease-in-out infinite alternate;will-change:transform}
+@keyframes kb{from{transform:scale(1.12) translateY(2%)}to{transform:scale(1) translateY(0)}}
+header.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+header.hero::after{z-index:1}
+.hero .wrap{z-index:2}
+.sun{position:relative;display:inline-block}
+.sun::before{content:"";position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,170,70,.55),rgba(255,120,40,.18) 40%,transparent 68%);animation:glow 4s ease-in-out infinite;z-index:-1}
+.sun::after{content:"";position:absolute;left:50%;top:50%;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;z-index:-1;opacity:.45;
+  background:repeating-conic-gradient(from 0deg,rgba(255,190,110,.22) 0 4deg,transparent 4deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%);animation:spin 60s linear infinite}
+@keyframes glow{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero img.logo{animation:rise 1.6s cubic-bezier(.2,.9,.2,1.15) both,float 6s ease-in-out 1.6s infinite;filter:drop-shadow(0 10px 30px rgba(255,140,40,.45))}
+@keyframes rise{from{transform:translateY(120px) scale(.4) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hero h1 .ch{color:var(--text);display:inline-block;animation:drop .8s cubic-bezier(.2,.9,.25,1.3) both}
+@keyframes drop{from{transform:translateY(-60px) rotateX(90deg);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+.hero h1 span.os{background:linear-gradient(90deg,#ff9a2e,#ffd27a,#ff9a2e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;animation:drop .8s cubic-bezier(.2,.9,.25,1.3) 1s both,shine 3s linear 1.8s infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.fadeup{animation:fadeup .9s ease both}
+@keyframes fadeup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.rot{display:inline-block;min-width:1ch;color:#ffc074;font-weight:700;border-right:2px solid #ffc074;padding-right:3px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{border-color:transparent}}
+.btn.main.pulse{position:relative;overflow:hidden;animation:pulse 2.4s ease-in-out infinite}
+.btn.main.pulse::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:sweep 3.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,154,46,.55)}50%{box-shadow:0 0 0 14px rgba(255,154,46,0)}}
+@keyframes sweep{0%,55%{left:-60%}100%{left:130%}}
+.scrollcue{position:absolute;left:50%;bottom:22px;z-index:2;width:28px;height:44px;margin-left:-14px;border:2px solid rgba(255,255,255,.55);border-radius:16px}
+.scrollcue::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:wheel 1.8s ease-in-out infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(16px)}}
+.reveal{opacity:0;transform:translateY(40px) scale(.97);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.card{transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.card:hover{transform:translateY(-6px);border-color:rgba(255,154,46,.45);box-shadow:0 18px 40px -18px rgba(255,140,40,.45)}
+.card:hover .ico{animation:wiggle .6s ease}
+@keyframes wiggle{25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(10deg) scale(1.1)}}
+/* живото демо на работния плот */
+.preview .menu{transform-origin:50% 100%;animation:menu 7s ease-in-out infinite}
+@keyframes menu{0%,12%{opacity:0;transform:translateX(-50%) translateY(30px) scale(.9)}20%,70%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}78%,100%{opacity:0;transform:translateX(-50%) translateY(30px) scale(.9)}}
+.preview .bar i.z{animation:press 7s ease-in-out infinite}
+@keyframes press{0%,9%{transform:scale(1)}12%{transform:scale(.8)}15%,100%{transform:scale(1)}}
+.preview .bar i:nth-child(2){animation:bounce 7s ease-in-out infinite}
+@keyframes bounce{0%,80%{transform:translateY(0)}83%{transform:translateY(-55%)}86%{transform:translateY(0)}89%{transform:translateY(-35%)}92%{transform:translateY(0)}95%{transform:translateY(-15%)}98%,100%{transform:translateY(0)}}
+.preview .cursor{position:absolute;width:2.2%;max-width:22px;left:70%;top:60%;animation:cur 7s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+@keyframes cur{0%{left:70%;top:60%}10%,14%{left:41.2%;top:93%}24%{left:48%;top:50%}62%{left:48%;top:50%}74%,84%{left:44.6%;top:93%}100%{left:70%;top:60%}}
+.preview .menu .apps i{animation:pop 7s ease both infinite}
+@keyframes pop{0%,18%{transform:scale(.3);opacity:0}26%,70%{transform:none;opacity:1}78%,100%{opacity:0}}
+/* сподели и проблем */
+.share{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.share button,.share a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .2s,background .2s}
+.share button:hover,.share a:hover{transform:translateY(-3px);background:rgba(255,255,255,.11);color:var(--text)}
+.share .dot{width:10px;height:10px;border-radius:50%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:#1b2a4f;border:1px solid rgba(255,154,46,.5);color:#fff;padding:12px 20px;border-radius:12px;z-index:50;transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+.toast.show{transform:translate(-50%,0)}
+form.report{max-width:720px;display:grid;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px}
+form.report label{display:grid;gap:6px;font-weight:600;font-size:15px}
+form.report input,form.report select,form.report textarea{font-family:inherit;font-size:15px;line-height:1.5;color:var(--text);background:#091128;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+form.report input:focus,form.report select:focus,form.report textarea:focus{outline:2px solid var(--orange);outline-offset:1px}
+form.report textarea{min-height:130px;resize:vertical}
+form.report .row{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+form.report .hint{margin:0;color:var(--dim);font-size:14px}
+form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}header.hero canvas{display:none}}
 </style>
 </head>
 <body>
@@ -91,25 +157,29 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       <a href="#apps">Програми</a>
       <a href="#install">Инсталиране</a>
       <a href="#faq">Въпроси</a>
+      <a href="#report">Проблем?</a>
     </div>
     <a class="btn main" href="#download" style="min-height:40px;padding:0 16px;font-size:15px">Изтегли</a>
   </div>
 </nav>
 
 <header class="hero">
+  <div class="bgimg" aria-hidden="true"></div>
+  <canvas id="sparks" aria-hidden="true"></canvas>
   <div class="wrap">
-    <img class="logo" src="assets/logo.png" alt="Логото на Zenys OS">
-    <h1>Zenys <span>OS</span></h1>
-    <p class="lead">Бърза, безплатна и красива операционна система на български. Удобна, без вируси и без такси.</p>
-    <div class="cta">
-      <a class="btn main" href="#download">
+    <div class="sun"><img class="logo" src="assets/logo.png" alt="Логото на Zenys OS"></div>
+    <h1 id="title" aria-label="Zenys OS">Zenys <span class="os">OS</span></h1>
+    <p class="lead fadeup" style="animation-delay:1.2s">Операционна система, която е <span class="rot" id="rot" aria-live="off">бърза</span><br>Безплатна, красива и изцяло на български.</p>
+    <div class="cta fadeup" style="animation-delay:1.5s">
+      <a class="btn main pulse" href="#download">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Изтегли Zenys OS
       </a>
       <a class="btn ghost" href="#install">Как се инсталира</a>
     </div>
-    <small>Безплатно · 64-битови компютри · на основата на Linux</small>
+    <small class="fadeup" style="animation-delay:1.8s">Безплатно · 64-битови компютри · на основата на Linux</small>
   </div>
+  <a class="scrollcue" href="#features" aria-label="Надолу"></a>
 </header>
 
 <section id="features">
@@ -143,8 +213,9 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
         <i class="z"></i><i style="background:#2b6fe0"></i><i style="background:#e8622c"></i><i style="background:#1f9d6b"></i><i style="background:#c2459a"></i><i style="background:#3b8ef0"></i><i style="background:#2a3550"></i><i style="background:#56627e"></i>
       </div>
       <div class="tray"><span>BG</span><span>Wi-Fi</span><span>17:05</span></div>
+      <svg class="cursor" viewBox="0 0 20 28" aria-hidden="true"><path d="M2 2v21l6-6 4 9 4-2-4-9h8z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>
     </div>
-    <p class="caption">Схема на работния плот. Истински снимки на екрана ще добавим с излизането на версия 2.0.</p>
+    <p class="caption">Анимирана схема: старт менюто се отваря от центъра, а иконата подскача, докато програмата се зарежда.</p>
   </div>
 </section>
 
@@ -189,7 +260,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
         <tr><td>Стартиране</td><td colspan="2">UEFI (и със Secure Boot) или стар BIOS</td></tr>
       </table>
     </div>
-    <p class="caption" style="text-align:left">Тестван на HP EliteBook 725 G4 и Lenovo LOQ 15 (Ryzen 7, RTX 4050).</p>
+    <p class="caption" style="text-align:left">Тестван на HP EliteBook 725 G4. Пробвал си го на друг компютър? Кажи ни как е минало във формата по-долу.</p>
   </div>
 </section>
 
@@ -215,6 +286,48 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       </a>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
     </div>
+    <p class="sub" style="margin:40px auto 0">Харесва ли ти? Сподели Zenys с приятели:</p>
+    <div class="share">
+      <button type="button" id="sh-native" hidden><span class="dot" style="background:#ff9a2e"></span>Сподели</button>
+      <a id="sh-fb" target="_blank" rel="noopener"><span class="dot" style="background:#1877f2"></span>Facebook</a>
+      <a id="sh-viber"><span class="dot" style="background:#7360f2"></span>Viber</a>
+      <a id="sh-wa" target="_blank" rel="noopener"><span class="dot" style="background:#25d366"></span>WhatsApp</a>
+      <a id="sh-mail"><span class="dot" style="background:#a7b4d3"></span>Имейл</a>
+      <button type="button" id="sh-copy"><span class="dot" style="background:#ffffff"></span>Копирай линка</button>
+    </div>
+  </div>
+</section>
+
+<section id="report">
+  <div class="wrap">
+    <h2>Съобщи за проблем</h2>
+    <p class="sub">Нещо не работи? Опиши го тук. Ще се отвори GitHub с попълнено съобщение – трябва ти безплатен акаунт там, за да го изпратиш. Не пиши пароли или лични данни: съобщенията се виждат от всички.</p>
+    <form class="report" id="reportForm">
+      <label>Какъв е проблемът накратко?
+        <input name="title" required maxlength="120" placeholder="Например: Wi-Fi не се свързва">
+      </label>
+      <div class="row">
+        <label>Компютър (марка и модел)
+          <input name="pc" placeholder="Например: HP EliteBook 725 G4">
+        </label>
+        <label>Откъде стартираш
+          <select name="media"><option>Инсталирана на диск</option><option>От флашка</option><option>От DVD</option><option>Във виртуална машина</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Версия на Zenys
+          <select name="ver"><option>2.0</option><option>1.0</option><option>Не знам</option></select>
+        </label>
+        <label>Вид
+          <select name="kind"><option>Нещо не работи</option><option>Драйвер / хардуер</option><option>Инсталиране</option><option>Идея за подобрение</option></select>
+        </label>
+      </div>
+      <label>Какво се случи? Какво направи преди това?
+        <textarea name="body" required placeholder="Опиши стъпка по стъпка. Ако има съобщение за грешка, препиши го."></textarea>
+      </label>
+      <p class="hint">Съвет: снимка на екрана можеш да добавиш в GitHub, след като се отвори.</p>
+      <button class="btn main" type="submit">Продължи към GitHub →</button>
+    </form>
   </div>
 </section>
 
@@ -225,5 +338,55 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   </div>
 </footer>
 
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const URL_SITE='https://nakataz6.github.io/zenys-os/';
+const TEXT='Zenys OS – бърза и безплатна система на български';
+// заглавие буква по буква
+const t=document.getElementById('title');
+if(!reduce){let i=0;
+ const wrap=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();[...c.textContent].forEach(ch=>{const s=document.createElement('span');s.className='ch';s.setAttribute('aria-hidden','true');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(.5+i++*.08)+'s';f.appendChild(s)});c.replaceWith(f)}})};wrap(t)}
+// сменящи се думи
+const words=['бърза','безплатна','сигурна','красива','на български','за игри'];
+const rot=document.getElementById('rot');let wi=0;
+if(!reduce){const type=(w,k)=>{rot.textContent=w.slice(0,k);if(k<w.length)setTimeout(()=>type(w,k+1),70);else setTimeout(()=>erase(w,w.length),1700)};
+ const erase=(w,k)=>{rot.textContent=w.slice(0,k);if(k>0)setTimeout(()=>erase(w,k-1),35);else{wi=(wi+1)%words.length;type(words[wi],1)}};
+ setTimeout(()=>erase(words[0],words[0].length),3000)}
+// искри като при изгрев
+const cv=document.getElementById('sparks');
+if(!reduce&&cv.getContext){const c=cv.getContext('2d');let W,H,P=[];const dpr=Math.min(devicePixelRatio||1,2);
+ const size=()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0)};size();addEventListener('resize',size);
+ const n=Math.min(90,Math.round(innerWidth/14));
+ const mk=y=>({x:Math.random()*W,y:y??H+10,r:Math.random()*2.2+.6,v:Math.random()*.6+.25,s:Math.random()*Math.PI*2,h:Math.random()<.6?'255,170,80':'120,180,255'});
+ for(let k=0;k<n;k++)P.push(mk(Math.random()*H));
+ let mx=-1e3,my=-1e3;cv.parentElement.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top});
+ let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);
+ (function loop(ts){requestAnimationFrame(loop);if(!vis||document.hidden)return;c.clearRect(0,0,W,H);
+  for(const p of P){p.y-=p.v;p.s+=.02;p.x+=Math.sin(p.s)*.4;const dx=p.x-mx,dy=p.y-my,d=dx*dx+dy*dy;if(d<9000){p.x+=dx/60;p.y+=dy/60}
+   if(p.y<-10)Object.assign(p,mk());const a=Math.min(1,p.y/H*1.4)*(.5+.5*Math.sin(p.s*3));
+   c.beginPath();c.fillStyle='rgba('+p.h+','+a.toFixed(2)+')';c.shadowColor='rgba('+p.h+',1)';c.shadowBlur=8;c.arc(p.x,p.y,p.r,0,7);c.fill()}})()}
+// появяване при скролване
+const els=document.querySelectorAll('section h2,section p.sub,.card,ol.steps li,.preview,.tablebox,details,form.report,.share');
+if(!reduce&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+ els.forEach(el=>{const sib=[...el.parentElement.children].indexOf(el);el.style.transitionDelay=Math.min(sib,6)*80+'ms';el.classList.add('reveal');io.observe(el)})}
+// сподели
+const toast=m=>{const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)};
+const u=encodeURIComponent(URL_SITE),tx=encodeURIComponent(TEXT+' '+URL_SITE);
+document.getElementById('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+u;
+document.getElementById('sh-viber').href='viber://forward?text='+tx;
+document.getElementById('sh-wa').href='https://wa.me/?text='+tx;
+document.getElementById('sh-mail').href='mailto:?subject='+encodeURIComponent('Zenys OS')+'&body='+tx;
+const nat=document.getElementById('sh-native');
+if(navigator.share){nat.hidden=false;nat.onclick=()=>navigator.share({title:'Zenys OS',text:TEXT,url:URL_SITE}).catch(()=>{})}
+document.getElementById('sh-copy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(URL_SITE):Promise.reject()).then(()=>toast('Линкът е копиран ✓'),()=>{prompt('Копирай линка:',URL_SITE)})};
+// формата за проблем -> GitHub
+document.getElementById('reportForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
+ const body='**Вид:** '+f.get('kind')+'\n**Версия:** '+f.get('ver')+'\n**Компютър:** '+(f.get('pc')||'—')+'\n**Стартира от:** '+f.get('media')+'\n\n### Какво се случи\n'+f.get('body')+'\n\n_Изпратено от сайта на Zenys OS_';
+ const label=f.get('kind')==='Идея за подобрение'?'enhancement':'bug';
+ window.open('https://github.com/Nakataz6/zenys-os/issues/new?labels='+label+'&title='+encodeURIComponent(f.get('title'))+'&body='+encodeURIComponent(body),'_blank','noopener')});
+})();
+</script>
 </body>
 </html>
