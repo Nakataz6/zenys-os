@@ -53,6 +53,22 @@ jobs:
             gpg --batch --yes --clearsign -o InRelease Release
             gpg --batch --yes -abs -o Release.gpg Release
           fi
+          # страница за хора, които отворят адреса в браузъра (иначе GitHub дава 403)
+          ver=$(grep -m1 '^Version:' Packages | cut -d' ' -f2)
+          deb=$(ls *.deb)
+          cat > index.html <<HTML
+          <!doctype html><html lang="bg"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Zenys OS – канал за актуализации</title>
+          <style>body{margin:0;padding:48px 24px;background:#070d1d;color:#eaf0ff;font:17px/1.6 system-ui,sans-serif}
+          main{max-width:720px;margin:0 auto}a{color:#8fc0ff}code{background:#0e1730;padding:2px 6px;border-radius:6px}</style></head>
+          <body><main><h1>Канал за актуализации на Zenys OS</h1>
+          <p>Работи ✅ Оттук инсталираният Zenys OS получава актуализациите си през Discover. Не е нужно да правиш нищо.</p>
+          <p>Последна версия на пакета <code>zenys-desktop</code>: <b>${ver}</b></p>
+          <p>Файлове: <a href="Packages">Packages</a> · <a href="Release">Release</a> · <a href="${deb}">${deb}</a></p>
+          <p><a href="../">← Към сайта на Zenys OS</a></p></main></body></html>
+          HTML
+          sed -i 's/^          //' index.html
           ls -la
 
       - uses: actions/upload-pages-artifact@v3
