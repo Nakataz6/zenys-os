@@ -22,7 +22,7 @@ Architecture: all
 Maintainer: Zenys OS <https://github.com/Nakataz6/zenys-os>
 Section: misc
 Priority: optional
-Depends: dpkg (>= 1.20)
+Depends: dpkg (>= 1.20), python3, python3-pyside6.qtquick, python3-pyside6.qtmultimedia, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtquick-effects, ffmpeg
 Description: Zenys OS – визия и настройки
  Тапет, лого, лента като в Windows 11, екран при стартиране и за вход,
  инсталатор, драйвери при първото включване и канал за актуализации.

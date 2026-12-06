@@ -1,0 +1,16 @@
+# Zenys OS: музикалните файлове се отварят със Zenys Музика
+[Default Applications]
+audio/mpeg=zenys-music.desktop;
+audio/mp3=zenys-music.desktop;
+audio/flac=zenys-music.desktop;
+audio/x-flac=zenys-music.desktop;
+audio/ogg=zenys-music.desktop;
+audio/x-vorbis+ogg=zenys-music.desktop;
+audio/opus=zenys-music.desktop;
+audio/x-opus+ogg=zenys-music.desktop;
+audio/mp4=zenys-music.desktop;
+audio/x-m4a=zenys-music.desktop;
+audio/aac=zenys-music.desktop;
+audio/x-wav=zenys-music.desktop;
+audio/wav=zenys-music.desktop;
+audio/x-ms-wma=zenys-music.desktop;

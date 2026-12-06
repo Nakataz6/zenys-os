@@ -36,7 +36,7 @@ tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:firefox.desktop",
     "applications:libreoffice-writer.desktop",
-    "applications:org.kde.elisa.desktop",
+    "applications:zenys-music.desktop",
     "applications:org.kde.discover.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop"

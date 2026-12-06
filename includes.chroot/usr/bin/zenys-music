@@ -1,0 +1,3 @@
+#!/bin/sh
+# Zenys Музика - музикалният плейър на Zenys OS
+exec python3 /usr/lib/zenys-music/zenys_music.py "$@"
