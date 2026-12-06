@@ -1,0 +1,5 @@
+# Zenys OS: канал за актуализации (пакетът zenys-desktop от GitHub)
+Types: deb
+URIs: https://nakataz6.github.io/zenys-os/apt/
+Suites: ./
+Trusted: yes

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Zenys OS: събира файловете от includes.chroot в пакета zenys-desktop.
+# Употреба: tools/make-deb.sh <изходна папка>
+# Версията е ZENYS_VERSION + датата на последния commit, за да е еднаква
+# за ISO-то и за канала за актуализации от един и същи commit.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+source "$HERE/config/zenys.conf"
+OUT="${1:?изходна папка}"
+mkdir -p "$OUT"
+stamp="$(git -C "$HERE" log -1 --format=%cd --date=format-local:%Y%m%d%H%M 2>/dev/null || date -u +%Y%m%d%H%M)"
+ver="${ZENYS_VERSION}.${stamp}"
+
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+cp -a "$HERE/includes.chroot/." "$stage/"
+mkdir -p "$stage/DEBIAN"
+cat > "$stage/DEBIAN/control" <<CTRL
+Package: zenys-desktop
+Version: ${ver}
+Architecture: all
+Maintainer: Zenys OS <https://github.com/Nakataz6/zenys-os>
+Section: misc
+Priority: optional
+Depends: dpkg (>= 1.20)
+Description: Zenys OS – визия и настройки
+ Тапет, лого, лента като в Windows 11, екран при стартиране и за вход,
+ инсталатор, драйвери при първото включване и канал за актуализации.
+CTRL
+# всичко под /etc е конфигурация: промените на потребителя се пазят
+( cd "$stage" && find etc -type f | sed 's#^#/#' ) > "$stage/DEBIAN/conffiles"
+cat > "$stage/DEBIAN/postinst" <<'POST'
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    /usr/share/zenys/apply.sh || true
+fi
+exit 0
+POST
+chmod 755 "$stage/DEBIAN/postinst"
+find "$stage" -path "$stage/DEBIAN" -prune -o -type d -exec chmod 755 {} +
+deb="$OUT/zenys-desktop_${ver}_all.deb"
+dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb" >/dev/null
+echo "$deb"

@@ -1,0 +1,55 @@
+#!/bin/bash
+# Zenys OS: прилага настройките на Zenys. Пуска се при сглобяването и след всяка
+# актуализация на пакета zenys-desktop. Може да се пуска многократно.
+set -u
+in_build="${ZENYS_BUILD:-0}"
+
+# ---- Без надписи на Ubuntu (Ubuntu си остава отдолу)
+divert_off() {   # махаме файл на друг пакет, без актуализациите да го връщат
+    local f="$1"
+    mkdir -p /var/lib/zenys/off
+    dpkg-divert --quiet --local --rename --divert "/var/lib/zenys/off/$(echo "$f" | tr / _)" --add "$f" 2>/dev/null || true
+}
+for f in /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news \
+         /etc/update-motd.d/91-contract-ua-esm-status /etc/update-motd.d/91-release-upgrade \
+         /etc/apt/apt.conf.d/20apt-esm-hook.conf; do
+    divert_off "$f"
+done
+[ -f /etc/default/motd-news ] && sed -i 's/^ENABLED=.*/ENABLED=0/' /etc/default/motd-news
+command -v pro >/dev/null && pro config set apt_news=false >/dev/null 2>&1 || true
+# без предложение „надградете до новата версия на Ubuntu“
+[ -f /etc/update-manager/release-upgrades ] && sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades
+dpkg-divert --quiet --local --rename --divert /etc/legal.ubuntu --add /etc/legal 2>/dev/null || true
+cat > /etc/legal <<'TXT'
+
+Zenys OS е безплатна система от свободни програми. Условията за всяка програма
+са във файловете /usr/share/doc/*/copyright. Zenys OS идва БЕЗ ГАРАНЦИЯ,
+доколкото позволява законът.
+
+TXT
+
+# ---- Цветова схема Zenys Dark: Breeze Dark с нощно синьо
+if [ -f /usr/share/color-schemes/BreezeDark.colors ]; then
+    sed -e 's/^Name=.*/Name=Zenys Dark/' \
+        -e 's/=41,44,48/=20,30,50/g' -e 's/=32,35,38/=13,21,37/g' -e 's/=20,22,24/=9,15,28/g' \
+        -e 's/=49,54,59/=24,36,60/g' -e 's/=42,46,50/=18,28,48/g' -e 's/=27,30,32/=11,18,32/g' \
+        -e 's/=61,174,233/=59,140,255/g' \
+        /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysDark.colors
+fi
+
+# ---- Екран при стартиране
+if [ -f /usr/share/plymouth/themes/zenys/zenys.plymouth ]; then
+    update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/zenys/zenys.plymouth 200
+    update-alternatives --quiet --set default.plymouth /usr/share/plymouth/themes/zenys/zenys.plymouth
+fi
+
+# ---- Услуги на Zenys
+systemctl enable zenys-flathub.service zenys-drivers.service >/dev/null 2>&1 || true
+
+# ---- На инсталирана система: новото лого при стартиране и в менюто
+if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
+    update-initramfs -u >/dev/null 2>&1 || true
+    [ -f /boot/grub/grub.cfg ] && update-grub >/dev/null 2>&1 || true
+fi
+exit 0

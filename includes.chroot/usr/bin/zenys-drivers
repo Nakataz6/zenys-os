@@ -7,7 +7,8 @@ mkdir -p /var/lib/zenys
 done_flag=/var/lib/zenys/drivers-done
 log() { echo "Zenys драйвери: $*"; }
 export DEBIAN_FRONTEND=noninteractive
-apt-get update || { log "няма интернет, ще опитам при следващото включване"; exit 0; }
+apt-get update || log "част от хранилищата не отговориха, продължавам"
+ping -c1 -W5 archive.ubuntu.com >/dev/null 2>&1 || getent hosts archive.ubuntu.com >/dev/null || { log "няма интернет, ще опитам при следващото включване"; exit 0; }
 need="$(ubuntu-drivers list --recommended 2>/dev/null)"
 if [ -z "$need" ]; then
     log "няма нужда от допълнителни драйвери"

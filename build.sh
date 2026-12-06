@@ -61,6 +61,8 @@ stage_chroot() {
     install -d "$ROOTFS/tmp/zenys"
     cp "$HERE/config/zenys.conf" "$HERE/config/packages.list" \
        "$HERE/config/chroot-setup.sh" "$ROOTFS/tmp/zenys/"
+    log "chroot: пакетът zenys-desktop"
+    "$HERE/tools/make-deb.sh" "$ROOTFS/tmp/zenys"
     rm -f "$ROOTFS/etc/resolv.conf"; cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
     # Ако машината за сглобяване е зад прокси, apt в chroot също го ползва (само при сглобяване)
     local proxyconf="$ROOTFS/etc/apt/apt.conf.d/00zenys-build-proxy"

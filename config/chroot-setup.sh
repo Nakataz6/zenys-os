@@ -25,6 +25,8 @@ chmod +x /usr/local/sbin/uname
 
 step "APT хранилища"
 rm -f /etc/apt/sources.list
+# каналът за актуализации на Zenys не се ползва при сглобяването (пакетът е локален)
+mv /etc/apt/sources.list.d/zenys.sources /tmp/zenys/zenys.sources
 # Mozilla е през HTTPS: първо сертификатите, после хранилището
 if ! [ -e /etc/ssl/certs/ca-certificates.crt ]; then
     mv /etc/apt/sources.list.d/mozilla.sources /tmp/zenys/mozilla.sources
@@ -96,20 +98,9 @@ export FLAVOUR="Zenys"
 EOF
 
 
-step "Екран при стартиране (Plymouth)"
-update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
-    /usr/share/plymouth/themes/zenys/zenys.plymouth 200
-update-alternatives --set default.plymouth /usr/share/plymouth/themes/zenys/zenys.plymouth
-
-step "Десктоп"
-# Цветова схема ZenysDark: Breeze Dark с нощно синьо и синьо за избор
-sed -e 's/^Name=.*/Name=Zenys Dark/' \
-    -e 's/=41,44,48/=20,30,50/g' -e 's/=32,35,38/=13,21,37/g' -e 's/=20,22,24/=9,15,28/g' \
-    -e 's/=49,54,59/=24,36,60/g' -e 's/=42,46,50/=18,28,48/g' -e 's/=27,30,32/=11,18,32/g' \
-    -e 's/=61,174,233/=59,140,255/g' \
-    /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysDark.colors
-# Flathub се добавя при първото включване с интернет (zenys-flathub.service)
-systemctl enable zenys-flathub.service
+step "Zenys: пакетът zenys-desktop (визия, настройки, без надписи на Ubuntu)"
+# същият пакет идва после като актуализация от канала на Zenys
+ZENYS_BUILD=1 dpkg -i --force-confnew /tmp/zenys/zenys-desktop_*.deb
 systemctl enable sddm.service || true
 # NVIDIA: модерният режим за Wayland
 grep -q nvidia-drm /etc/modprobe.d/zenys-nvidia.conf 2>/dev/null || \
@@ -120,11 +111,12 @@ printf 'ALGO=zstd\nPERCENT=50\n' > /etc/default/zramswap
 step "Инсталатор (Calamares)"
 bash /usr/share/zenys/calamares-brand.sh
 
+mv /tmp/zenys/zenys.sources /etc/apt/sources.list.d/zenys.sources
+
 step "Почистване"
 # По-лека система: махаме тежки пакети, дошли като препоръки
 $APT purge fonts-noto-extra fonts-noto-cjk-extra fonts-noto-ui-extra fonts-noto-unhinted \
     vlc-l10n bpftrace bpfcc-tools python3-bpfcc libbpfcc 2>/dev/null || true
-systemctl enable zenys-drivers.service
 $APT autoremove --purge
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /tmp/* /var/tmp/*
