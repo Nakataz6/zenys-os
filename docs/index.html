@@ -346,17 +346,18 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 <section id="req">
   <div class="wrap">
     <h2>Изисквания</h2>
-    <p class="sub">Върви на повечето компютри и лаптопи от последните 10 години.</p>
+    <p class="sub">Zenys OS Home е създадена за съвременни 64-битови компютри и лаптопи.</p>
     <div class="tablebox">
       <table>
         <tr><th></th><th>Минимум</th><th>Препоръчано</th></tr>
-        <tr><td>Процесор</td><td>64-битов, 2 ядра</td><td>4 ядра или повече</td></tr>
+        <tr><td>Процесор</td><td>64-битов (x86_64), 2 ядра</td><td>4 или повече ядра</td></tr>
         <tr><td>Памет (RAM)</td><td>4 GB</td><td>8 GB или повече</td></tr>
-        <tr><td>Диск</td><td>30 GB</td><td>SSD, 60 GB или повече</td></tr>
+        <tr><td>Диск</td><td>30 GB свободно място</td><td>SSD, 40 GB или повече</td></tr>
         <tr><td>Стартиране</td><td colspan="2">UEFI (и със Secure Boot) или стар BIOS</td></tr>
       </table>
     </div>
-    <p class="caption" style="text-align:left">Тестван на HP EliteBook 725 G4. Пробвал си го на друг компютър? Кажи ни как е минало във формата по-долу.</p>
+    <p class="caption" style="text-align:left"><b>Съвместимост:</b> Zenys OS Home е предназначена за настолни компютри и лаптопи. За по-стари устройства планираме Zenys Lite.</p>
+    <p class="caption" style="text-align:left">Не си сигурен дали компютърът ти е съвместим? <a href="#report" id="compat-link">Изпрати модела на процесора, RAM паметта и диска</a>, за да проверим.</p>
   </div>
 </section>
 
@@ -420,7 +421,7 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
           <select name="ver"><option>2.0</option><option>1.0</option><option>Не знам</option></select>
         </label>
         <label>Вид
-          <select name="kind"><option>Нещо не работи</option><option>Драйвер / хардуер</option><option>Инсталиране</option><option>Идея за подобрение</option></select>
+          <select name="kind"><option>Нещо не работи</option><option>Драйвер / хардуер</option><option>Инсталиране</option><option>Идея за подобрение</option><option>Проверка на съвместимост</option></select>
         </label>
       </div>
       <label>Какво се случи? Какво направи преди това?
@@ -514,10 +515,11 @@ document.getElementById('sh-mail').href='mailto:?subject='+encodeURIComponent('Z
 const nat=document.getElementById('sh-native');
 if(navigator.share){nat.hidden=false;nat.onclick=()=>navigator.share({title:'Zenys OS',text:TEXT,url:URL_SITE}).catch(()=>{})}
 document.getElementById('sh-copy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(URL_SITE):Promise.reject()).then(()=>toast('Линкът е копиран ✓'),()=>{prompt('Копирай линка:',URL_SITE)})};
+document.getElementById('compat-link').addEventListener('click',()=>{const f=document.getElementById('reportForm');f.kind.value='Проверка на съвместимост';if(!f.title.value)f.title.value='Ще върви ли Zenys на моя компютър?';f.body.placeholder='Процесор (напр. AMD Ryzen 5 5500U), RAM (напр. 8 GB), диск (SSD/HDD, колко GB), видеокарта';setTimeout(()=>f.pc.focus(),600)});
 // формата за проблем -> GitHub
 document.getElementById('reportForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
  const body='**Вид:** '+f.get('kind')+'\n**Версия:** '+f.get('ver')+'\n**Компютър:** '+(f.get('pc')||'—')+'\n**Стартира от:** '+f.get('media')+'\n\n### Какво се случи\n'+f.get('body')+'\n\n_Изпратено от сайта на Zenys OS_';
- const label=f.get('kind')==='Идея за подобрение'?'enhancement':'bug';
+ const label=f.get('kind')==='Идея за подобрение'?'enhancement':f.get('kind')==='Проверка на съвместимост'?'question':'bug';
  window.open('https://github.com/Nakataz6/zenys-os/issues/new?labels='+label+'&title='+encodeURIComponent(f.get('title'))+'&body='+encodeURIComponent(body),'_blank','noopener')});
 })();
 // галерия
@@ -577,7 +579,7 @@ lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()
   {k:['лесна','автоматич','сама','сам да'],a:'Има лесна инсталация! В менюто при стартиране избери „Инсталирай Zenys OS (лесна инсталация)“. Инсталаторът се отваря сам и всичко е избрано: български, София, изтриване на диска и автоматични дялове. Въвеждаш само име и парола. ⚠️ Тя изтрива целия диск, но пита „Сигурни ли сте?“ преди това.'},
   {k:['флашк','usb','запиш','rufus','etcher','dvd','диск запис','iso'],a:'Запиши ISO-то на флашка с поне 8 GB с Rufus или balenaEtcher, или на DVD (например с Ashampoo, с проверка след запис). Ако флашката дава грешки, пробвай друга, защото евтините без марка често имат лоши клетки.'},
   {k:['windows','уиндоус','изтри','изтрие','заедно','до windows','двете'],a:'Не изтрива Windows, ако не искаш. Можеш да пробваш Zenys от флашка без нищо да се записва. При инсталация избери „Инсталирай до“ и при всяко включване ще избираш коя система да тръгне. Лесната инсталация обаче изтрива целия диск.'},
-  {k:['изисквания','ram','рам','гб','gb','памет','процесор','стар','слаб','ще върви','ще тръгне','компютър','лаптоп','модел'],a:'Върви на повечето компютри от последните 10 години:\n• 64-битов процесор, 2+ ядра\n• 4 GB RAM (препоръчано 8 GB)\n• 30 GB място (по-добре SSD)\nЗа много стари компютри идва Zenys Lite 🪶'},
+  {k:['изисквания','ram','рам','гб','gb','памет','процесор','стар','слаб','ще върви','ще тръгне','компютър','лаптоп','модел'],a:'Zenys OS Home е за съвременни 64-битови компютри и лаптопи.\nМинимум: 64-битов процесор (x86_64), 2 ядра, 4 GB RAM, 30 GB свободно място.\nПрепоръчано: 4+ ядра, 8 GB RAM, SSD, 40 GB+.\nЗа по-стари устройства планираме Zenys Lite 🪶\nНе си сигурен? <a href="#report">Изпрати модела на процесора, RAM и диска</a> и ще проверим.'},
   {k:['игр','steam','ets','euro truck','gta','minecraft','cs2','fortnite','valorant','proton'],a:'Много игри вървят! 🎮 Steam пуска Windows игрите през Proton, а Euro Truck Simulator 2 има истинска версия за Linux. Игри с античийт, който забранява Linux (Valorant, Fortnite), не вървят. Провери своите на protondb.com.'},
   {k:['nvidia','нвидия','видеокарт','драйв','rtx','gtx','amd','radeon'],a:'Драйверът за видеокартата се слага сам при първото включване с интернет, след което рестартираш. AMD и Intel работят веднага. Ако екранът е черен при стартиране от флашка, избери „Безопасен режим“ от менюто.'},
   {k:['wifi','wi-fi','интернет','безжич','bluetooth','блутут'],a:'Wi-Fi и Bluetooth работят веднага на повечето лаптопи. Натисни иконата на мрежата долу вдясно и избери своята мрежа.'},
