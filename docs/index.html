@@ -144,6 +144,29 @@ form.report .row{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,min
 form.report .hint{margin:0;color:var(--dim);font-size:14px}
 form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}header.hero canvas{display:none}}
+/* ---------- Зени, талисманът ---------- */
+#zeni{position:fixed;right:22px;bottom:18px;z-index:40;width:118px;height:132px;cursor:pointer;transform:translateY(170px);transition:transform .8s cubic-bezier(.2,1.4,.4,1);-webkit-tap-highlight-color:transparent}
+#zeni.on{transform:none}
+#zeni svg{width:100%;height:100%;overflow:visible}
+#zeni .body{animation:zbob 3s ease-in-out infinite;transform-origin:60px 120px}
+@keyframes zbob{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-6px) scaleY(1.02)}}
+#zeni.jump .body{animation:zjump .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes zjump{0%{transform:scale(1.1,.85)}40%{transform:translateY(-34px) scale(.92,1.1) rotate(-8deg)}70%{transform:translateY(0) scale(1.08,.9)}100%{transform:none}}
+#zeni .lid{transform-origin:center;transform-box:fill-box;animation:zblink 4.5s infinite}
+@keyframes zblink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+#zeni .arm{transform-origin:96px 78px;transform-box:view-box}
+#zeni.wave .arm{animation:zwave .5s ease-in-out 4}
+@keyframes zwave{0%,100%{transform:rotate(0)}50%{transform:rotate(-38deg)}}
+#zeni .zz{opacity:0}
+#zeni.sleep .zz{animation:zzz 2.4s ease-in-out infinite}
+#zeni.sleep .pupil{transform:scaleY(.12)!important}
+@keyframes zzz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-26px)}}
+#zeni .mouth{transition:d .3s}
+#zbubble{position:fixed;right:30px;bottom:158px;z-index:41;max-width:250px;padding:12px 16px;border-radius:16px 16px 4px 16px;background:#fff;color:#14203d;font-size:15px;line-height:1.4;font-weight:600;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);opacity:0;transform:translateY(10px) scale(.9);transform-origin:100% 100%;transition:opacity .3s,transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#zbubble.show{opacity:1;transform:none}
+#zclose{position:fixed;right:14px;bottom:128px;z-index:42;width:26px;height:26px;border-radius:50%;border:0;background:rgba(10,18,40,.85);color:#cfd9f2;font-size:15px;line-height:26px;cursor:pointer;opacity:0;transition:opacity .2s}
+#zeni:hover~#zclose,#zclose:hover,#zclose:focus{opacity:1}
+@media (max-width:640px){#zeni{width:84px;height:94px;right:10px;bottom:10px}#zbubble{bottom:110px;right:16px;max-width:210px;font-size:14px}#zclose{bottom:92px;opacity:.8}}
 </style>
 </head>
 <body>
@@ -339,6 +362,32 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
   </div>
 </footer>
 
+<div id="zeni" role="button" tabindex="0" aria-label="Зени, талисманът на Zenys. Натисни за съвет." hidden>
+  <svg viewBox="0 0 120 132" aria-hidden="true">
+    <defs>
+      <linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#2a74ff"/><stop offset="1" stop-color="#ffa53a"/></linearGradient>
+      <radialGradient id="zs" cx=".35" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="60" cy="126" rx="34" ry="5" fill="#000" opacity=".35"/>
+    <g class="body">
+      <path d="M30 112q-2 12 10 12h8v-10zM90 112q2 12-10 12h-8v-10z" fill="#0b1226"/>
+      <path class="arm" d="M96 78q16-6 18-22" stroke="#ffa53a" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <path d="M24 80q-14 6-14 20" stroke="#2a74ff" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <circle cx="60" cy="72" r="44" fill="url(#zg)"/>
+      <circle cx="60" cy="72" r="44" fill="url(#zs)"/>
+      <path d="M44 34q16-14 32 0" stroke="#ffd27a" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/>
+      <g class="eye"><ellipse cx="45" cy="64" rx="11" ry="13" fill="#fff"/><circle class="pupil" cx="45" cy="66" r="6" fill="#0b1226"/><circle cx="47" cy="62" r="2" fill="#fff"/><rect class="lid" x="33" y="50" width="24" height="28" rx="12" fill="#2a6ef0"/></g>
+      <g class="eye"><ellipse cx="75" cy="64" rx="11" ry="13" fill="#fff"/><circle class="pupil" cx="75" cy="66" r="6" fill="#0b1226"/><circle cx="77" cy="62" r="2" fill="#fff"/><rect class="lid" x="63" y="50" width="24" height="28" rx="12" fill="#3f78e8"/></g>
+      <circle cx="34" cy="84" r="5" fill="#ff7a8a" opacity=".55"/><circle cx="86" cy="84" r="5" fill="#ff7a8a" opacity=".55"/>
+      <path class="mouth" d="M50 86q10 9 20 0" stroke="#0b1226" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <path d="M50 96h20l-20 12h20" stroke="#0b1226" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".75"/>
+      <text class="zz" x="92" y="30" font-size="16" font-weight="800" fill="#ffd27a">z</text>
+    </g>
+  </svg>
+</div>
+<div id="zbubble" role="status" aria-live="polite"></div>
+<button id="zclose" type="button" aria-label="Скрий Зени" hidden>×</button>
+
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function(){
@@ -387,6 +436,32 @@ document.getElementById('reportForm').addEventListener('submit',e=>{e.preventDef
  const body='**Вид:** '+f.get('kind')+'\n**Версия:** '+f.get('ver')+'\n**Компютър:** '+(f.get('pc')||'—')+'\n**Стартира от:** '+f.get('media')+'\n\n### Какво се случи\n'+f.get('body')+'\n\n_Изпратено от сайта на Zenys OS_';
  const label=f.get('kind')==='Идея за подобрение'?'enhancement':'bug';
  window.open('https://github.com/Nakataz6/zenys-os/issues/new?labels='+label+'&title='+encodeURIComponent(f.get('title'))+'&body='+encodeURIComponent(body),'_blank','noopener')});
+})();
+// ---------- Зени ----------
+(function(){
+ const z=document.getElementById('zeni'),bub=document.getElementById('zbubble'),cl=document.getElementById('zclose');
+ if(localStorage.getItem('zeniOff')==='1')return;
+ z.hidden=false;cl.hidden=false;
+ const say=(t,ms)=>{bub.textContent=t;bub.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>bub.classList.remove('show'),ms||4200)};
+ const act=c=>{z.classList.remove(c);void z.offsetWidth;z.classList.add(c);setTimeout(()=>z.classList.remove(c),2200)};
+ const tips=['Здрасти! Аз съм Зени 👋','Знаеше ли, че при Linux почти няма вируси? 🛡️','Пробвай ме от флашка, без да пипаш Windows!','Старт менюто е в центъра, точно където го търсиш 😉','Драйверът за видеокартата се слага сам. Магия! ✨','Има и лесна инсталация: избираш я от менюто при стартиране.','Безплатно е. Завинаги. Без абонаменти 💛','Гъделичкаш ме! 🤭','Хайде, натисни златния бутон „Изтегли“!','Пиши ни във „Проблем?“, ако нещо не тръгне.'];
+ let ti=0,idle;
+ const wake=()=>{if(z.classList.contains('sleep')){z.classList.remove('sleep');say('А? Тук съм! 😳',2200)}clearTimeout(idle);idle=setTimeout(()=>{z.classList.add('sleep');bub.classList.remove('show')},25000)};
+ setTimeout(()=>{z.classList.add('on');setTimeout(()=>{act('wave');say(tips[0]);ti=1},900)},2600);
+ const poke=()=>{act('jump');say(tips[ti]);ti=(ti+1)%tips.length;wake()};
+ z.addEventListener('click',poke);z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();poke()}});
+ cl.addEventListener('click',()=>{say('Чао! 👋',1200);setTimeout(()=>{z.classList.remove('on');bub.classList.remove('show');cl.hidden=true;localStorage.setItem('zeniOff','1')},900)});
+ // очите следят мишката
+ const pupils=z.querySelectorAll('.pupil');
+ addEventListener('pointermove',e=>{const b=z.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1,k=Math.min(4,d/40);
+  pupils.forEach(p=>p.style.transform='translate('+(dx/d*k).toFixed(1)+'px,'+(dy/d*k).toFixed(1)+'px)');wake()},{passive:true});
+ addEventListener('scroll',wake,{passive:true});
+ // реагира на бутона „Изтегли“ и на секциите
+ document.querySelectorAll('.btn.main').forEach(b=>b.addEventListener('mouseenter',()=>{if(z.classList.contains('on')){act('jump');say('Да! Точно този! 🤩',2000)}}));
+ const lines={features:'Ето защо ме харесват 😎',look:'Виж как се отваря менюто!',install:'Само 4 стъпки. Лесно е!',faq:'Питай смело 🙂',report:'Опиши какво стана. Ще помогнем!',download:'Хайде, изтегли ме! 💾'};
+ const seen={};const io=new IntersectionObserver(es=>es.forEach(e=>{const id=e.target.id;if(e.isIntersecting&&!seen[id]&&z.classList.contains('on')){seen[id]=1;act('wave');say(lines[id],3000)}}),{threshold:.5});
+ Object.keys(lines).forEach(id=>{const el=document.getElementById(id);el&&io.observe(el)});
+ wake();
 })();
 </script>
 </body>
