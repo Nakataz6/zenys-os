@@ -2,6 +2,11 @@ name: Сглобяване на Zenys OS ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Публикувай ISO-то в Releases (версията от config/zenys.conf)'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
     branches: [main]
@@ -63,14 +68,24 @@ jobs:
           echo "ISO: $((size / 1024 / 1024)) MiB"
           if [ "$size" -ge 2147483648 ]; then
             echo "::error::ISO-то е над 2 GiB и няма да се качи в Releases"
-            [ "${GITHUB_REF_TYPE}" = "tag" ] && exit 1 || true
+            if [ "${GITHUB_REF_TYPE}" = "tag" ] || [ "${{ inputs.release }}" = "true" ]; then exit 1; fi
           fi
 
-      - name: Публикуване в Releases (само при таг vX.Y)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Версия
+        id: ver
+        run: |
+          . config/zenys.conf
+          echo "tag=v${ZENYS_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "name=Zenys OS ${ZENYS_VERSION} „${ZENYS_CODENAME}“" >> "$GITHUB_OUTPUT"
+
+      - name: Публикуване в Releases (таг vX.Y или бутона Run workflow с отметка)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
         uses: softprops/action-gh-release@v2
         with:
-          name: Zenys OS ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.ver.outputs.name }}
+          make_latest: true
           files: |
             out/*.iso
             out/*.sha256
