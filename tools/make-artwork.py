@@ -89,25 +89,34 @@ def glow_z(w, h, scale=1.0, ox=0.0):
     return out
 
 
+SUN_BLUE = (36, 110, 255)
+SUN_ORANGE = (255, 154, 46)
+Z_INK = (11, 18, 38)
+
+
 def z_mark(size):
-    """Малкото лого Z с преливане синьо-оранжево (PNG с прозрачност)."""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    mask = Image.new("L", (size, size), 0)
-    d = ImageDraw.Draw(mask)
-    m = size * 0.14
-    t = size * 0.17
-    L, R, T, B = m, size - m, m + size * 0.04, size - m - size * 0.04
-    d.rectangle([L, T, R, T + t], fill=255)
-    d.rectangle([L, B - t, R, B], fill=255)
-    d.polygon([(R - t * 1.25, T + t), (R, T + t), (L + t * 1.25, B - t), (L, B - t)], fill=255)
-    grad = Image.new("RGBA", (size, size))
+    """Логото: кръг с преливане синьо-оранжево („Изгрев“) и тъмен Z в него (PNG с прозрачност)."""
+    S = size * 4                      # рисуваме 4 пъти по-голямо за гладки ръбове
+    u = S / 120                       # координати като в SVG с viewBox 0 0 120 120
+    grad = Image.new("RGBA", (S, S))
     gp = grad.load()
-    for y in range(size):
-        for x in range(size):
-            k = max(0.0, min(1.0, (x / size * 0.45 + y / size * 0.75) - 0.55)) / 0.65
-            gp[x, y] = lerp(BLUE + (255,), ORANGE + (255,), min(1, k * 1.4))
-    img.paste(grad, (0, 0), mask)
-    return img
+    for y in range(S):
+        for x in range(S):
+            t = (x + y) / (2 * S)
+            k = max(0.0, min(1.0, (t - 0.42) / 0.5))
+            k = k * k * (3 - 2 * k)       # синьото държи повечето, оранжевото изгрява в ъгъла
+            gp[x, y] = lerp(SUN_BLUE + (255,), SUN_ORANGE + (255,), k)
+    circle = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(circle).ellipse([6 * u, 6 * u, 114 * u, 114 * u], fill=255)
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    img.paste(grad, (0, 0), circle)
+    d = ImageDraw.Draw(img)
+    pts = [(36 * u, 38 * u), (84 * u, 38 * u), (38 * u, 82 * u), (84 * u, 82 * u)]
+    w = int(11 * u)
+    d.line(pts, fill=Z_INK + (255,), width=w, joint="curve")
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=Z_INK + (255,))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def save(img, *parts):
@@ -117,10 +126,36 @@ def save(img, *parts):
     print("  ", os.path.relpath(path, ROOT))
 
 
+WALL_SRC = os.path.join(ART, "wallpaper-source.png")
+
+
+def photo_wall(w, h):
+    """Тапетът от artwork/wallpaper-source.png, изрязан и мащабиран да запълни w x h."""
+    src = Image.open(WALL_SRC).convert("RGB")
+    k = max(w / src.width, h / src.height)
+    img = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+    x, y = (img.width - w) // 2, (img.height - h) // 2
+    return img.crop((x, y, x + w, y + h))
+
+
 def main():
     print("Тапети...")
+    if os.path.exists(WALL_SRC):
+        wp_dir = os.path.join(INC, "usr/share/wallpapers/Zenys/contents/images")
+        for (w, h) in ((1920, 1080), (2560, 1440), (3840, 2160), (1920, 1200)):
+            img = photo_wall(w, h)
+            save(img, wp_dir, f"{w}x{h}.png")
+            if (w, h) == (1920, 1080):
+                save(img.resize((400, 225), Image.LANCZOS), INC, "usr/share/wallpapers/Zenys/contents/screenshot.png")
+                # екранът за вход: същият тапет, леко размазан и притъмнен
+                login = img.filter(ImageFilter.GaussianBlur(6))
+                login = Image.blend(login, Image.new("RGB", login.size, (6, 12, 30)), 0.3)
+                save(login, INC, "usr/share/zenys/login-background.png")
+        return_after_logo = True
+    else:
+        return_after_logo = False
     wp_dir = os.path.join(INC, "usr/share/wallpapers/Zenys/contents/images")
-    for (w, h) in ((1920, 1080), (2560, 1440), (3840, 2160), (1920, 1200)):
+    for (w, h) in (() if return_after_logo else ((1920, 1080), (2560, 1440), (3840, 2160), (1920, 1200))):
         bg = background(w // 2, h // 2).resize((w, h), Image.BICUBIC).convert("RGBA")
         img = Image.alpha_composite(bg, glow_z(w, h)).convert("RGB")
         save(img, wp_dir, f"{w}x{h}.png")
@@ -138,8 +173,9 @@ def main():
     print("Фон за вход и стартиране...")
     w, h = 1920, 1080
     bg = background(w // 2, h // 2).resize((w, h), Image.BICUBIC).convert("RGBA")
-    login = Image.alpha_composite(bg, glow_z(w, h))
-    save(login.convert("RGB"), INC, "usr/share/zenys/login-background.png")
+    if not return_after_logo:
+        login = Image.alpha_composite(bg, glow_z(w, h))
+        save(login.convert("RGB"), INC, "usr/share/zenys/login-background.png")
 
     # Plymouth: фон без лого (логото се рисува отделно и пулсира)
     ply = os.path.join(INC, "usr/share/plymouth/themes/zenys")
@@ -157,12 +193,50 @@ def main():
     wo = d.textlength("OS", font=fr)
     x0 = (420 - wz - wo) / 2
     d.text((x0, 6), "Zenys ", font=fb, fill=(255, 255, 255, 255))
-    d.text((x0 + wz, 6), "OS", font=fr, fill=(90, 165, 255, 255))
+    d.text((x0 + wz, 6), "OS", font=fr, fill=SUN_ORANGE + (255,))
     save(title, ply, "title.png")
     for i, a in enumerate((70, 255)):
         dot = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
         ImageDraw.Draw(dot).ellipse([1, 1, 12, 12], fill=(140, 185, 255, a))
         save(dot, ply, f"dot{i}.png")
+
+    if os.path.exists(WALL_SRC):
+        brand_from_wallpaper()
+
+
+def title_img(width, size):
+    img = Image.new("RGBA", (width, int(size * 1.5)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    fb, fr = ImageFont.truetype(FONT_BOLD, size), ImageFont.truetype(FONT, size)
+    wz, wo = d.textlength("Zenys ", font=fb), d.textlength("OS", font=fr)
+    x0 = (width - wz - wo) / 2
+    d.text((x0, 4), "Zenys ", font=fb, fill=(255, 255, 255, 255))
+    d.text((x0 + wz, 4), "OS", font=fr, fill=SUN_ORANGE + (255,))
+    return img
+
+
+def brand_from_wallpaper():
+    """GRUB, Plymouth и инсталаторът: тапетът, притъмнен, с новото лого."""
+    print("GRUB, Plymouth, инсталатор...")
+    dark = lambda im, a: Image.blend(im, Image.new("RGB", im.size, (4, 8, 20)), a)
+    w, h = 1920, 1080
+    bg = dark(photo_wall(w, h), 0.45)
+    ply = os.path.join(INC, "usr/share/plymouth/themes/zenys")
+    save(bg, ply, "background.png")
+    grub = bg.convert("RGBA")
+    logo = z_mark(120)
+    grub.alpha_composite(logo, ((w - 120) // 2, 120))
+    t = title_img(420, 40)
+    grub.alpha_composite(t, ((w - 420) // 2, 252))
+    save(grub.convert("RGB"), INC, "usr/share/grub/themes/zenys/background.png")
+    br = os.path.join(INC, "usr/share/zenys/calamares/branding/zenys")
+    save(z_mark(128), br, "logo.png")
+    save(z_mark(64), br, "icon.png")
+    save(dark(photo_wall(1280, 720), 0.35), br, "slide-bg.png")
+    wel = dark(photo_wall(800, 450), 0.3).convert("RGBA")
+    wel.alpha_composite(z_mark(120), (340, 120))
+    wel.alpha_composite(title_img(420, 34), (190, 260))
+    save(wel.convert("RGB"), br, "welcome.png")
 
 
 if __name__ == "__main__":

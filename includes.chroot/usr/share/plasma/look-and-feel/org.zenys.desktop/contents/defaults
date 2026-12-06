@@ -32,3 +32,9 @@ Engine=KSplashQML
 
 [Wallpaper]
 Image=Zenys
+
+[klaunchrc][BusyCursorSettings]
+Bouncing=true
+
+[klaunchrc][FeedbackStyle]
+BusyCursor=true
