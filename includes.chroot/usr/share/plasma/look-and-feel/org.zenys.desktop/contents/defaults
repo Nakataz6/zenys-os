@@ -17,8 +17,8 @@ cursorTheme=breeze_cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
-ButtonsOnLeft=XIA
-ButtonsOnRight=
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
 
 [kwinrc][WindowSwitcher]
 LayoutName=org.kde.breeze.desktop

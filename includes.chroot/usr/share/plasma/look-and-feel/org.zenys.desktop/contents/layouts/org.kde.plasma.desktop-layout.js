@@ -1,4 +1,5 @@
-// Zenys OS - подредба на десктопа: горна лента + Dock отдолу
+// Zenys OS - подредба на десктопа: една лента отдолу, като в Windows 11
+// [ старт Z + програми в центъра ] ........ [ системни икони | час и дата | покажи десктопа ]
 var wallpaper = "file:///usr/share/wallpapers/Zenys/";
 
 desktopsArray = desktopsForActivity(currentActivity());
@@ -9,55 +10,49 @@ for (var j = 0; j < desktopsArray.length; j++) {
     d.writeConfig("Image", wallpaper);
 }
 
-// ---- Горна лента: лого/меню, меню на прозореца, дата и час, системни икони
-var top = new Panel;
-top.location = "top";
-top.height = Math.round(gridUnit * 1.8);
-try { top.floating = false; } catch (e) {}
+var bar = new Panel;
+bar.location = "bottom";
+bar.height = Math.round(gridUnit * 2.6);
+try { bar.lengthMode = "fill"; } catch (e) {}
+try { bar.floating = false; } catch (e) {}
+bar.hiding = "none";
 
-var launcher = top.addWidget("org.kde.plasma.kickoff");
-launcher.currentConfigGroup = ["General"];
-launcher.writeConfig("icon", "zenys-logo");
-launcher.writeConfig("menuLabel", "Zenys OS");
-launcher.writeConfig("favoritesPortedToKAstats", "true");
+// празно място отляво, за да са старт и програмите в средата
+bar.addWidget("org.kde.plasma.panelspacer");
 
-top.addWidget("org.kde.plasma.appmenu");
-top.addWidget("org.kde.plasma.panelspacer");
+// Старт менюто: бутон с логото Z, отваря се нагоре като в Windows
+var start = bar.addWidget("org.kde.plasma.kickoff");
+start.currentConfigGroup = ["General"];
+start.writeConfig("icon", "zenys-logo");
+start.writeConfig("menuLabel", "");
+start.writeConfig("favoritesPortedToKAstats", "true");
+start.writeConfig("compactMode", "true");
+start.writeConfig("primaryActions", "1");   // долу: Изключи / Рестарт
 
-var clock = top.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", "true");
-clock.writeConfig("dateDisplayFormat", "BesideTime");
-clock.writeConfig("dateFormat", "custom");
-clock.writeConfig("customDateFormat", "dddd, d MMMM");
-clock.writeConfig("use24hFormat", "2");
-
-top.addWidget("org.kde.plasma.panelspacer");
-top.addWidget("org.kde.plasma.systemtray");
-
-// ---- Dock отдолу: плаващ, центриран, само икони
-var dock = new Panel;
-dock.location = "bottom";
-dock.height = Math.round(gridUnit * 3.4);
-dock.alignment = "center";
-try { dock.lengthMode = "fit"; } catch (e) {}
-try { dock.floating = true; } catch (e) {}
-dock.hiding = "dodgewindows";
-
-dock.addWidget("org.kde.plasma.kickerdash");
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
+// закачени програми + отворените прозорци
+var tasks = bar.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:firefox.desktop",
     "applications:libreoffice-writer.desktop",
     "applications:org.kde.elisa.desktop",
-    "applications:org.kde.gwenview.desktop",
     "applications:org.kde.discover.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop"
 ].join(","));
-tasks.writeConfig("iconSpacing", "2");
+tasks.writeConfig("iconSpacing", "1");
 tasks.writeConfig("maxStripes", "1");
-dock.addWidget("org.kde.plasma.marginsseparator");
-dock.addWidget("org.kde.plasma.trash");
+tasks.writeConfig("indicateAudioStreams", "true");
+
+bar.addWidget("org.kde.plasma.panelspacer");
+
+// вдясно: системни икони, час над дата, „покажи десктопа“
+bar.addWidget("org.kde.plasma.systemtray");
+var clock = bar.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", "true");
+clock.writeConfig("dateDisplayFormat", "BelowTime");
+clock.writeConfig("dateFormat", "shortDate");
+clock.writeConfig("use24hFormat", "2");
+bar.addWidget("org.kde.plasma.showdesktop");
