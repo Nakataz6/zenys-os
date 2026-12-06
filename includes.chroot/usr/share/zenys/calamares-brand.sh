@@ -17,7 +17,7 @@ sed -i '/^  - pkgselect$/d; /contextualprocess@pkgselect_action/d; /contextualpr
 # Имена
 sed -i 's/^distribution:.*/distribution: Zenys/' "$M/automirror.conf"
 sed -i 's/kubuntu_boot/zenys_boot/; s/kubuntu_2604/zenys_os/' "$M/partition.conf"
-sed -i 's/^batch-identifier:.*/batch-identifier: zenys-1.0-${DATE}/' "$M/oemid.conf"
+sed -i "s/^batch-identifier:.*/batch-identifier: zenys-${ZENYS_VERSION:-2.0}-\${DATE}/" "$M/oemid.conf"
 sed -i 's|^showDonateUrl:.*|showDonateUrl: false|; s|https://networkcheck.kde.org|http://connectivity-check.ubuntu.com|' \
     "$M/welcome.conf"
 

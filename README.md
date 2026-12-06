@@ -1,7 +1,7 @@
 # Zenys OS
 
 Чиста и красива операционна система за всеки ден, изградена върху **Ubuntu 26.04 LTS** и **KDE Plasma 6**.
-Версия **1.0 „Искра“**.
+Версия **2.0 „Изгрев“**.
 
 ## Какво има вътре
 
@@ -31,7 +31,7 @@ sudo apt install debootstrap xorriso squashfs-tools mtools dosfstools grub-pc-bi
 sudo ./build.sh
 ```
 
-Резултатът е в `out/zenys-os-1.0-amd64.iso`.
+Резултатът е в `out/zenys-os-2.0-amd64.iso`.
 
 Етапите могат да се пускат и поотделно: `bootstrap`, `chroot`, `iso`, `clean`.
 
@@ -52,7 +52,7 @@ sudo ./build.sh
 Използвай [Ventoy](https://www.ventoy.net), balenaEtcher или Rufus (в режим DD), или в Linux:
 
 ```bash
-sudo dd if=out/zenys-os-1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=out/zenys-os-2.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 ## Права и марки
