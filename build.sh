@@ -110,7 +110,7 @@ stage_iso() {
     if [ ! -f "$sq" ] || [ "$WORK/.chroot-done" -nt "$sq" ]; then
         log "iso: компресиране на системата (squashfs)"
         mksquashfs "$ROOTFS" "$sq" \
-            -noappend -comp xz -b 1M -Xdict-size 100% \
+            -noappend -comp xz -b 1M -Xdict-size 100% -Xbcj x86 \
             -e boot/grub -e var/cache/apt/archives -e tmp
     else
         log "iso: системата не е променена, ползвам готовия squashfs"

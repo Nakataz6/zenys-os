@@ -1,0 +1,14 @@
+[Unit]
+Description=Zenys OS: подходящи драйвери за този компютър (при първото включване с интернет)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/zenys/drivers-done
+ConditionKernelCommandLine=!boot=casper
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zenys-drivers
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

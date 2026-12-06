@@ -1,0 +1,19 @@
+# Zenys OS: по-лека система (ISO под 2 GB)
+# Само български и английски преводи
+path-exclude=/usr/share/locale/*
+path-include=/usr/share/locale/bg/*
+path-include=/usr/share/locale/bg_BG/*
+path-include=/usr/share/locale/en/*
+path-include=/usr/share/locale/en_US/*
+path-include=/usr/share/locale/en_GB/*
+path-include=/usr/share/locale/locale.alias
+# Без документация и man страници (лицензите остават)
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/man/*
+# Фърмуер само за сървъри и ARM устройства
+path-exclude=/usr/lib/firmware/qcom/*
+path-exclude=/usr/lib/firmware/mellanox/*
+path-exclude=/usr/lib/firmware/mrvl/prestera/*
+path-exclude=/usr/lib/firmware/qlogic/*
+path-exclude=/usr/lib/firmware/netronome/*

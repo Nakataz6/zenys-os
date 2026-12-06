@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys: известие за драйвери
+Exec=sh -c 'test -e /var/lib/zenys/drivers-reboot && ! test -e "$HOME/.config/zenys-drivers-seen" && kdialog --title "Zenys OS" --passivepopup "Драйверите за видеокартата са инсталирани. Рестартирайте компютъра." 15 && touch "$HOME/.config/zenys-drivers-seen"'
+NoDisplay=true
+OnlyShowIn=KDE;

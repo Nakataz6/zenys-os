@@ -121,6 +121,10 @@ step "Инсталатор (Calamares)"
 bash /usr/share/zenys/calamares-brand.sh
 
 step "Почистване"
+# По-лека система: махаме тежки пакети, дошли като препоръки
+$APT purge fonts-noto-extra fonts-noto-cjk-extra fonts-noto-ui-extra fonts-noto-unhinted \
+    vlc-l10n bpftrace bpfcc-tools python3-bpfcc libbpfcc 2>/dev/null || true
+systemctl enable zenys-drivers.service
 $APT autoremove --purge
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /tmp/* /var/tmp/*

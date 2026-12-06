@@ -2,7 +2,7 @@
 # Един пакет на ред, # е коментар.
 
 ## Ядро и стартиране
-linux-generic-hwe-26.04
+linux-image-generic-hwe-26.04
 linux-firmware
 casper
 grub-efi-amd64-signed
@@ -55,14 +55,18 @@ btrfs-progs
 xdg-user-dirs
 xdg-utils
 fonts-dejavu
-fonts-noto
+fonts-noto-core
+fonts-noto-mono
+fonts-noto-cjk
 fonts-noto-color-emoji
 fonts-liberation2
 
-## Видеокарта NVIDIA (RTX 4050) - готов модул от Ubuntu, подписан за Secure Boot
-nvidia-driver-620-open
-linux-modules-nvidia-620-open-generic-hwe-26.04
+## Драйвери: подходящите за компютъра се слагат сами при първото включване с интернет
+## (zenys-drivers.service, с ubuntu-drivers), за да е ISO-то под 2 GB
 nvidia-prime
+pciutils
+ubuntu-drivers-common
+kdialog
 mesa-vulkan-drivers
 
 ## KDE Plasma 6 (десктоп)

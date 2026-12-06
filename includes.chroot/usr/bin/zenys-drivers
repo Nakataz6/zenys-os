@@ -1,0 +1,21 @@
+#!/bin/sh
+# Zenys OS: при първото включване с интернет разпознава хардуера и слага
+# подходящите драйвери (NVIDIA, Wi-Fi Broadcom и др.) с ubuntu-drivers.
+# Пуска се при всяко включване, докато успее.
+set -u
+mkdir -p /var/lib/zenys
+done_flag=/var/lib/zenys/drivers-done
+log() { echo "Zenys драйвери: $*"; }
+export DEBIAN_FRONTEND=noninteractive
+apt-get update || { log "няма интернет, ще опитам при следващото включване"; exit 0; }
+need="$(ubuntu-drivers list --recommended 2>/dev/null)"
+if [ -z "$need" ]; then
+    log "няма нужда от допълнителни драйвери"
+    touch "$done_flag"; exit 0
+fi
+log "слагам: $(echo $need)"
+if ubuntu-drivers install; then
+    touch "$done_flag" /var/lib/zenys/drivers-reboot
+    log "готово, рестартирайте компютъра"
+fi
+exit 0
