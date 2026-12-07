@@ -7,7 +7,7 @@
 <meta name="description" content="Zenys OS е безплатна операционна система на основата на Linux: бърза, сигурна, на български, с удобна лента и старт меню отдолу.">
 <link rel="icon" href="assets/favicon.png">
 <meta property="og:site_name" content="Zeny-Sofft">
-<meta property="og:title" content="Zenys OS Home 2.0.1">
+<meta property="og:title" content="Zenys OS Home 2.0.2">
 <meta property="og:description" content="Бърза, безплатна и красива система на български.">
 <meta property="og:image" content="https://nakataz6.github.io/zenys-os/assets/wallpaper.jpg">
 <meta property="og:url" content="https://nakataz6.github.io/zenys-os/">
@@ -20,7 +20,7 @@
 <script>try{if(localStorage.getItem('ztheme')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name=theme-color]').content='#f4f6fb'}}catch(e){}</script>
 <link rel="canonical" href="https://nakataz6.github.io/zenys-os/">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Zenys OS","alternateName":"Zenys","author":{"@type":"Organization","name":"Zeny-Sofft"},"publisher":{"@type":"Organization","name":"Zeny-Sofft"},"operatingSystem":"Linux","applicationCategory":"OperatingSystem","inLanguage":"bg","softwareVersion":"2.0.1 Home","description":"Безплатна операционна система на основата на Linux: бърза, сигурна и изцяло на български.","url":"https://nakataz6.github.io/zenys-os/","downloadUrl":"https://github.com/Nakataz6/zenys-os/releases/latest","image":"https://nakataz6.github.io/zenys-os/assets/shots/desktop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Zenys OS","alternateName":"Zenys","author":{"@type":"Organization","name":"Zeny-Sofft"},"publisher":{"@type":"Organization","name":"Zeny-Sofft"},"operatingSystem":"Linux","applicationCategory":"OperatingSystem","inLanguage":"bg","softwareVersion":"2.0.2 Home","description":"Безплатна операционна система на основата на Linux: бърза, сигурна и изцяло на български.","url":"https://nakataz6.github.io/zenys-os/","downloadUrl":"https://github.com/Nakataz6/zenys-os/releases/latest","image":"https://nakataz6.github.io/zenys-os/assets/shots/desktop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
 </script>
 <style>
 :root{
@@ -100,8 +100,6 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 summary{cursor:pointer;font-weight:700;font-size:17px}
 details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
-.btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
-.paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
 .download .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
@@ -196,22 +194,6 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 
 @media (prefers-reduced-motion:reduce){.showcase img.on{transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}header.hero canvas{display:none}}
-/* ---------- червеният Зени: изтеглянето е спряно заради бъг ---------- */
-.hero .cta.bugcta{position:relative;margin-top:96px;isolation:isolate}
-.bugcta>.btn{position:relative;z-index:2}
-.bugzeni{position:absolute;left:54%;top:0;width:96px;height:106px;margin-left:-48px;z-index:1;pointer-events:none;transform:translateY(40px);animation:bzpeek 1s cubic-bezier(.2,1.4,.4,1) 2.4s forwards}
-.bugzeni svg{width:100%;height:100%;overflow:visible}
-@keyframes bzpeek{to{transform:translateY(-70px)}}
-.bz-body{animation:zbob 2.4s ease-in-out 3.4s infinite;transform-origin:60px 120px}
-.bz-arm{transform-origin:96px 78px;transform-box:view-box;animation:bzwave 3.6s ease-in-out 3.4s infinite}
-@keyframes bzwave{0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(-34deg)}20%{transform:rotate(6deg)}}
-.bz-pupil{animation:bzlook 5s ease-in-out 3.4s infinite}
-@keyframes bzlook{0%,30%,100%{transform:translateX(0)}40%,60%{transform:translateX(-3px)}70%,90%{transform:translateX(3px)}}
-.bz-drop{animation:bzdrop 2.4s ease-in 3.4s infinite;opacity:0}
-@keyframes bzdrop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
-.bz-say{position:absolute;left:88px;top:-6px;white-space:nowrap;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#c4122a;font-size:14px;font-weight:800;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);opacity:0;transform:scale(.8);transform-origin:0 100%;animation:bzsay .4s cubic-bezier(.2,1.4,.4,1) 3.2s forwards}
-@keyframes bzsay{to{opacity:1;transform:none}}
-@media (max-width:640px){.hero .cta.bugcta{margin-top:120px}.bugzeni{left:36%}.bz-say{left:-14px;top:-44px;border-radius:14px 14px 14px 4px;font-size:13px}}
 /* ---------- Зени, талисманът ---------- */
 #zeni{position:fixed;right:22px;bottom:18px;z-index:40;width:118px;height:132px;cursor:pointer;transform:translateY(170px);transition:transform .8s cubic-bezier(.2,1.4,.4,1);-webkit-tap-highlight-color:transparent}
 #zeni.on{transform:none}
@@ -421,7 +403,7 @@ window.zSplash=new Promise(function(r){window.zSplashEnd=r;if(!on)r()})})();
       <path d="M50 96h20l-20 12h20" stroke="#0b1226" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".75"/>
     </svg>
     <h2 aria-label="Zeny-Sofft"><span style="animation-delay:0.75s">Z</span><span style="animation-delay:0.80s">e</span><span style="animation-delay:0.85s">n</span><span style="animation-delay:0.90s">y</span><span style="animation-delay:0.95s">-</span><span class="g" style="animation-delay:1.05s">S</span><span class="g" style="animation-delay:1.10s">o</span><span class="g" style="animation-delay:1.15s">f</span><span class="g" style="animation-delay:1.20s">f</span><span class="g" style="animation-delay:1.25s">t</span></h2>
-    <div class="sp-ed">Zenys OS <b>Home</b> · версия 2.0.1</div>
+    <div class="sp-ed">Zenys OS <b>Home</b> · версия 2.0.2</div>
     <div class="sp-bar"><i></i></div>
     <div class="sp-msg" id="sp-msg">Зени събужда системата…</div>
   </div>
@@ -478,25 +460,8 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     </div>
     <div class="sun"><img class="logo" src="assets/logo-z.png" alt="Логото на Zenys OS" width="132" height="132"></div>
     <h1 id="title" aria-label="Zenys OS Home">Zenys <span class="os">OS</span></h1>
-    <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия 2.0.1</div>
-    <div class="cta fadeup bugcta" style="animation-delay:1.5s">
-      <div class="bugzeni" aria-hidden="true">
-        <svg viewBox="0 0 120 132">
-          <defs><linearGradient id="bzg" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#ff3b4e"/><stop offset="1" stop-color="#ff9a3b"/></linearGradient>
-          <radialGradient id="bzs" cx=".35" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-          <g class="bz-body">
-            <path class="bz-arm" d="M96 78q16-6 18-22" stroke="#ff9a3b" stroke-width="8" stroke-linecap="round" fill="none"/>
-            <path d="M24 80q-14 6-14 20" stroke="#ff3b4e" stroke-width="8" stroke-linecap="round" fill="none"/>
-            <circle cx="60" cy="72" r="44" fill="url(#bzg)"/><circle cx="60" cy="72" r="44" fill="url(#bzs)"/>
-            <path d="M38 46l13-6M82 46l-13-6" stroke="#5a0b14" stroke-width="4" stroke-linecap="round"/>
-            <g><ellipse cx="45" cy="64" rx="11" ry="13" fill="#fff"/><circle class="bz-pupil" cx="45" cy="67" r="6" fill="#1a0b10"/><circle cx="47" cy="63" r="2" fill="#fff"/></g>
-            <g><ellipse cx="75" cy="64" rx="11" ry="13" fill="#fff"/><circle class="bz-pupil" cx="75" cy="67" r="6" fill="#1a0b10"/><circle cx="77" cy="63" r="2" fill="#fff"/></g>
-            <path d="M50 92q10-8 20 0" stroke="#1a0b10" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-            <path class="bz-drop" d="M96 46q5 8 0 11q-5-3 0-11z" fill="#9fd8ff"/>
-          </g>
-        </svg>
-        <span class="bz-say">Бъг! 🐞 Скоро ще се върнем</span>
-      </div>
+    <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия 2.0.2</div>
+    <div class="cta fadeup" style="animation-delay:1.5s">
       <a class="btn main pulse" href="#download">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Изтегли Zenys Home
@@ -641,6 +606,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     <h2>Какво ново</h2>
     <p class="sub">Тези промени идват като актуализация, без да преинсталираш. Отвори <b>Discover → Актуализации</b>, инсталирай <b>zenys-desktop</b> и рестартирай.</p>
     <div class="grid">
+      <div class="card upd"><span class="tag">Версия 2.0.2 · 7 декември 2026</span><h3>🛠️ Инсталирането работи навсякъде</h3><p>Поправени са грешките, които спираха инсталирането на компютри с UEFI (повечето лаптопи от последните 10 години). Вътре са и всички нови неща: стартиране като при Windows, Зени само веднъж, „Довиждане!“ при изключване и по-бързо зареждане.</p></div>
       <div class="card upd"><span class="tag">Актуализация · 7 декември 2026</span><h3>⚡ Стартиране като при Windows</h3><p>Менюто при стартиране вече е скрито (покажи го с Esc, ако ти трябва). Зени изскача иззад надписа „Zenys“, маха ти и след 3 секунди се скрива. След входа няма втори екран със Зени: тапетът просто се появява и работният плот се зарежда. За Home и Pro.</p></div>
       <div class="card upd"><span class="tag">Версия 2.0.1</span><h3>✨ Нов екран при стартиране</h3><p>Зени на екрана при стартиране, готови любими програми в менюто, един бутон за инсталиране вместо два и Зени като снимка на потребителя вместо „ZO“.</p></div>
     </div>
@@ -684,17 +650,19 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 <section id="download" class="download">
   <div class="wrap">
     <h2>Изтегли Zenys OS Home</h2>
-    <p class="sub" style="margin-left:auto;margin-right:auto">Версия 2.0.1 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
-    <div class="paused-note" role="status"><b>Временно спряно.</b> Открихме проблеми при инсталиране на компютри с UEFI (повечето лаптопи от последните 10 години). Оправяме ги и скоро ще пуснем <b>Zenys OS 2.0.2</b>. Ако вече имаш инсталиран Zenys, нищо не трябва да правиш: поправките идват като актуализация през Discover.</div>
+    <p class="sub" style="margin-left:auto;margin-right:auto">Версия 2.0.2 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
     <div class="cta">
-      <span class="btn main paused" aria-disabled="true">⏸ Изтеглянето е временно спряно</span>
+      <a class="btn main" href="https://github.com/Nakataz6/zenys-os/releases/latest">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Изтегли Zenys Home 2.0.2
+      </a>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
     </div>
     <div class="pro-box" id="pro">
       <span class="badge">Ново</span>
       <div class="pro-shot"><img src="assets/pro/desktop.jpg" srcset="assets/pro/desktop-m.jpg 800w, assets/pro/desktop.jpg 1600w" sizes="(max-width:760px) 92vw, 520px" alt="Десктопът на Zenys OS Pro: тъмна тема, неонов Z и лента с 4 работни плота" loading="lazy" width="1600" height="900"></div>
       <div>
-        <h3>Zenys <b>Pro</b> 2.0.1</h3>
+        <h3>Zenys <b>Pro</b> 2.0.2</h3>
         <p>За работа и програмиране. Тъмен облик с неонов Z, 4 работни плота и натоварването на процесора и паметта в лентата.</p>
         <ul>
           <li>VS Code и Docker се слагат сами при първото стартиране</li>
@@ -702,8 +670,11 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
           <li>Node.js и Arduino IDE с една отметка от „Zenys Pro Инструменти“</li>
         </ul>
         <div class="pro-walls" aria-label="Тапетите на Pro"><img src="assets/pro/neon.jpg" alt="Неон" loading="lazy"><img src="assets/pro/aurora.jpg" alt="Аврора" loading="lazy"><img src="assets/pro/grid.jpg" alt="Мрежа" loading="lazy"><img src="assets/pro/orbit.jpg" alt="Орбита" loading="lazy"><img src="assets/pro/code.jpg" alt="Код" loading="lazy"></div>
-        <span class="btn pro paused" aria-disabled="true">⏸ Изтеглянето е временно спряно</span>
-        <small>Скоро идва версия 2.0.2 с поправките.</small>
+        <a class="btn pro" href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Изтегли Zenys Pro 2.0.2
+        </a>
+        <small>ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
       </div>
     </div>
     <div class="pro-shots-h">
@@ -761,7 +732,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
       </div>
       <div class="row">
         <label>Версия на Zenys
-          <select name="ver"><option>2.0.1</option><option>2.0</option><option>1.0</option><option>Не знам</option></select>
+          <select name="ver"><option>2.0.2</option><option>2.0.1</option><option>2.0</option><option>1.0</option><option>Не знам</option></select>
         </label>
         <label>Вид
           <select name="kind"><option>Нещо не работи</option><option>Драйвер / хардуер</option><option>Инсталиране</option><option>Идея за подобрение</option><option>Проверка на съвместимост</option></select>
@@ -931,14 +902,14 @@ lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()
   {k:['актуализ','обнов','ъпдейт','update','нова версия'],a:'Zenys се обновява сам, без да преинсталираш. Последно: стартиране като при Windows, със Зени само веднъж. <a href="#updates">Какво ново →</a> Програмата „Discover“ показва кога има актуализации, а промените по Zenys идват по същия начин.'},
   {k:['музик','плейър','плеър','песни','mp3','zenys музика','визуализ'],a:'Zenys Музика е собственият плейър на Zenys 🎵 Подрежда песните по албуми и изпълнители, показва обложките, има Любими, разбъркване и жив визуализатор, който танцува с музиката. Просто добави папката с песни или ги пусни с плъзгане.'},
   {k:['office','word','excel','powerpoint','photoshop','програм','приложен','exe'],a:'Windows програмите не вървят директно, но има заместители: LibreOffice вместо Office (отваря .docx и .xlsx), GIMP вместо Photoshop, VLC за видео. Хиляди безплатни програми има в магазина Discover, включително Spotify, Discord и OBS.'},
-  {k:['pro','лайт','lite','про','версии','home','хоум'],a:'Сега има две издания:\n• Zenys Home 2.0.1 🏠: за всеки ден\n• Zenys Pro 2.0.1 💜: за работа и програмиране (VS Code, Docker, Git, Node.js, Arduino IDE). <a href="#pro">Изтегли Pro</a>\nСкоро идва Zenys Lite 🪶 за по-стари компютри с 2–4 GB RAM.'},
+  {k:['pro','лайт','lite','про','версии','home','хоум'],a:'Сега има две издания:\n• Zenys Home 2.0.2 🏠: за всеки ден\n• Zenys Pro 2.0.2 💜: за работа и програмиране (VS Code, Docker, Git, Node.js, Arduino IDE). <a href="#pro">Изтегли Pro</a>\nСкоро идва Zenys Lite 🪶 за по-стари компютри с 2–4 GB RAM.'},
   {k:['linux','линукс','ubuntu','убунту'],a:'Zenys е изградена на основата на Linux и Ubuntu, които са свободен софтуер. Затова е стабилна, бърза и безплатна. Името, визията и настройките са на Zenys.'},
   {k:['secure boot','bios','биос','uefi','заключен','не стартира','boot'],a:'Zenys работи и със Secure Boot, и със стар BIOS. Ако флашката не се появява в менюто, провери дали е записана правилно. На някои компютри трябва да разрешиш „USB boot“ в BIOS настройките.'},
   {k:['sha','проверк','развален','грешк','squashfs','error'],a:'Ако има грешки при стартиране, най-често флашката е повредена или записът е лош. Провери изтегления файл със SHA-256 сумата до него (в Windows: certutil -hashfile файл.iso SHA256) и запиши наново, по-добре на друга флашка или на DVD.'},
   {k:['парол','потребител','login','вход'],a:'При стартиране от флашка влизаш автоматично. Ако те пита, потребителят е „zenys“ без парола. При инсталация сам избираш име и парола.'},
   {k:['клавиатур','кирилиц','език','превкл','alt'],a:'Превключваш между български и английски с Alt+Shift. Езикът се вижда долу вдясно до часовника.'},
   {k:['проблем','не работи','бъг','помощ','съобщ'],a:'Съжалявам! 😟 Опиши проблема във формата „Съобщи за проблем“ по-долу на страницата, с модела на компютъра и какво точно се случва. <a href="#report">Отвори формата →</a>'},
-  {k:['изтегл','свал','download','линк','iso'],a:'Изтеглянето е временно спряно ⏸ Оправяме проблеми при инсталиране на компютри с UEFI и скоро пускаме Zenys OS 2.0.2. Ако вече имаш Zenys, поправките идват като актуализация през Discover.'}
+  {k:['изтегл','свал','download','линк','iso'],a:'Изтегляш оттук: <a href="https://github.com/Nakataz6/zenys-os/releases/latest" target="_blank" rel="noopener">Zenys OS Home 2.0.2 →</a> Файлът е около 2 GB. Запиши го на флашка с Rufus или balenaEtcher.'}
  ];
  const norm=t=>t.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
  const answer=q=>{const n=' '+norm(q)+' ';let best=null,score=0;
