@@ -3,6 +3,7 @@
 
 Употреба: python3 tools/make-artwork-pro.py
 Нужно: python3-pil, python3-numpy
+След това пусни tools/make-zeni-splash.py (екраните при стартиране със Зени).
 Записва в artwork/ и includes.chroot/ (в отделни папки, Home не се пипа).
 """
 import math

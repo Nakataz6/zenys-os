@@ -3,6 +3,7 @@
 
 Употреба: python3 tools/make-artwork.py
 Нужно: python3-pil (Pillow)
+След това пусни tools/make-zeni-splash.py (екраните при стартиране със Зени).
 Записва в artwork/ и includes.chroot/.
 """
 import math

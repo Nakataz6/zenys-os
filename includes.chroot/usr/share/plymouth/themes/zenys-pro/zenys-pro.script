@@ -1,33 +1,80 @@
-# Zenys OS Pro - екран при стартиране
+# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха, „Добре дошли“
 sw = Window.GetWidth(); sh = Window.GetHeight();
 Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
 Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
+k = sh / 1080;
+if (k < 0.5) k = 0.5;
 
-bg_img = Image("background.png");
-bg = Sprite(bg_img.Scale(sw, sh));
+bg = Sprite(Image("background.png").Scale(sw, sh));
 bg.SetZ(-100);
 
-logo_img = Image("logo.png");
-logo = Sprite(logo_img);
-logo.SetPosition(sw / 2 - logo_img.GetWidth() / 2, sh * 0.40 - logo_img.GetHeight() / 2, 10);
+body_img = Image("zeni.png");
+body_img = body_img.Scale(body_img.GetWidth() * k, body_img.GetHeight() * k);
+blink_img = Image("zeni-blink.png");
+blink_img = blink_img.Scale(blink_img.GetWidth() * k, blink_img.GetHeight() * k);
+arm_img = Image("zeni-arm.png");
+arm_img = arm_img.Scale(arm_img.GetWidth() * k, arm_img.GetHeight() * k);
+title_img = Image("zenys.png");
+title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
+wel_img = Image("welcome.png");
+wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
 
-title_img = Image("title.png");
+bw = body_img.GetWidth(); bh = body_img.GetHeight();
+aw = arm_img.GetWidth();
+ty = sh * 0.50 - title_img.GetHeight() / 2;
+# Зени стои зад надписа: долната част на тялото е скрита зад „Zenys“
+zx = sw / 2 - bw / 2;
+zy = ty + title_img.GetHeight() * 0.42 - bh * 0.80;
+# рамото е в (96,78) от 120x132
+shx = zx + bw * 96 / 120; shy = zy + bh * 78 / 132;
+
+body = Sprite(body_img); body.SetZ(10);
+arm = Sprite(arm_img); arm.SetZ(9);
 title = Sprite(title_img);
-title.SetPosition(sw / 2 - title_img.GetWidth() / 2, sh * 0.40 + logo_img.GetHeight() / 2 - 10, 10);
+title.SetPosition(sw / 2 - title_img.GetWidth() / 2, ty, 20);
+wel = Sprite(wel_img);
+wel.SetPosition(sw / 2 - wel_img.GetWidth() / 2, ty + title_img.GetHeight() * 0.92, 20);
+wel.SetOpacity(0);
 
 dim = Image("dot0.png"); lit = Image("dot1.png");
 for (i = 0; i < 5; i++) {
     dots[i] = Sprite(dim);
-    dots[i].SetPosition(sw / 2 - 60 + i * 26, sh * 0.72, 10);
+    dots[i].SetPosition(sw / 2 - 60 + i * 26, sh * 0.80, 10);
 }
+
 t = 0;
 fun refresh_cb() {
     t++;
-    a = Math.Abs(Math.Sin(t / 40)) * 0.35 + 0.65;
-    logo.SetOpacity(a);
-    k = Math.Int(t / 12) % 5;
+    # 1) Зени изскача иззад надписа
+    rise = t / 30;
+    if (rise > 1) rise = 1;
+    e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
+    bob = Math.Sin(t / 18) * 4 * k;
+    if (t < 30) bob = 0;
+    oy = (1 - e) * bh * 0.55 + bob;
+    body.SetPosition(zx, zy + oy, 10);
+    body.SetOpacity(e);
+    # мига от време на време
+    ph = Math.Int(t / 6) - Math.Int(t / 150) * 25;
+    if (ph == 20) body.SetImage(blink_img); else body.SetImage(body_img);
+    # 2) маха с ръка, после почива и пак маха
+    cyc = t - Math.Int(t / 300) * 300;
+    ang = 0;
+    if (t > 28 && cyc < 130) ang = Math.Sin(t / 5) * 0.55;
+    if (t <= 28) ang = 0;
+    arm.SetImage(arm_img.Rotate(ang - 0.15));
+    arm.SetPosition(shx - aw / 2, shy - aw / 2 + oy, 9);
+    arm.SetOpacity(e);
+    # 3) „Добре дошли“
+    if (t > 40) {
+        wa = (t - 40) / 30;
+        if (wa > 1) wa = 1;
+        wel.SetOpacity(wa);
+        wel.SetY(ty + title_img.GetHeight() * 0.92 + (1 - wa) * 18 * k);
+    }
+    kk = Math.Int(t / 12) - Math.Int(t / 60) * 5;
     for (i = 0; i < 5; i++) {
-        if (i == k) dots[i].SetImage(lit); else dots[i].SetImage(dim);
+        if (i == kk) dots[i].SetImage(lit); else dots[i].SetImage(dim);
     }
 }
 Plymouth.SetRefreshFunction(refresh_cb);
@@ -36,12 +83,12 @@ Plymouth.SetRefreshFunction(refresh_cb);
 fun display_password_cb(prompt, bullets) {
     pmsg = Image.Text(prompt, 0.8, 0.85, 0.95);
     pm = Sprite(pmsg);
-    pm.SetPosition(sw / 2 - pmsg.GetWidth() / 2, sh * 0.62, 20);
+    pm.SetPosition(sw / 2 - pmsg.GetWidth() / 2, sh * 0.70, 30);
     s = "";
     for (i = 0; i < bullets; i++) s += "● ";
     bimg = Image.Text(s, 1, 1, 1);
     global.bsprite = Sprite(bimg);
-    global.bsprite.SetPosition(sw / 2 - bimg.GetWidth() / 2, sh * 0.66, 20);
+    global.bsprite.SetPosition(sw / 2 - bimg.GetWidth() / 2, sh * 0.74, 30);
     global.psprite = pm;
 }
 Plymouth.SetDisplayPasswordFunction(display_password_cb);
