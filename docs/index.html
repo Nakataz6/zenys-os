@@ -457,11 +457,14 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     <div class="sun"><img class="logo" src="assets/logo-z.png" alt="Логото на Zenys OS" width="132" height="132"></div>
     <h1 id="title" aria-label="Zenys OS Home">Zenys <span class="os">OS</span></h1>
     <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия 2.0.1</div>
-    <p class="lead fadeup" style="animation-delay:1.2s">Операционна система, която е <span class="rot" id="rot" aria-live="off">бърза</span><br>Безплатна, красива и изцяло на български.</p>
     <div class="cta fadeup" style="animation-delay:1.5s">
       <a class="btn main pulse" href="#download">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Изтегли Zenys Home
+      </a>
+      <a class="btn pro" href="#pro">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Изтегли Zenys Pro
       </a>
       <a class="btn ghost" href="#install">Как се инсталира</a>
     </div>
@@ -770,7 +773,7 @@ if(!reduce){let i=0;
 // сменящи се думи
 const words=['бърза','безплатна','сигурна','красива','на български','за игри'];
 const rot=document.getElementById('rot');let wi=0;
-if(!reduce){const type=(w,k)=>{rot.textContent=w.slice(0,k);if(k<w.length)setTimeout(()=>type(w,k+1),70);else setTimeout(()=>erase(w,w.length),1700)};
+if(!reduce&&rot){const type=(w,k)=>{rot.textContent=w.slice(0,k);if(k<w.length)setTimeout(()=>type(w,k+1),70);else setTimeout(()=>erase(w,w.length),1700)};
  const erase=(w,k)=>{rot.textContent=w.slice(0,k);if(k>0)setTimeout(()=>erase(w,k-1),35);else{wi=(wi+1)%words.length;type(words[wi],1)}};
  window.zSplash.then(()=>setTimeout(()=>erase(words[0],words[0].length),3000))}
 // искри като при изгрев
