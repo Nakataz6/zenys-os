@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zenys OS – бърза и красива система на български</title>
+<title>Zenys OS – бърза и красива система на български | Zey-Sofft</title>
 <meta name="description" content="Zenys OS е безплатна операционна система на основата на Linux: бърза, сигурна, на български, с удобна лента и старт меню отдолу.">
 <link rel="icon" href="assets/favicon.png">
+<meta property="og:site_name" content="Zey-Sofft">
 <meta property="og:title" content="Zenys OS Home 2.0.1">
 <meta property="og:description" content="Бърза, безплатна и красива система на български.">
 <meta property="og:image" content="https://nakataz6.github.io/zenys-os/assets/wallpaper.jpg">
@@ -19,7 +20,7 @@
 <script>try{if(localStorage.getItem('ztheme')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name=theme-color]').content='#f4f6fb'}}catch(e){}</script>
 <link rel="canonical" href="https://nakataz6.github.io/zenys-os/">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Zenys OS","alternateName":"Zenys","operatingSystem":"Linux","applicationCategory":"OperatingSystem","inLanguage":"bg","softwareVersion":"2.0.1 Home","description":"Безплатна операционна система на основата на Linux: бърза, сигурна и изцяло на български.","url":"https://nakataz6.github.io/zenys-os/","downloadUrl":"https://github.com/Nakataz6/zenys-os/releases/latest","image":"https://nakataz6.github.io/zenys-os/assets/shots/desktop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Zenys OS","alternateName":"Zenys","author":{"@type":"Organization","name":"Zey-Sofft"},"publisher":{"@type":"Organization","name":"Zey-Sofft"},"operatingSystem":"Linux","applicationCategory":"OperatingSystem","inLanguage":"bg","softwareVersion":"2.0.1 Home","description":"Безплатна операционна система на основата на Linux: бърза, сигурна и изцяло на български.","url":"https://nakataz6.github.io/zenys-os/","downloadUrl":"https://github.com/Nakataz6/zenys-os/releases/latest","image":"https://nakataz6.github.io/zenys-os/assets/shots/desktop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
 </script>
 <style>
 :root{
@@ -36,6 +37,8 @@ nav{position:sticky;top:0;z-index:10;background:rgba(7,13,29,.82);backdrop-filte
 nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
 nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--text);text-decoration:none}
 nav .brand img{width:32px;height:32px}
+nav .brand .maker{font-weight:700;font-size:15px;letter-spacing:.02em;color:var(--dim);padding-right:12px;margin-right:2px;border-right:1px solid var(--line)}
+@media(max-width:520px){nav .brand .maker{display:none}}
 nav .links{display:flex;gap:20px;margin-left:auto;flex-wrap:wrap}
 nav .links a{color:var(--dim);text-decoration:none;font-size:15px}
 nav .links a:hover{color:var(--text)}
@@ -412,7 +415,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/logo.png" alt="">Zenys OS</a>
+    <a class="brand" href="#"><span class="maker">Zey-Sofft</span><img src="assets/logo.png" alt="">Zenys OS</a>
     <div class="links">
       <a href="#features">Защо Zenys</a>
       <a href="#look">Изглед</a>
@@ -657,7 +660,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 
 <footer>
   <div class="wrap">
-    <span>Zenys OS · безплатна система на основата на Linux</span>
+    <span>© 2026 Zey-Sofft · Zenys OS е безплатна система на основата на Linux, създадена от Zey-Sofft</span>
     <span>Linux е търговска марка на Linus Torvalds. Ubuntu е търговска марка на Canonical Ltd. Zenys OS не е свързана с тях.</span>
   </div>
 </footer>
