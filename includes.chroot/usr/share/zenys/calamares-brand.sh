@@ -38,5 +38,26 @@ rm -f /usr/share/applications/kubuntu-calamares.desktop /usr/share/applications/
     { grep -q '^NoDisplay=' /usr/share/applications/calamares.desktop || \
       sed -i '/^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/calamares.desktop; }
 
+# UEFI: Kubuntu тегли grub-efi и shim от пакети на диска (cdrom.sources), каквито
+# нашето ISO няма, и ползва /tmp на новата система. Пакетите вече са в системата,
+# затова стъпката не е нужна. Без нея инсталацията спираше с
+# „mkdir /tmp/calamares-cdrom-sources: No such file or directory“.
+cat > "$M/before_bootloader_context.conf" <<'CONF'
+---
+# Zenys OS: grub-efi-amd64-signed и shim-signed са вече инсталирани
+firmwareType:
+    bios: "-/bin/true"
+    "*": "-/bin/true"
+CONF
+# Махане на източника от диска: да не спира, ако го няма
+cat > "$M/shellprocess_rmcdrom.conf" <<'CONF'
+---
+dontChroot: true
+timeout: 30
+script:
+    - "-rm -f ${ROOT}/etc/apt/sources.list.d/cdrom.sources"
+    - "-umount ${ROOT}/cdrom"
+    - "-rmdir ${ROOT}/cdrom"
+CONF
 
 echo "Calamares: брандинг Zenys OS приложен"
