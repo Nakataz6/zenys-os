@@ -100,6 +100,8 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 summary{cursor:pointer;font-weight:700;font-size:17px}
 details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
+.btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
+.paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
 .download .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
@@ -650,11 +652,9 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
   <div class="wrap">
     <h2>Изтегли Zenys OS Home</h2>
     <p class="sub" style="margin-left:auto;margin-right:auto">Версия 2.0.1 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
+    <div class="paused-note" role="status"><b>Временно спряно.</b> Открихме проблеми при инсталиране на компютри с UEFI (повечето лаптопи от последните 10 години). Оправяме ги и скоро ще пуснем <b>Zenys OS 2.0.2</b>. Ако вече имаш инсталиран Zenys, нищо не трябва да правиш: поправките идват като актуализация през Discover.</div>
     <div class="cta">
-      <a class="btn main" href="https://github.com/Nakataz6/zenys-os/releases/latest">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-        Изтегли Zenys Home 2.0.1
-      </a>
+      <span class="btn main paused" aria-disabled="true">⏸ Изтеглянето е временно спряно</span>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
     </div>
     <div class="pro-box" id="pro">
@@ -669,11 +669,8 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
           <li>Node.js и Arduino IDE с една отметка от „Zenys Pro Инструменти“</li>
         </ul>
         <div class="pro-walls" aria-label="Тапетите на Pro"><img src="assets/pro/neon.jpg" alt="Неон" loading="lazy"><img src="assets/pro/aurora.jpg" alt="Аврора" loading="lazy"><img src="assets/pro/grid.jpg" alt="Мрежа" loading="lazy"><img src="assets/pro/orbit.jpg" alt="Орбита" loading="lazy"><img src="assets/pro/code.jpg" alt="Код" loading="lazy"></div>
-        <a class="btn pro" href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.1/zenys-os-pro-2.0.1-amd64.iso">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          Изтегли Zenys Pro 2.0
-        </a>
-        <small>ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.1/zenys-os-pro-2.0.1-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
+        <span class="btn pro paused" aria-disabled="true">⏸ Изтеглянето е временно спряно</span>
+        <small>Скоро идва версия 2.0.2 с поправките.</small>
       </div>
     </div>
     <div class="pro-shots-h">
@@ -908,7 +905,7 @@ lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()
   {k:['парол','потребител','login','вход'],a:'При стартиране от флашка влизаш автоматично. Ако те пита, потребителят е „zenys“ без парола. При инсталация сам избираш име и парола.'},
   {k:['клавиатур','кирилиц','език','превкл','alt'],a:'Превключваш между български и английски с Alt+Shift. Езикът се вижда долу вдясно до часовника.'},
   {k:['проблем','не работи','бъг','помощ','съобщ'],a:'Съжалявам! 😟 Опиши проблема във формата „Съобщи за проблем“ по-долу на страницата, с модела на компютъра и какво точно се случва. <a href="#report">Отвори формата →</a>'},
-  {k:['изтегл','свал','download','линк'],a:'Изтегляш оттук: <a href="https://github.com/Nakataz6/zenys-os/releases/latest" target="_blank" rel="noopener">Zenys OS Home 2.0.1 →</a> Файлът е малко под 2 GB, а до него е SHA-256 сумата за проверка.'}
+  {k:['изтегл','свал','download','линк','iso'],a:'Изтеглянето е временно спряно ⏸ Оправяме проблеми при инсталиране на компютри с UEFI и скоро пускаме Zenys OS 2.0.2. Ако вече имаш Zenys, поправките идват като актуализация през Discover.'}
  ];
  const norm=t=>t.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
  const answer=q=>{const n=' '+norm(q)+' ';let best=null,score=0;
