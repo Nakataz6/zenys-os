@@ -93,6 +93,10 @@ fi
 
 # ---- Услуги на Zenys
 systemctl enable zenys-flathub.service zenys-drivers.service >/dev/null 2>&1 || true
+# по-бързо стартиране (особено на HDD): тези две услуги не са нужни на работен плот.
+# e2scrub_reap само чисти временни снимки на e2scrub (~20 с при стартиране на HDD),
+# networkd-dispatcher е за systemd-networkd, а Zenys ползва NetworkManager.
+systemctl disable e2scrub_reap.service networkd-dispatcher.service >/dev/null 2>&1 || true
 
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
