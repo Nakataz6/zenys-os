@@ -8,7 +8,7 @@
         "Id": "org.zenys.pro.desktop",
         "License": "GPL-2.0-or-later",
         "Name": "Zenys Pro",
-        "Version": "2.0"
+        "Version": "2.0.1"
     },
     "X-Plasma-APIVersion": "2"
 }

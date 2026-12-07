@@ -89,6 +89,7 @@ jobs:
           . config/zenys.conf
           echo "tag=v${ZENYS_VERSION}" >> "$GITHUB_OUTPUT"
           echo "name=Zenys OS ${ZENYS_VERSION} „${ZENYS_CODENAME}“" >> "$GITHUB_OUTPUT"
+          echo "version=${ZENYS_VERSION}" >> "$GITHUB_OUTPUT"
           # Home е основното издание: то определя „последна версия“ и текста
           [ "${ZENYS_EDITION}" = home ] && echo "latest=true" >> "$GITHUB_OUTPUT" || echo "latest=false" >> "$GITHUB_OUTPUT"
 
@@ -107,8 +108,8 @@ jobs:
             Запиши ISO-то на DVD или флашка (DEP USB, Rufus, balenaEtcher) и стартирай от него.
             Провери файла с SHA-256 сумата до него.
 
-            • zenys-os-2.0-amd64.iso: Zenys OS Home, за всеки ден
-            • zenys-os-pro-2.0-amd64.iso: Zenys OS Pro, за работа и програмиране
+            • zenys-os-${{ steps.ver.outputs.version }}-amd64.iso: Zenys OS Home, за всеки ден
+            • zenys-os-pro-${{ steps.ver.outputs.version }}-amd64.iso: Zenys OS Pro, за работа и програмиране
 
       # Pro само добавя своите файлове към същото издание: не пипа текста и „последна версия“
       - name: Публикуване на Pro в същото издание

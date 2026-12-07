@@ -22,7 +22,16 @@ var start = bar.addWidget("org.kde.plasma.kickoff");
 start.currentConfigGroup = ["General"];
 start.writeConfig("icon", "zenys-pro-logo");
 start.writeConfig("menuLabel", "");
-start.writeConfig("favoritesPortedToKAstats", "true");
+// „Предпочитани“ в менюто: менюто ги пренася само при първото пускане,
+// затова НЕ пишем favoritesPortedToKAstats тук
+var favApps = ["firefox.desktop", "org.kde.dolphin.desktop", "code.desktop", "org.kde.konsole.desktop", "org.kde.kate.desktop", "zenys-pro-tools.desktop", "org.kde.discover.desktop", "systemsettings.desktop"];
+var favs = [];
+for (var f = 0; f < favApps.length; f++) {
+    var have = true;
+    try { have = applicationExists(favApps[f]); } catch (e) {}
+    if (have) favs.push(favApps[f]);
+}
+start.writeConfig("favorites", favs.join(","));
 start.writeConfig("primaryActions", "1");
 
 // четирите работни плота

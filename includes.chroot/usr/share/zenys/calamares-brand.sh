@@ -33,6 +33,10 @@ sed -i '/libreoffice-help-\$LOCALE/d' "$M/packages.conf"
 # Стартер
 sed -i "s/sudo -H -u kubuntu firefox/sudo -H -u ${ZENYS_LIVE_USER:-zenys} firefox/" /usr/bin/calamares-launch-normal
 rm -f /usr/share/applications/kubuntu-calamares.desktop /usr/share/applications/calamares-launch-oem.desktop
+# В менюто остава само нашият „Инсталирай Zenys OS“ (стандартният „Install System“ е двойник)
+[ -f /usr/share/applications/calamares.desktop ] && \
+    { grep -q '^NoDisplay=' /usr/share/applications/calamares.desktop || \
+      sed -i '/^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/calamares.desktop; }
 
 
 echo "Calamares: брандинг Zenys OS приложен"

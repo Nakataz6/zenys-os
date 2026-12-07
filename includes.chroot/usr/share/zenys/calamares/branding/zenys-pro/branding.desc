@@ -12,9 +12,9 @@ navigation: widget
 strings:
     productName:         "Zenys OS Pro"
     shortProductName:    "Zenys"
-    version:             "2.0"
+    version:             "2.0.1"
     shortVersion:        "2.0"
-    versionedName:       "Zenys OS Pro 2.0 „Изгрев“"
+    versionedName:       "Zenys OS Pro 2.0.1 „Изгрев“"
     shortVersionedName:  "Zenys 2.0"
     bootloaderEntryName: "Zenys OS Pro"
     productUrl:          "https://github.com/Nakataz6/zenys-os"

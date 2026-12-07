@@ -26,14 +26,16 @@ EDITIONS = {
         dot=(140, 185, 255),
         plymouth="usr/share/plymouth/themes/zenys", script="zenys.script",
         ksplash="usr/share/plasma/look-and-feel/org.zenys.desktop/contents/splash",
-        bar=("#3b8cff", "#ff8c28"), track="#1d2c48"),
+        bar=("#3b8cff", "#ff8c28"), track="#1d2c48", avatar_bg=("#13213f", "#0a1120"),
+        avatar="usr/share/zenys/avatar.png"),
     "pro": dict(
         g1="#8b5cf6", g2="#22d3ee", arm="#22d3ee", arm2="#8b5cf6", brow="#c4b5fd",
         lid1="#7c4dee", lid2="#6d5cf0", glow=(139, 92, 246), welcome=(165, 243, 252),
         dot=(34, 211, 238),
         plymouth="usr/share/plymouth/themes/zenys-pro", script="zenys-pro.script",
         ksplash="usr/share/plasma/look-and-feel/org.zenys.pro.desktop/contents/splash",
-        bar=("#8b5cf6", "#22d3ee"), track="#251d48"),
+        bar=("#8b5cf6", "#22d3ee"), track="#251d48", avatar_bg=("#231a44", "#0e0b1a"),
+        avatar="usr/share/zenys/avatar-pro.png"),
 }
 
 # Зени от сайта (viewBox 0 0 120 132), без махащата ръка и без сянката
@@ -302,6 +304,23 @@ Image {
 '''
 
 
+def avatar(e, size=256):
+    """Снимка на потребителя: Зени маха на тъмен фон (вместо инициали като „ZO“)."""
+    s = size / 150
+    bg = Image.new("RGBA", (size, size))
+    top, bot = (Image.new("RGB", (1, 1), c).getpixel((0, 0)) for c in e["avatar_bg"])
+    d = ImageDraw.Draw(bg)
+    for y in range(size):
+        t = y / (size - 1)
+        d.line([(0, y), (size, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(top, bot)) + (255,))
+    body = svg_png(BODY.format(w=round(120 * s), h=round(132 * s), eyes=EYES_OPEN, **e))
+    arm = svg_png(ARM.format(s=round(60 * s), **e))
+    ox, oy = round((size - 120 * s) / 2) - round(6 * s), round(14 * s)
+    bg.alpha_composite(body, (ox, oy))
+    bg.alpha_composite(arm, (ox + round(66 * s), oy + round(48 * s)))
+    return bg
+
+
 def main():
     for name, e in EDITIONS.items():
         print("Зени:", name)
@@ -317,6 +336,7 @@ def main():
             save(arm, d, "zeni-arm.png")
             save(title, d, "zenys.png")
             save(welcome, d, "welcome.png")
+        save(avatar(e), e["avatar"])
         dot0 = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
         ImageDraw.Draw(dot0).ellipse([1, 1, 12, 12], fill=e["dot"] + (70,))
         dot1 = Image.new("RGBA", (14, 14), (0, 0, 0, 0))

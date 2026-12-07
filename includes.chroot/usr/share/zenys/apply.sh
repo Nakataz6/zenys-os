@@ -76,6 +76,21 @@ else
     systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true
 fi
 
+# ---- Снимка на потребителя: Зени вместо инициали („ZO“) в менюто и при входа
+av=/usr/share/zenys/avatar.png; [ "$edition" = pro ] && av=/usr/share/zenys/avatar-pro.png
+if [ -f "$av" ]; then
+    ln -sfn "$av" /var/lib/zenys/avatar.png
+    mkdir -p /etc/skel
+    [ -e /etc/skel/.face.icon ] || [ -L /etc/skel/.face.icon ] || ln -s /var/lib/zenys/avatar.png /etc/skel/.face.icon
+    # вече създадени потребители, които още нямат своя снимка
+    getent passwd | while IFS=: read -r name _ uid _ _ home _; do
+        [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home" ] || continue
+        [ -e "/var/lib/AccountsService/icons/$name" ] && continue
+        [ -e "$home/.face.icon" ] || [ -L "$home/.face.icon" ] || [ -e "$home/.face" ] && continue
+        ln -s /var/lib/zenys/avatar.png "$home/.face.icon" && chown -h "$uid" "$home/.face.icon"
+    done
+fi
+
 # ---- Услуги на Zenys
 systemctl enable zenys-flathub.service zenys-drivers.service >/dev/null 2>&1 || true
 

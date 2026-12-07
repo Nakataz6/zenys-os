@@ -25,7 +25,16 @@ var start = bar.addWidget("org.kde.plasma.kickoff");
 start.currentConfigGroup = ["General"];
 start.writeConfig("icon", "zenys-logo");
 start.writeConfig("menuLabel", "");
-start.writeConfig("favoritesPortedToKAstats", "true");
+// „Предпочитани“ в менюто: менюто ги пренася само при първото пускане,
+// затова НЕ пишем favoritesPortedToKAstats тук
+var favApps = ["firefox.desktop", "org.kde.dolphin.desktop", "libreoffice-writer.desktop", "libreoffice-calc.desktop", "zenys-music.desktop", "org.kde.discover.desktop", "org.kde.konsole.desktop", "systemsettings.desktop"];
+var favs = [];
+for (var f = 0; f < favApps.length; f++) {
+    var have = true;
+    try { have = applicationExists(favApps[f]); } catch (e) {}
+    if (have) favs.push(favApps[f]);
+}
+start.writeConfig("favorites", favs.join(","));
 start.writeConfig("compactMode", "true");
 start.writeConfig("primaryActions", "1");   // долу: Изключи / Рестарт
 
