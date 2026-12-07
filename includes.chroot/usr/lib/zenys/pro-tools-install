@@ -1,6 +1,6 @@
 #!/bin/bash
 # Zenys OS Pro: слага или маха програмите за разработка (пуска се като root).
-# Употреба: pro-tools-install install|remove code docker arduino ...
+# Употреба: pro-tools-install install|remove code docker node arduino ...
 #           pro-tools-install firstboot   (VS Code и Docker при първото включване с интернет)
 set -u
 export DEBIAN_FRONTEND=noninteractive
@@ -31,6 +31,7 @@ install_one() {
         docker)  $APT install docker.io docker-compose-v2 docker-buildx
                  u="$(user_of_session)"; [ -n "$u" ] && usermod -aG docker "$u"
                  systemctl enable --now docker.service >/dev/null 2>&1 || true ;;
+        node)    $APT install nodejs npm ;;
         arduino) flatpak install -y --noninteractive flathub cc.arduino.IDE2
                  u="$(user_of_session)"; [ -n "$u" ] && usermod -aG dialout "$u" ;;
         *) log "непозната програма: $1"; return 1 ;;
@@ -40,6 +41,7 @@ remove_one() {
     case "$1" in
         code)    $APT purge code; rm -f /etc/apt/sources.list.d/vscode.sources ;;
         docker)  $APT purge docker.io docker-compose-v2 docker-buildx ;;
+        node)    $APT purge nodejs npm ;;
         arduino) flatpak uninstall -y --noninteractive cc.arduino.IDE2 ;;
     esac
 }
@@ -59,5 +61,5 @@ case "$mode" in
     remove)
         rc=0; for p in "$@"; do remove_one "$p" || rc=1; done
         $APT autoremove --purge || true; exit $rc ;;
-    *) echo "Употреба: $0 install|remove code docker arduino | firstboot"; exit 2 ;;
+    *) echo "Употреба: $0 install|remove code docker node arduino | firstboot"; exit 2 ;;
 esac

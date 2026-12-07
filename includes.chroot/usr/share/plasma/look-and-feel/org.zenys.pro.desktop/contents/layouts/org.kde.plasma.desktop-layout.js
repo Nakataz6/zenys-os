@@ -35,15 +35,16 @@ try {
 // програмите за работа + отворените прозорци
 var tasks = bar.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "applications:firefox.desktop",
-    "applications:code.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:org.kde.kate.desktop",
-    "applications:zenys-pro-tools.desktop",
-    "applications:systemsettings.desktop"
-].join(","));
+// показваме само инсталираните (VS Code идва при първото стартиране)
+var apps = ["org.kde.dolphin", "firefox", "code", "org.kde.konsole",
+            "org.kde.kate", "zenys-pro-tools", "systemsettings"];
+var launchers = [];
+for (var i = 0; i < apps.length; i++) {
+    var ok = true;
+    try { ok = applicationExists(apps[i] + ".desktop"); } catch (e) {}
+    if (ok) launchers.push("applications:" + apps[i] + ".desktop");
+}
+tasks.writeConfig("launchers", launchers.join(","));
 tasks.writeConfig("iconSpacing", "1");
 tasks.writeConfig("maxStripes", "1");
 tasks.writeConfig("indicateAudioStreams", "true");

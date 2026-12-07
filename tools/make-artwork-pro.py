@@ -178,9 +178,9 @@ def title_img(width, size, color_os=(170, 140, 255)):
 
 
 PRO_SLIDES = """    ZSlide { heading: "Добре дошъл в Zenys OS Pro"; body: "Системата за работа и програмиране. Докато копираме файловете, можеш да продължиш да ползваш компютъра." }
-    ZSlide { heading: "Готова за код"; body: "Git, компилатори за C и C++, CMake, GDB, Python и Node.js са вътре. VS Code, Docker и Arduino IDE се слагат сами при първото включване с интернет." }
+    ZSlide { heading: "Готова за код"; body: "Git, компилатори за C и C++, CMake, GDB и Python са вътре. VS Code и Docker се слагат сами при първото включване с интернет." }
     ZSlide { heading: "Резервни копия и криптиране"; body: "Timeshift пази моментни снимки на системата, а Kup – копия на файловете. Дискът може да се криптира още при инсталирането." }
-    ZSlide { heading: "Zenys Pro Инструменти"; body: "От менюто отвори „Zenys Pro Инструменти“ и сложи или махни програмите за разработка с един клик." }
+    ZSlide { heading: "Zenys Pro Инструменти"; body: "От менюто отвори „Zenys Pro Инструменти“ и сложи VS Code, Docker, Node.js и Arduino IDE с един клик." }
 """
 
 

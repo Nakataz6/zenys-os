@@ -1,6 +1,6 @@
 # Zenys OS Pro - пакети в допълнение към packages.list
-# VS Code, Docker и Arduino IDE се слагат при първото включване с интернет
-# (zenys-pro-tools), за да е ISO-то под 2 GiB.
+# Слагат се без препоръчаните пакети. VS Code и Docker идват при първото включване
+# с интернет; Node.js и Arduino IDE – от „Zenys Pro Инструменти“ (ISO-то е под 2 GiB).
 ## Разработка
 git
 git-lfs
@@ -10,8 +10,6 @@ gdb
 pkg-config
 python3-pip
 python3-venv
-python3-dev
-nodejs
 meld
 ## Резервни копия и криптиране
 timeshift

@@ -57,9 +57,14 @@ BACKSPACE="guess"
 EOF
 
 step "Пакети"
-mapfile -t PKGS < <(cat /tmp/zenys/packages.list /tmp/zenys/packages-edition.list 2>/dev/null \
-    | grep -vE '^\s*(#|$)' | grep -vxF -f <(printf '%s\n' ${ZENYS_DROP_PACKAGES:-} __none__) | awk '!seen[$0]++')
+mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages.list \
+    | grep -vxF -f <(printf '%s\n' ${ZENYS_DROP_PACKAGES:-} __none__) | awk '!seen[$0]++')
 $APT install "${PKGS[@]}" || { dpkg --configure -a; $APT install -f; $APT install "${PKGS[@]}"; }
+# пакетите на изданието (Pro) – без препоръчаните, за да е ISO-то под 2 GiB
+if [ -s /tmp/zenys/packages-edition.list ]; then
+    mapfile -t EPKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages-edition.list)
+    $APT install --no-install-recommends "${EPKGS[@]}"
+fi
 
 step "Име на системата"
 # os-release се презаписва при обновяване на base-files, затова го пренасочваме
@@ -125,6 +130,9 @@ step "Почистване"
 # По-лека система: махаме тежки пакети, дошли като препоръки
 $APT purge fonts-noto-extra fonts-noto-cjk-extra fonts-noto-ui-extra fonts-noto-unhinted \
     vlc-l10n bpftrace bpfcc-tools python3-bpfcc libbpfcc 2>/dev/null || true
+# изданието може да маха още пакети (само ако са инсталирани)
+PURGE=(); for p in ${ZENYS_PURGE_PACKAGES:-}; do dpkg -s "$p" >/dev/null 2>&1 && PURGE+=("$p"); done
+[ ${#PURGE[@]} -gt 0 ] && $APT purge "${PURGE[@]}" || true
 $APT autoremove --purge
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /tmp/* /var/tmp/*

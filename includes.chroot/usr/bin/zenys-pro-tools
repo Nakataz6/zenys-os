@@ -4,6 +4,7 @@ title="Zenys Pro Инструменти"
 has() { case "$1" in
     code) dpkg-query -W -f='${Status}' code 2>/dev/null | grep -q "ok installed" ;;
     docker) dpkg-query -W -f='${Status}' docker.io 2>/dev/null | grep -q "ok installed" ;;
+    node) dpkg-query -W -f='${Status}' nodejs 2>/dev/null | grep -q "ok installed" ;;
     arduino) flatpak info cc.arduino.IDE2 >/dev/null 2>&1 ;;
 esac; }
 st() { has "$1" && echo on || echo off; }
@@ -12,9 +13,10 @@ sel=$(kdialog --title "$title" --icon zenys-pro-logo --separate-output --checkli
 Нужен е интернет." \
     code "VS Code – редактор за код (Microsoft)" "$(st code)" \
     docker "Docker и Docker Compose – контейнери" "$(st docker)" \
+    node "Node.js и npm – JavaScript извън браузъра" "$(st node)" \
     arduino "Arduino IDE 2 – за платки Arduino и ESP32" "$(st arduino)") || exit 0
 add=(); del=()
-for p in code docker arduino; do
+for p in code docker node arduino; do
     if grep -qx "$p" <<<"$sel"; then has "$p" || add+=("$p"); else has "$p" && del+=("$p"); fi
 done
 [ ${#add[@]} -eq 0 ] && [ ${#del[@]} -eq 0 ] && { kdialog --title "$title" --passivepopup "Няма промени." 4; exit 0; }
