@@ -231,7 +231,7 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 .soon-card:hover{transform:translateY(-6px) rotate(-.6deg)}
 .soon-card h3{margin:0 0 6px;font-size:22px}
 .soon-card.pro h3 b{color:#ffcf5a}
-.soon-card.lite h3 b{color:#7fc4ff}
+.soon-card.lite h3 b{color:#fb923c}
 .soon-card p{margin:0;color:var(--dim);font-size:15px}
 .soon-card .badge{position:absolute;top:16px;right:16px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#ffe07a,#f2a91c);color:#2a1700;animation:badge 2s ease-in-out infinite}
 @keyframes badge{0%,100%{transform:scale(1)}50%{transform:scale(1.12) rotate(-4deg)}}
@@ -252,6 +252,8 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 .pro-gallery{margin-top:22px}
 .pro-gallery img{height:auto}
 .pro-gallery button:hover,.pro-gallery button:focus-visible{border-color:rgba(139,92,246,.6);box-shadow:0 20px 40px -18px rgba(139,92,246,.6)}
+.lite-gallery button:hover,.lite-gallery button:focus-visible{border-color:rgba(251,146,60,.6);box-shadow:0 20px 40px -18px rgba(251,146,60,.55)}
+.pro-shots-h.lite-shots h3 b{color:#fb923c}
 .pro-shots-h{max-width:980px;margin:48px auto 0;text-align:left}
 .pro-shots-h h3{margin:0 0 6px;font-size:24px}.pro-shots-h h3 b{color:#a78bfa}
 .pro-shots-h p{margin:0;color:var(--dim)}
@@ -675,6 +677,16 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     </div>
     <div class="soon one">
       <div class="soon-card lite"><span class="badge">Скоро</span><h3>Zenys <b>Lite</b></h3><p>За по-стари компютри: по-лека и по-бърза, върви и с 2–4 GB RAM.</p></div>
+    </div>
+    <div class="pro-shots-h lite-shots" id="lite">
+      <h3>Първи поглед: Zenys <b>Lite</b></h3>
+      <p>Предварителен дизайн с темата „Утро в планината“: лилаво, розово и оранжево като изгрев. Това са макети, а готовата система може леко да се различава. Натисни снимка, за да я увеличиш.</p>
+      <div class="gallery pro-gallery lite-gallery">
+        <button type="button" data-full="assets/lite/desktop.jpg"><img src="assets/lite/desktop-s.jpg" alt="Дизайн на работния плот на Zenys Lite с тапета Хълмове и отвореното меню" loading="lazy" width="640" height="360"><span>Работният плот</span></button>
+        <button type="button" data-full="assets/lite/splash.jpg"><img src="assets/lite/splash-s.jpg" alt="Дизайн на екрана при стартиране на Lite: надпис Zenys, Зени в лилаво и оранжево и „Добре дошли“" loading="lazy" width="640" height="360"><span>Стартиране</span></button>
+        <button type="button" data-full="assets/lite/login.jpg"><img src="assets/lite/login-s.jpg" alt="Дизайн на екрана за вход на Lite с часовник, Зени и поле за парола" loading="lazy" width="640" height="360"><span>Екран за вход</span></button>
+        <button type="button" data-full="assets/lite/wallpapers.jpg"><img src="assets/lite/wallpapers-s.jpg" alt="Четирите тапета на Lite: Хълмове, Виолетов изгрев, Залез в планината и Мъгла над гората" loading="lazy" width="640" height="360"><span>4 тапета</span></button>
+      </div>
     </div>
     <p class="sub" style="margin:40px auto 0">Харесва ли ти? Сподели Zenys с приятели:</p>
     <div class="share">
