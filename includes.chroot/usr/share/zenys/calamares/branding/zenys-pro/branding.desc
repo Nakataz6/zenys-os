@@ -1,0 +1,42 @@
+# Zenys OS Pro - брандинг на инсталатора
+---
+componentName:  zenys-pro
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Zenys OS Pro"
+    shortProductName:    "Zenys"
+    version:             "2.0"
+    shortVersion:        "2.0"
+    versionedName:       "Zenys OS Pro 2.0 „Изгрев“"
+    shortVersionedName:  "Zenys 2.0"
+    bootloaderEntryName: "Zenys OS Pro"
+    productUrl:          "https://github.com/Nakataz6/zenys-os"
+    supportUrl:          "https://github.com/Nakataz6/zenys-os/issues"
+    knownIssuesUrl:      "https://github.com/Nakataz6/zenys-os/issues"
+    releaseNotesUrl:     "https://github.com/Nakataz6/zenys-os"
+    donateUrl:           ""
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#120f24"
+   SidebarText:              "#d4cff5"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#8b5cf6"
+
+uploadServer:
+    type:    "none"
+    url:     ""

@@ -1,0 +1,63 @@
+#!/bin/bash
+# Zenys OS Pro: слага или маха програмите за разработка (пуска се като root).
+# Употреба: pro-tools-install install|remove code docker arduino ...
+#           pro-tools-install firstboot   (VS Code и Docker при първото включване с интернет)
+set -u
+export DEBIAN_FRONTEND=noninteractive
+APT="apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+log() { echo "Zenys Pro: $*"; }
+user_of_session() { getent passwd 1000 | cut -d: -f1; }
+
+online() { getent hosts packages.microsoft.com >/dev/null 2>&1 || getent hosts archive.ubuntu.com >/dev/null 2>&1; }
+
+code_repo() {
+    install -d /etc/apt/keyrings
+    install -m644 /usr/share/zenys/pro/microsoft.asc /etc/apt/keyrings/packages.microsoft.asc
+    cat > /etc/apt/sources.list.d/vscode.sources <<'SRC'
+Types: deb
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/packages.microsoft.asc
+SRC
+    # VS Code сам добавя хранилището при инсталиране; казваме му, че вече го има
+    echo "code code/add-microsoft-repo boolean false" | debconf-set-selections
+}
+
+install_one() {
+    case "$1" in
+        code)    code_repo; apt-get update; $APT install code ;;
+        docker)  $APT install docker.io docker-compose-v2 docker-buildx
+                 u="$(user_of_session)"; [ -n "$u" ] && usermod -aG docker "$u"
+                 systemctl enable --now docker.service >/dev/null 2>&1 || true ;;
+        arduino) flatpak install -y --noninteractive flathub cc.arduino.IDE2
+                 u="$(user_of_session)"; [ -n "$u" ] && usermod -aG dialout "$u" ;;
+        *) log "непозната програма: $1"; return 1 ;;
+    esac
+}
+remove_one() {
+    case "$1" in
+        code)    $APT purge code; rm -f /etc/apt/sources.list.d/vscode.sources ;;
+        docker)  $APT purge docker.io docker-compose-v2 docker-buildx ;;
+        arduino) flatpak uninstall -y --noninteractive cc.arduino.IDE2 ;;
+    esac
+}
+
+mode="${1:-}"; shift || true
+case "$mode" in
+    firstboot)
+        mkdir -p /var/lib/zenys
+        online || { log "няма интернет, ще опитам при следващото включване"; exit 0; }
+        apt-get update || true
+        ok=1
+        for p in code docker; do install_one "$p" || ok=0; done
+        if [ $ok = 1 ]; then touch /var/lib/zenys/pro-tools-done; log "VS Code и Docker са готови"; fi ;;
+    install)
+        apt-get update || true
+        rc=0; for p in "$@"; do install_one "$p" || rc=1; done; exit $rc ;;
+    remove)
+        rc=0; for p in "$@"; do remove_one "$p" || rc=1; done
+        $APT autoremove --purge || true; exit $rc ;;
+    *) echo "Употреба: $0 install|remove code docker arduino | firstboot"; exit 2 ;;
+esac

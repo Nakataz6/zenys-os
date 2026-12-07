@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Zenys OS" } ],
+        "Category": "",
+        "Description": "Zenys OS Pro - графит, виолетово и циан, лента за работа",
+        "Description[bg]": "Zenys OS Pro - графит, виолетово и циан, лента за работа",
+        "Id": "org.zenys.pro.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Pro",
+        "Version": "2.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -5,10 +5,12 @@ set -euo pipefail
 C=/etc/calamares
 M=$C/modules
 
-# Брандинг
-rm -rf "$C/branding/zenys"
-cp -r /usr/share/zenys/calamares/branding/zenys "$C/branding/zenys"
-sed -i 's/^branding:.*/branding: zenys/' "$C/settings.conf"
+# Брандинг според изданието (Home или Pro)
+brand=zenys
+[ "$(cat /etc/zenys/edition 2>/dev/null)" = pro ] && brand=zenys-pro
+rm -rf "$C/branding/zenys" "$C/branding/zenys-pro"
+cp -r "/usr/share/zenys/calamares/branding/$brand" "$C/branding/$brand"
+sed -i "s/^branding:.*/branding: $brand/" "$C/settings.conf"
 
 # Чиста инсталация: без страницата за избор на пакети (snap и др. от Kubuntu)
 sed -i '/^  - pkgselect$/d; /contextualprocess@pkgselect_action/d; /contextualprocess@pkgselect_snap_action/d' \

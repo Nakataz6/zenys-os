@@ -1,0 +1,32 @@
+#!/bin/bash
+# Zenys OS Pro Инструменти: избор на програмите за разработка с отметки.
+title="Zenys Pro Инструменти"
+has() { case "$1" in
+    code) dpkg-query -W -f='${Status}' code 2>/dev/null | grep -q "ok installed" ;;
+    docker) dpkg-query -W -f='${Status}' docker.io 2>/dev/null | grep -q "ok installed" ;;
+    arduino) flatpak info cc.arduino.IDE2 >/dev/null 2>&1 ;;
+esac; }
+st() { has "$1" && echo on || echo off; }
+sel=$(kdialog --title "$title" --icon zenys-pro-logo --separate-output --checklist \
+"Избери програмите за разработка. Отметнатите ще бъдат сложени, а махнатите отметки – премахнати.
+Нужен е интернет." \
+    code "VS Code – редактор за код (Microsoft)" "$(st code)" \
+    docker "Docker и Docker Compose – контейнери" "$(st docker)" \
+    arduino "Arduino IDE 2 – за платки Arduino и ESP32" "$(st arduino)") || exit 0
+add=(); del=()
+for p in code docker arduino; do
+    if grep -qx "$p" <<<"$sel"; then has "$p" || add+=("$p"); else has "$p" && del+=("$p"); fi
+done
+[ ${#add[@]} -eq 0 ] && [ ${#del[@]} -eq 0 ] && { kdialog --title "$title" --passivepopup "Няма промени." 4; exit 0; }
+cmd="true"
+[ ${#add[@]} -gt 0 ] && cmd="/usr/lib/zenys/pro-tools-install install ${add[*]}"
+[ ${#del[@]} -gt 0 ] && cmd="$cmd && /usr/lib/zenys/pro-tools-install remove ${del[*]}"
+kdialog --title "$title" --passivepopup "Работя… Това може да отнеме няколко минути." 8 &
+if pkexec /bin/sh -c "$cmd"; then
+    msg="Готово ✅"
+    [[ " ${add[*]} " == *" docker "* || " ${add[*]} " == *" arduino "* ]] && msg="$msg
+Излез и влез отново в системата, за да важат новите права (Docker, сериен порт)."
+    kdialog --title "$title" --msgbox "$msg"
+else
+    kdialog --title "$title" --error "Нещо не стана. Провери интернета и опитай пак."
+fi

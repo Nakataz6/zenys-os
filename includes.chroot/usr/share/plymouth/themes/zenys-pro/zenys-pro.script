@@ -1,0 +1,49 @@
+# Zenys OS Pro - екран при стартиране
+sw = Window.GetWidth(); sh = Window.GetHeight();
+Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
+Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
+
+bg_img = Image("background.png");
+bg = Sprite(bg_img.Scale(sw, sh));
+bg.SetZ(-100);
+
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetPosition(sw / 2 - logo_img.GetWidth() / 2, sh * 0.40 - logo_img.GetHeight() / 2, 10);
+
+title_img = Image("title.png");
+title = Sprite(title_img);
+title.SetPosition(sw / 2 - title_img.GetWidth() / 2, sh * 0.40 + logo_img.GetHeight() / 2 - 10, 10);
+
+dim = Image("dot0.png"); lit = Image("dot1.png");
+for (i = 0; i < 5; i++) {
+    dots[i] = Sprite(dim);
+    dots[i].SetPosition(sw / 2 - 60 + i * 26, sh * 0.72, 10);
+}
+t = 0;
+fun refresh_cb() {
+    t++;
+    a = Math.Abs(Math.Sin(t / 40)) * 0.35 + 0.65;
+    logo.SetOpacity(a);
+    k = Math.Int(t / 12) % 5;
+    for (i = 0; i < 5; i++) {
+        if (i == k) dots[i].SetImage(lit); else dots[i].SetImage(dim);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# Парола за шифрован диск
+fun display_password_cb(prompt, bullets) {
+    pmsg = Image.Text(prompt, 0.8, 0.85, 0.95);
+    pm = Sprite(pmsg);
+    pm.SetPosition(sw / 2 - pmsg.GetWidth() / 2, sh * 0.62, 20);
+    s = "";
+    for (i = 0; i < bullets; i++) s += "● ";
+    bimg = Image.Text(s, 1, 1, 1);
+    global.bsprite = Sprite(bimg);
+    global.bsprite.SetPosition(sw / 2 - bimg.GetWidth() / 2, sh * 0.66, 20);
+    global.psprite = pm;
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+fun display_normal_cb() { global.bsprite = NULL; global.psprite = NULL; }
+Plymouth.SetDisplayNormalFunction(display_normal_cb);

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys Pro: известие за инструментите
+Exec=sh -c 'test -e /var/lib/zenys/pro-tools-done && ! test -e "$HOME/.config/zenys-pro-tools-seen" && kdialog --title "Zenys OS Pro" --passivepopup "VS Code и Docker са инсталирани. Arduino IDE и други се слагат от „Zenys Pro Инструменти“." 15 && touch "$HOME/.config/zenys-pro-tools-seen"'
+NoDisplay=true
+OnlyShowIn=KDE;

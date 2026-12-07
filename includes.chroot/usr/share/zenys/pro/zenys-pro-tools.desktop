@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys Pro Tools
+Name[bg]=Zenys Pro Инструменти
+Comment=Install VS Code, Docker and Arduino IDE
+Comment[bg]=Сложи VS Code, Docker и Arduino IDE с един клик
+Exec=zenys-pro-tools
+Icon=zenys-pro-logo
+Categories=Development;System;
+Keywords=vscode;docker;arduino;код;програмиране;

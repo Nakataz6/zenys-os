@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenys OS Pro
+Description=Zenys OS Pro - екран при стартиране
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenys-pro
+ScriptFile=/usr/share/plymouth/themes/zenys-pro/zenys-pro.script

@@ -1,0 +1,14 @@
+[Unit]
+Description=Zenys OS Pro: VS Code и Docker при първото включване с интернет
+Wants=network-online.target
+After=network-online.target zenys-drivers.service
+ConditionPathExists=!/var/lib/zenys/pro-tools-done
+ConditionKernelCommandLine=!boot=casper
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/zenys/pro-tools-install firstboot
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

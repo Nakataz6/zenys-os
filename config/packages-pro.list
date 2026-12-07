@@ -1,0 +1,24 @@
+# Zenys OS Pro - пакети в допълнение към packages.list
+# VS Code, Docker и Arduino IDE се слагат при първото включване с интернет
+# (zenys-pro-tools), за да е ISO-то под 2 GiB.
+## Разработка
+git
+git-lfs
+build-essential
+cmake
+gdb
+pkg-config
+python3-pip
+python3-venv
+python3-dev
+nodejs
+meld
+## Резервни копия и криптиране
+timeshift
+kup-backup
+cryptsetup
+## Полезни за работа
+htop
+tree
+jq
+openssh-client

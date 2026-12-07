@@ -1,0 +1,12 @@
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
+
+[Plugins]
+blurEnabled=true
+
+[Desktops]
+Number=4
+Rows=1

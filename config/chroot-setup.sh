@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Zenys OS - изпълнява се ВЪТРЕ в системата (chroot) от build.sh
 set -euo pipefail
-set -a; source /tmp/zenys/zenys.conf; set +a
+set -a; source /tmp/zenys/zenys.conf; source /tmp/zenys/edition.conf; set +a
+ZENYS_EDITION="${ZENYS_EDITION:-home}"
+ZENYS_PRODUCT="${ZENYS_PRODUCT:-Zenys OS}"
 export DEBIAN_FRONTEND=noninteractive
 APT="apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 
@@ -55,7 +57,8 @@ BACKSPACE="guess"
 EOF
 
 step "Пакети"
-mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages.list)
+mapfile -t PKGS < <(cat /tmp/zenys/packages.list /tmp/zenys/packages-edition.list 2>/dev/null \
+    | grep -vE '^\s*(#|$)' | grep -vxF -f <(printf '%s\n' ${ZENYS_DROP_PACKAGES:-} __none__) | awk '!seen[$0]++')
 $APT install "${PKGS[@]}" || { dpkg --configure -a; $APT install -f; $APT install "${PKGS[@]}"; }
 
 step "Име на системата"
@@ -64,8 +67,10 @@ for f in /usr/lib/os-release /etc/lsb-release /etc/issue /etc/issue.net; do
     dpkg-divert --quiet --local --rename --add "$f" || true
 done
 cat > /usr/lib/os-release <<EOF
-PRETTY_NAME="Zenys OS ${ZENYS_VERSION} (${ZENYS_CODENAME})"
-NAME="Zenys OS"
+PRETTY_NAME="${ZENYS_PRODUCT} ${ZENYS_VERSION} (${ZENYS_CODENAME})"
+NAME="${ZENYS_PRODUCT}"
+VARIANT="${ZENYS_EDITION_NAME:-Home}"
+VARIANT_ID=${ZENYS_EDITION}
 VERSION_ID="${ZENYS_VERSION}"
 VERSION="${ZENYS_VERSION} (${ZENYS_CODENAME})"
 VERSION_CODENAME=${UBUNTU_SUITE}
@@ -82,16 +87,16 @@ cat > /etc/lsb-release <<EOF
 DISTRIB_ID=Zenys
 DISTRIB_RELEASE=${ZENYS_VERSION}
 DISTRIB_CODENAME=${UBUNTU_SUITE}
-DISTRIB_DESCRIPTION="Zenys OS ${ZENYS_VERSION} (${ZENYS_CODENAME})"
+DISTRIB_DESCRIPTION="${ZENYS_PRODUCT} ${ZENYS_VERSION} (${ZENYS_CODENAME})"
 EOF
-printf 'Zenys OS %s \\n \\l\n\n' "$ZENYS_VERSION" > /etc/issue
-printf 'Zenys OS %s\n' "$ZENYS_VERSION" > /etc/issue.net
+printf '%s %s \\n \\l\n\n' "$ZENYS_PRODUCT" "$ZENYS_VERSION" > /etc/issue
+printf '%s %s\n' "$ZENYS_PRODUCT" "$ZENYS_VERSION" > /etc/issue.net
 echo zenys > /etc/hostname
 
 step "Live сесия (casper)"
 cat > /etc/casper.conf <<EOF
 export USERNAME="${ZENYS_LIVE_USER}"
-export USERFULLNAME="Zenys OS"
+export USERFULLNAME="${ZENYS_PRODUCT}"
 export HOST="zenys"
 export BUILD_SYSTEM="Ubuntu"
 export FLAVOUR="Zenys"
@@ -99,7 +104,10 @@ EOF
 
 
 step "Zenys: пакетът zenys-desktop (визия, настройки, без надписи на Ubuntu)"
-# същият пакет идва после като актуализация от канала на Zenys
+# същият пакет идва после като актуализация от канала на Zenys;
+# изданието (home/pro) решава кой облик прилага apply.sh
+mkdir -p /etc/zenys
+echo "$ZENYS_EDITION" > /etc/zenys/edition
 ZENYS_BUILD=1 dpkg -i --force-confnew /tmp/zenys/zenys-desktop_*.deb
 systemctl enable sddm.service || true
 # NVIDIA: модерният режим за Wayland

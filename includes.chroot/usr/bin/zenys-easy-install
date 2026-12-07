@@ -16,7 +16,7 @@ echo 'initialPartitioningChoice: erase' >> $C/modules/partition.conf
 sed -i '/^prompt-install:/d' $C/settings.conf
 echo 'prompt-install: true' >> $C/settings.conf
 # Цял екран
-sed -i 's/^windowExpanding:.*/windowExpanding: fullscreen/' $C/branding/zenys/branding.desc
+sed -i 's/^windowExpanding:.*/windowExpanding: fullscreen/' $C/branding/*/branding.desc
 EOS
 sleep 3   # нека работният плот се зареди
 exec sudo /usr/bin/calamares-launch-normal

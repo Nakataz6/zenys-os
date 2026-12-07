@@ -7,6 +7,11 @@ on:
         description: 'Публикувай ISO-то в Releases (версията от config/zenys.conf)'
         type: boolean
         default: false
+      edition:
+        description: 'Кое издание да се сглоби'
+        type: choice
+        options: [all, home, pro]
+        default: all
   push:
     tags: ['v*']
     branches: [main]
@@ -18,7 +23,7 @@ on:
       - '.github/workflows/build-iso.yml'
 
 concurrency:
-  group: build-iso
+  group: build-iso-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,6 +33,13 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJSON((inputs.edition == 'home' && '["home"]') || (inputs.edition == 'pro' && '["pro"]') || '["home","pro"]') }}
+    name: Zenys OS ${{ matrix.edition }}
+    env:
+      ZENYS_EDITION: ${{ matrix.edition }}
     steps:
       - name: Освобождаване на място на диска
         run: |
@@ -45,7 +57,7 @@ jobs:
                grub-pc-bin grub-efi-amd64-bin grub-common
 
       - name: Сглобяване (bootstrap + пакети + ISO)
-        run: sudo ./build.sh
+        run: sudo --preserve-env=ZENYS_EDITION ./build.sh
 
       - name: Освобождаване на място (rootfs вече не трябва)
         run: |
@@ -55,7 +67,7 @@ jobs:
       - name: Качване на ISO
         uses: actions/upload-artifact@v4
         with:
-          name: zenys-os-iso
+          name: zenys-os-${{ matrix.edition }}-iso
           path: |
             out/*.iso
             out/*.sha256
@@ -77,6 +89,8 @@ jobs:
           . config/zenys.conf
           echo "tag=v${ZENYS_VERSION}" >> "$GITHUB_OUTPUT"
           echo "name=Zenys OS ${ZENYS_VERSION} „${ZENYS_CODENAME}“" >> "$GITHUB_OUTPUT"
+          # Home е основното издание: то определя „последна версия“ и текста
+          [ "${ZENYS_EDITION}" = home ] && echo "latest=true" >> "$GITHUB_OUTPUT" || echo "latest=false" >> "$GITHUB_OUTPUT"
 
       - name: Публикуване в Releases (таг vX.Y или бутона Run workflow с отметка)
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release
@@ -85,7 +99,7 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.ver.outputs.name }}
-          make_latest: true
+          make_latest: ${{ steps.ver.outputs.latest }}
           files: |
             out/*.iso
             out/*.sha256

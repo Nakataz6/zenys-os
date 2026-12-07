@@ -9,6 +9,9 @@
 #   sudo ./build.sh iso        # squashfs + ISO
 #   sudo ./build.sh clean      # изтрива work/
 #
+# Издание: Home (по подразбиране) или Pro:
+#   sudo ZENYS_EDITION=pro ./build.sh
+#
 # Нужни пакети на машината за сглобяване:
 #   debootstrap xorriso squashfs-tools mtools dosfstools
 #   grub-pc-bin grub-efi-amd64-bin grub-common
@@ -17,12 +20,27 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=config/zenys.conf
 source "$HERE/config/zenys.conf"
+ZENYS_EDITION="${ZENYS_EDITION:-home}"
+ZENYS_PRODUCT="Zenys OS"
+case "$ZENYS_EDITION" in
+    home) ;;
+    pro)  source "$HERE/config/edition-pro.conf" ;;
+    *)    echo "Непознато издание: $ZENYS_EDITION (home или pro)" >&2; exit 1 ;;
+esac
 
-WORK="${WORK:-$HERE/work}"
+if [ "$ZENYS_EDITION" = home ]; then
+    WORK="${WORK:-$HERE/work}"
+else
+    WORK="${WORK:-$HERE/work-$ZENYS_EDITION}"
+fi
 ROOTFS="$WORK/rootfs"
 ISODIR="$WORK/iso"
 OUT="${OUT:-$HERE/out}"
-ISO_NAME="zenys-os-${ZENYS_VERSION}-amd64.iso"
+if [ "$ZENYS_EDITION" = home ]; then
+    ISO_NAME="zenys-os-${ZENYS_VERSION}-amd64.iso"
+else
+    ISO_NAME="zenys-os-${ZENYS_EDITION}-${ZENYS_VERSION}-amd64.iso"
+fi
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mГрешка: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -61,6 +79,12 @@ stage_chroot() {
     install -d "$ROOTFS/tmp/zenys"
     cp "$HERE/config/zenys.conf" "$HERE/config/packages.list" \
        "$HERE/config/chroot-setup.sh" "$ROOTFS/tmp/zenys/"
+    # изданието: Pro добавя своите пакети и име
+    : > "$ROOTFS/tmp/zenys/edition.conf"
+    if [ "$ZENYS_EDITION" != home ]; then
+        cp "$HERE/config/edition-$ZENYS_EDITION.conf" "$ROOTFS/tmp/zenys/edition.conf"
+        cp "$HERE/config/packages-$ZENYS_EDITION.list" "$ROOTFS/tmp/zenys/packages-edition.list"
+    fi
     log "chroot: пакетът zenys-desktop"
     "$HERE/tools/make-deb.sh" "$ROOTFS/tmp/zenys"
     rm -f "$ROOTFS/etc/resolv.conf"; cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
@@ -98,7 +122,7 @@ stage_iso() {
     cp "$initrd" "$ISODIR/casper/initrd"
 
     # Описание на диска (casper и подписаният GRUB го търсят)
-    echo "Zenys OS $ZENYS_VERSION \"$ZENYS_CODENAME\" - amd64 ($(date +%Y%m%d))" > "$ISODIR/.disk/info"
+    echo "$ZENYS_PRODUCT $ZENYS_VERSION \"$ZENYS_CODENAME\" - amd64 ($(date +%Y%m%d))" > "$ISODIR/.disk/info"
     touch "$ISODIR/.disk/base_installable"
     echo "full_cd/single" > "$ISODIR/.disk/cd_type"
 
@@ -122,9 +146,12 @@ stage_iso() {
 
     log "iso: меню за стартиране (GRUB)"
     cp -r "$HERE/iso/grub/." "$ISODIR/boot/grub/"
-    sed -i "s/@VERSION@/$ZENYS_VERSION/g; s/@CODENAME@/$ZENYS_CODENAME/g" "$ISODIR/boot/grub/grub.cfg"
+    sed -i "s/@VERSION@/$ZENYS_VERSION/g; s/@CODENAME@/$ZENYS_CODENAME/g; s/Zenys OS/$ZENYS_PRODUCT/g" \
+        "$ISODIR/boot/grub/grub.cfg"
     mkdir -p "$ISODIR/boot/grub/themes"
-    cp -r "$HERE/includes.chroot/usr/share/grub/themes/zenys" "$ISODIR/boot/grub/themes/zenys"
+    local gtheme="zenys"; [ "$ZENYS_EDITION" = home ] || gtheme="zenys-$ZENYS_EDITION"
+    # менюто на флашката винаги търси темата в themes/zenys
+    cp -r "$HERE/includes.chroot/usr/share/grub/themes/$gtheme" "$ISODIR/boot/grub/themes/zenys"
     cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISODIR/boot/grub/" 2>/dev/null || true
 
     # UEFI (с Secure Boot): подписани shim + GRUB от Ubuntu
