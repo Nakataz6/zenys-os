@@ -54,20 +54,11 @@ if [ -f /usr/share/plymouth/themes/$ply/$ply.plymouth ]; then
     update-alternatives --quiet --set default.plymouth /usr/share/plymouth/themes/$ply/$ply.plymouth
 fi
 
-# ---- Без премигване при стартиране
-# Ubuntu пуска екрана със Зени веднага на простия графичен режим (simpledrm) и после
-# го рисува наново, когато се зареди истинският драйвер (AMD/Intel/NVIDIA): виждат се
-# няколко премигвания. Тук Plymouth изчаква истинския драйвер (до 30 с), а дотогава
-# остава логото на производителя - като при Windows. При шифрован диск не пипаме,
-# за да не се бави въпросът за паролата.
+# ---- Екран при стартиране: настройките на Plymouth са както в Ubuntu
+# (изчакването на истинския графичен драйвер влоши стартирането на някои лаптопи,
+# затова старият блок на Zenys се маха, ако го има)
 pc=/etc/plymouth/plymouthd.conf
-if [ -f "$pc" ] || [ -d /etc/plymouth ]; then
-    touch "$pc"
-    sed -i '/^# >>> Zenys/,/^# <<< Zenys/d' "$pc"
-    if ! grep -qsvE '^\s*(#|$)' /etc/crypttab; then
-        printf '%s\n' '# >>> Zenys (прави се от apply.sh)' '[Daemon]' 'UseSimpledrm=0' 'DeviceTimeout=30' '# <<< Zenys' >> "$pc"
-    fi
-fi
+[ -f "$pc" ] && sed -i '/^# >>> Zenys/,/^# <<< Zenys/d' "$pc"
 
 # ---- Облик според изданието: Pro има свои цветове, тапет, лента, екрани и меню при стартиране
 mkdir -p /var/lib/zenys
