@@ -93,16 +93,29 @@ jobs:
           [ "${ZENYS_EDITION}" = home ] && echo "latest=true" >> "$GITHUB_OUTPUT" || echo "latest=false" >> "$GITHUB_OUTPUT"
 
       - name: Публикуване в Releases (таг vX.Y или бутона Run workflow с отметка)
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release) && env.ZENYS_EDITION == 'home'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.ver.outputs.name }}
-          make_latest: ${{ steps.ver.outputs.latest }}
+          make_latest: true
           files: |
             out/*.iso
             out/*.sha256
           body: |
             Запиши ISO-то на DVD или флашка (DEP USB, Rufus, balenaEtcher) и стартирай от него.
             Провери файла с SHA-256 сумата до него.
+
+            • zenys-os-2.0-amd64.iso: Zenys OS Home, за всеки ден
+            • zenys-os-pro-2.0-amd64.iso: Zenys OS Pro, за работа и програмиране
+
+      # Pro само добавя своите файлове към същото издание: не пипа текста и „последна версия“
+      - name: Публикуване на Pro в същото издание
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release) && env.ZENYS_EDITION == 'pro'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          for i in $(seq 1 30); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "$TAG" out/*.iso out/*.sha256 --clobber
