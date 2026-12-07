@@ -50,6 +50,9 @@ firmwareType:
     bios: "-/bin/sh -c 'mkdir -p /tmp && chmod 1777 /tmp'"
     "*": "-/bin/sh -c 'mkdir -p /tmp && chmod 1777 /tmp'"
 CONF
+# automirror пренаписва ubuntu.sources (нашият вече е верен) и после трие
+# /etc/apt/sources.list, който го няма, и инсталацията спира. Не ни трябва.
+sed -i '/^  - automirror$/d' "$C/settings.conf"
 # Махане на източника от диска: да не спира, ако го няма
 cat > "$M/shellprocess_rmcdrom.conf" <<'CONF'
 ---
