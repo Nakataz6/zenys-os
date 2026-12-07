@@ -59,6 +59,12 @@ section h2{margin:0 0 10px;font-size:clamp(28px,4vw,38px);letter-spacing:-.5px}
 section p.sub{margin:0 0 36px;color:var(--dim);max-width:680px}
 .grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:8px 0 26px}
+.chain span{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700}
+.chain span.z{background:linear-gradient(90deg,#2a74ff,#ffa53a);color:#fff;border-color:transparent}
+.chain i{font-style:normal;color:var(--dim);font-size:20px}
+@media(max-width:520px){.chain{flex-direction:column;gap:6px}.chain i{transform:rotate(90deg)}}
+#base .card ul{margin:0;padding-left:18px;color:var(--dim);font-size:15px}#base .card li{margin:6px 0}
 .card h3{margin:12px 0 6px;font-size:19px}
 .card p{margin:0;color:var(--dim);font-size:15px}
 .ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(36,110,255,.16);color:#8fc0ff}
@@ -560,6 +566,34 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
   </div>
 </section>
 
+<section id="base">
+  <div class="wrap">
+    <h2>На каква основа е Zenys OS</h2>
+    <p class="sub">Zenys OS е изградена на основата на <b>Ubuntu 26.04 LTS</b> („Resolute“), която от своя страна е на основата на <b>Debian</b>. Така работят и други известни системи като Linux Mint и Zorin OS.</p>
+    <div class="chain" aria-label="Debian, после Ubuntu 26.04 LTS, после Zenys OS">
+      <span>Debian</span><i>→</i><span>Ubuntu 26.04 LTS</span><i>→</i><span class="z">Zenys OS</span>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>🐧 От Ubuntu</h3><ul>
+        <li>Ядрото на Linux и драйверите</li>
+        <li>Всички програми и обновленията за сигурност от официалните хранилища</li>
+        <li>Дълга поддръжка (LTS): обновления за сигурност до 2031 г.</li></ul></div>
+      <div class="card"><h3>🧩 Основните части</h3><ul>
+        <li><b>KDE Plasma 6</b>: лентата, менюто, прозорците и настройките</li>
+        <li><b>Calamares</b>: инсталаторът, с облика на Zenys</li>
+        <li><b>Discover</b>: магазин за програми от Ubuntu и Flathub</li>
+        <li><b>SDDM</b>: екранът за вход</li></ul></div>
+      <div class="card"><h3>⭐ Направено за Zenys</h3><ul>
+        <li>Облик за Home и Pro: тапети, цветове, менюто като в Windows 11</li>
+        <li>Екранът при стартиране със Зени, екранът за вход и менюто при стартиране</li>
+        <li>Zenys Музика, Pro Инструменти, лесна инсталация и автоматични драйвери</li>
+        <li>Изцяло на български, с часова зона София и българска клавиатура</li>
+        <li>Собствен канал за обновления и без реклами и надписи на Ubuntu</li></ul></div>
+    </div>
+    <p class="caption" style="text-align:left">Как се сглобява: скриптът <code>build.sh</code> тегли Ubuntu директно от официалния сървър, добавя пакетите и файловете на Zenys и прави ISO файла. В GitHub това става автоматично, за Home и Pro поотделно. <a href="https://github.com/Nakataz6/zenys-os">Целият код е тук.</a></p>
+  </div>
+</section>
+
 <section id="faq">
   <div class="wrap">
     <h2>Въпроси</h2>
@@ -588,6 +622,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     </div>
     <div class="faq-cat" data-cat="support"><h3><span>💬</span>Поддръжка</h3>
       <details><summary>Къде да питам, ако имам проблем?</summary><p>Натисни <b>Зени</b> долу вдясно и задай въпроса си. Ако не помогне, попълни формата <a href="#report">„Проблем?“</a>: тя отваря съобщение в GitHub, където ще ти отговорим.</p></details>
+      <details><summary>На каква основа е Zenys OS?</summary><p>На Ubuntu 26.04 LTS, която е на основата на Debian. <a href="#base">Повече за това →</a></p></details>
       <details><summary>Наистина ли е безплатна?</summary><p>Да. Zenys е направена на основата на Linux и Ubuntu, които са с отворен код. Няма лиценз, абонамент или реклами.</p></details>
     </div>
   </div>
