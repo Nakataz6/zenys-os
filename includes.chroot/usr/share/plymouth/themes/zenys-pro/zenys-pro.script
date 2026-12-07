@@ -51,6 +51,12 @@ fun refresh_cb() {
     e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
     bob = Math.Sin(t / 18) * 4 * k;
     if (t < 30) bob = 0;
+    # след 3 секунди (150 кадъра) Зени се прибира обратно зад надписа
+    if (t > 150) {
+        h = (t - 150) / 25;
+        if (h > 1) h = 1;
+        e = 1 - h * h;
+    }
     oy = (1 - e) * bh * 0.55 + bob;
     body.SetPosition(zx, zy + oy, 10);
     body.SetOpacity(e);

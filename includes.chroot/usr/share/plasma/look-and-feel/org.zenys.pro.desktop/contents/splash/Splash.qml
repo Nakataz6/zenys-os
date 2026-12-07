@@ -49,7 +49,12 @@ Image {
                 width: sourceSize.width * root.k; height: sourceSize.height * root.k
                 smooth: true
             }
-            NumberAnimation on rise { from: 0; to: 1; duration: 700; easing.type: Easing.OutBack }
+            // показва се, маха 3 секунди и се прибира обратно зад надписа
+            SequentialAnimation on rise {
+                NumberAnimation { from: 0; to: 1; duration: 700; easing.type: Easing.OutBack }
+                PauseAnimation { duration: 2300 }
+                NumberAnimation { to: 0; duration: 500; easing.type: Easing.InCubic }
+            }
             SequentialAnimation on bob {
                 loops: Animation.Infinite
                 PauseAnimation { duration: 700 }
