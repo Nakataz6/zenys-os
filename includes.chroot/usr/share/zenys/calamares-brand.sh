@@ -29,6 +29,9 @@ sed -i 's/^region:.*/region: "Europe"/; s/^zone:.*/zone: "Sofia"/' "$M/locale.co
 # Пакети, които се махат от инсталираната система
 grep -q '^      - casper$' "$M/packages.conf" || sed -i 's/      - kubuntu-installer-prompt/      - kubuntu-installer-prompt\n      - casper/' "$M/packages.conf"
 sed -i '/libreoffice-help-\$LOCALE/d' "$M/packages.conf"
+# kubuntu-installer-prompt го няма в Zenys, а без списъци на apt в образа
+# „apt-get remove“ спира с „Unable to locate package“
+sed -i '/^      - kubuntu-installer-prompt$/d' "$M/packages.conf"
 
 # Стартер
 sed -i "s/sudo -H -u kubuntu firefox/sudo -H -u ${ZENYS_LIVE_USER:-zenys} firefox/" /usr/bin/calamares-launch-normal
