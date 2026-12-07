@@ -83,6 +83,12 @@ th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line);font
 th{color:var(--dim);font-weight:600}
 tr:last-child td{border-bottom:0}
 .tablebox{overflow-x:auto}
+.faq-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.faq-chips button{font:inherit;font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;transition:background .2s,color .2s}
+.faq-chips button:hover{color:var(--text)}
+.faq-chips button.on{background:linear-gradient(90deg,#2a74ff,#ffa53a);color:#fff;border-color:transparent}
+.faq-cat{margin-bottom:26px}.faq-cat h3{display:flex;align-items:center;gap:10px;font-size:20px;margin:0 0 12px}
+.faq-cat.hide{display:none}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:12px}
 summary{cursor:pointer;font-weight:700;font-size:17px}
 details p{margin:10px 0 0;color:var(--dim)}
@@ -557,12 +563,33 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 <section id="faq">
   <div class="wrap">
     <h2>Въпроси</h2>
-    <details><summary>Ще изтрие ли Windows?</summary><p>Не, ако не искаш. Може да пробваш Zenys от флашка или DVD без нищо да се записва. При инсталация избираш „Инсталирай до Windows“ и при включване избираш коя система да тръгне.</p></details>
-    <details><summary>Има ли автоматична инсталация?</summary><p>Да! Zenys OS предлага лесен инсталационен процес, създаден както за начинаещи, така и за напреднали потребители.</p><p>Стартирай инсталатора, избери език и настройки, следвай инструкциите на екрана и създай своя потребителски профил.</p><p>Искаш да запазиш Windows? Ако инсталаторът поддържа тази възможност, можеш да избереш инсталиране до съществуващата операционна система и при стартиране да избираш коя система да използваш.</p><p><b>Важно:</b> При избор на изтриване на диска всички данни върху избрания диск ще бъдат изтрити. Направи резервно копие предварително.</p></details>
-    <details><summary>Наистина ли е безплатна?</summary><p>Да. Zenys е направена на основата на Linux и Ubuntu, които са с отворен код. Няма лиценз, абонамент или реклами.</p></details>
-    <details><summary>Вървят ли игрите?</summary><p>Много игри вървят – Steam пуска Windows игрите през Proton, а някои (например Euro Truck Simulator 2) имат истинска версия за Linux. Игри с античийт, който забранява Linux (Valorant, Fortnite и др.), не вървят. Провери своите на protondb.com.</p></details>
-    <details><summary>Вървят ли Windows програмите?</summary><p>Не директно. За повечето има заместител (LibreOffice вместо Microsoft Office, GIMP вместо Photoshop), а някои вървят през Wine.</p></details>
-    <details><summary>Флашката не стартира или дава грешки</summary><p>Провери изтегления файл с SHA-256 сумата до него и запиши отново. Евтините флашки без марка често имат лоши клетки – пробвай друга или DVD.</p></details>
+    <div class="faq-chips" role="tablist"><button type="button" class="on" data-cat="all">Всички</button><button type="button" data-cat="install">🛠️ Инсталация</button><button type="button" data-cat="compat">💻 Съвместимост</button><button type="button" data-cat="apps">🎮 Програми и игри</button><button type="button" data-cat="updates">🔄 Актуализации</button><button type="button" data-cat="support">💬 Поддръжка</button></div>
+    <div class="faq-cat" data-cat="install"><h3><span>🛠️</span>Инсталация</h3>
+      <details><summary>Ще изтрие ли Windows?</summary><p>Не, ако не искаш. Може да пробваш Zenys от флашка или DVD без нищо да се записва. При инсталация избираш „Инсталирай до Windows“ и при включване избираш коя система да тръгне.</p></details>
+      <details><summary>Има ли автоматична инсталация?</summary><p>Да! Zenys OS предлага лесен инсталационен процес, създаден както за начинаещи, така и за напреднали потребители.</p><p>Стартирай инсталатора, избери език и настройки, следвай инструкциите на екрана и създай своя потребителски профил.</p><p>Искаш да запазиш Windows? Ако инсталаторът поддържа тази възможност, можеш да избереш инсталиране до съществуващата операционна система и при стартиране да избираш коя система да използваш.</p><p><b>Важно:</b> При избор на изтриване на диска всички данни върху избрания диск ще бъдат изтрити. Направи резервно копие предварително.</p></details>
+      <details><summary>Как да направя стартираща флашка?</summary><p>Изтегли ISO файла и го запиши на флашка от 8 GB или повече с Rufus, balenaEtcher или DEP USB. После рестартирай компютъра и избери флашката от менюто за стартиране (обикновено F12, F11, F8 или Esc, според модела).</p></details>
+      <details><summary>Флашката не стартира или дава грешки</summary><p>Провери изтегления файл с SHA-256 сумата до него и запиши отново. Евтините флашки без марка често имат лоши клетки – пробвай друга или DVD.</p></details>
+    </div>
+    <div class="faq-cat" data-cat="compat"><h3><span>💻</span>Съвместимост</h3>
+      <details><summary>Върви ли на Intel и AMD процесори?</summary><p>Да. Zenys OS върви на всички 64-битови процесори на Intel (Core i3/i5/i7/i9, Core Ultra, повечето Pentium и Celeron) и AMD (Ryzen и по-старите 64-битови). „amd64“ в името на файла е само името на архитектурата, файлът е един и същ.</p><p>Не върви на стари 32-битови процесори (например първите Intel Atom) и на компютри с ARM процесор (Mac с Apple M1/M2/M3, лаптопи със Snapdragon).</p></details>
+      <details><summary>Какъв компютър ми трябва?</summary><p>Минимум 64-битов процесор с 2 ядра, 4 GB RAM и 30 GB свободно място. За Zenys Pro препоръчваме 8 GB RAM. Вижте таблицата с изискванията по-горе.</p></details>
+      <details><summary>Ще работят ли Wi-Fi, видеокартата и принтерът?</summary><p>В повечето случаи да, веднага. Драйверите за Intel и AMD графика са вградени. При първото включване с интернет Zenys сама слага подходящите драйвери, ако трябват (например за NVIDIA или Wi-Fi на Broadcom).</p></details>
+      <details><summary>Как да разбера дали моят компютър е съвместим?</summary><p>Най-лесно е да пробваш Zenys от флашка с „Опитай Zenys OS“, без да инсталираш нищо. Ако не си сигурен, <a href="#report">изпрати ни модела на компютъра</a> и ще ти кажем.</p></details>
+    </div>
+    <div class="faq-cat" data-cat="apps"><h3><span>🎮</span>Програми и игри</h3>
+      <details><summary>Как да слагам нови програми?</summary><p>Отвори <b>Discover</b> (магазина за програми) от лентата долу, потърси програмата и натисни „Инсталирай“. Има хиляди безплатни програми, включително Spotify, Discord, Steam, VLC и GIMP.</p></details>
+      <details><summary>Вървят ли игрите?</summary><p>Много игри вървят – Steam пуска Windows игрите през Proton, а някои (например Euro Truck Simulator 2) имат истинска версия за Linux. Игри с античийт, който забранява Linux (Valorant, Fortnite и др.), не вървят. Провери своите на protondb.com.</p></details>
+      <details><summary>Вървят ли Windows програмите?</summary><p>Не директно. За повечето има заместител (LibreOffice вместо Microsoft Office, GIMP вместо Photoshop), а някои вървят през Wine.</p></details>
+    </div>
+    <div class="faq-cat" data-cat="updates"><h3><span>🔄</span>Актуализации</h3>
+      <details><summary>Как се обновява Zenys OS?</summary><p>Сама. Когато има нови обновления, Discover показва известие и ги слагаш с едно натискане. Обновленията на системата и на програмите идват заедно.</p></details>
+      <details><summary>Трябва ли да тегля нов ISO при нова версия?</summary><p>Не. Инсталираната система получава новостите на Zenys с обикновените обновления. Новият ISO файл трябва само за нови инсталации.</p></details>
+      <details><summary>Докога ще има обновления?</summary><p>Zenys OS 2.0 е на основата на Ubuntu 26.04 LTS, която получава обновления за сигурност до 2031 г.</p></details>
+    </div>
+    <div class="faq-cat" data-cat="support"><h3><span>💬</span>Поддръжка</h3>
+      <details><summary>Къде да питам, ако имам проблем?</summary><p>Натисни <b>Зени</b> долу вдясно и задай въпроса си. Ако не помогне, попълни формата <a href="#report">„Проблем?“</a>: тя отваря съобщение в GitHub, където ще ти отговорим.</p></details>
+      <details><summary>Наистина ли е безплатна?</summary><p>Да. Zenys е направена на основата на Linux и Ubuntu, които са с отворен код. Няма лиценз, абонамент или реклами.</p></details>
+    </div>
   </div>
 </section>
 
@@ -573,7 +600,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     <div class="cta">
       <a class="btn main" href="https://github.com/Nakataz6/zenys-os/releases/latest">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-        Изтегли Zenys Home 2.0
+        Изтегли Zenys Home 2.0.1
       </a>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
     </div>
@@ -880,6 +907,13 @@ function set(t){if(t==='light')h.dataset.theme='light';else delete h.dataset.the
 b.setAttribute('aria-label',t==='light'?'Тъмна тема':'Светла тема');b.setAttribute('aria-pressed',t==='light');try{localStorage.setItem('ztheme',t)}catch(e){}}
 set(h.dataset.theme==='light'?'light':'dark');
 b.addEventListener('click',function(){set(h.dataset.theme==='light'?'dark':'light')});})();
+</script>
+<script>
+document.querySelectorAll('.faq-chips button').forEach(function(b){b.addEventListener('click',function(){
+  var c=b.dataset.cat;
+  document.querySelectorAll('.faq-chips button').forEach(function(x){x.classList.toggle('on',x===b)});
+  document.querySelectorAll('.faq-cat').forEach(function(g){g.classList.toggle('hide',c!=='all'&&g.dataset.cat!==c)});
+})});
 </script>
 </body>
 </html>
