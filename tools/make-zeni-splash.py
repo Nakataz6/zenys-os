@@ -25,6 +25,7 @@ EDITIONS = {
         lid1="#2a6ef0", lid2="#3f78e8", glow=(255, 170, 60), welcome=(255, 214, 130),
         dot=(140, 185, 255),
         plymouth="usr/share/plymouth/themes/zenys", script="zenys.script",
+        wall="file:///usr/share/wallpapers/Zenys/contents/images/1920x1080.png",
         ksplash="usr/share/plasma/look-and-feel/org.zenys.desktop/contents/splash",
         bar=("#3b8cff", "#ff8c28"), track="#1d2c48", avatar_bg=("#13213f", "#0a1120"),
         avatar="usr/share/zenys/avatar.png"),
@@ -33,6 +34,7 @@ EDITIONS = {
         lid1="#7c4dee", lid2="#6d5cf0", glow=(139, 92, 246), welcome=(165, 243, 252),
         dot=(34, 211, 238),
         plymouth="usr/share/plymouth/themes/zenys-pro", script="zenys-pro.script",
+        wall="file:///usr/share/wallpapers/ZenysPro/contents/images/1920x1080.jpg",
         ksplash="usr/share/plasma/look-and-feel/org.zenys.pro.desktop/contents/splash",
         bar=("#8b5cf6", "#22d3ee"), track="#251d48", avatar_bg=("#231a44", "#0e0b1a"),
         avatar="usr/share/zenys/avatar-pro.png"),
@@ -92,7 +94,8 @@ def glow_text(text, font, size, fill, glow, pad=40, shadow=True):
     return Image.alpha_composite(base, txt)
 
 
-PLYMOUTH = r'''# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха, „Добре дошли“
+PLYMOUTH = r'''# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха 3 секунди и се скрива, „Добре дошли“.
+# При изключване и рестарт: „Довиждане!“ и Зени остава да маха за чао.
 sw = Window.GetWidth(); sh = Window.GetHeight();
 Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
 Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
@@ -110,7 +113,10 @@ arm_img = Image("zeni-arm.png");
 arm_img = arm_img.Scale(arm_img.GetWidth() * k, arm_img.GetHeight() * k);
 title_img = Image("zenys.png");
 title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
-wel_img = Image("welcome.png");
+bye = 0;
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") bye = 1;
+if (bye) wel_img = Image("bye.png"); else wel_img = Image("welcome.png");
 wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
 
 bw = body_img.GetWidth(); bh = body_img.GetHeight();
@@ -145,6 +151,12 @@ fun refresh_cb() {
     e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
     bob = Math.Sin(t / 18) * 4 * k;
     if (t < 30) bob = 0;
+    # след 3 секунди (150 кадъра) Зени се прибира обратно зад надписа
+    if (t > 150 && !bye) {
+        h = (t - 150) / 25;
+        if (h > 1) h = 1;
+        e = 1 - h * h;
+    }
     oy = (1 - e) * bh * 0.55 + bob;
     body.SetPosition(zx, zy + oy, 10);
     body.SetOpacity(e);
@@ -190,99 +202,16 @@ fun display_normal_cb() { global.bsprite = NULL; global.psprite = NULL; }
 Plymouth.SetDisplayNormalFunction(display_normal_cb);
 '''
 
-KSPLASH = r'''// Zenys - екран при влизане: надпис „Zenys“, Зени зад него маха, „Добре дошли“
+KSPLASH = r'''// Zenys - екран при влизане: само фонът и лента, докато се зарежда работният плот.
+// Зени и „Добре дошли“ се показват веднъж, при стартиране (Plymouth), за да не се повтарят.
 import QtQuick 2.15
 
 Image {
     id: root
-    source: "images/background.png"
+    // същият тапет като на работния плот: влизането изглежда като плавно появяване на плота
+    source: "@WALL@"
     fillMode: Image.PreserveAspectCrop
     property int stage
-    readonly property real k: Math.max(0.5, height / 1080)
-
-    Item {
-        id: group
-        anchors.centerIn: parent
-        width: title.width
-        height: title.height
-
-        // Зени: долната част е зад надписа
-        Item {
-            id: zeni
-            width: body.width; height: body.height
-            x: (group.width - width) / 2
-            property real rise: 0
-            property real bob: 0
-            y: title.height * 0.42 - height * 0.80 + (1 - rise) * height * 0.55 + bob
-            opacity: rise
-            Image {
-                id: arm
-                source: "images/zeni-arm.png"
-                width: sourceSize.width * root.k; height: sourceSize.height * root.k
-                smooth: true
-                x: body.width * 96 / 120 - width / 2
-                y: body.height * 78 / 132 - height / 2
-                rotation: -8
-                SequentialAnimation on rotation {
-                    loops: Animation.Infinite
-                    PauseAnimation { duration: 600 }
-                    SequentialAnimation {
-                        loops: 4
-                        NumberAnimation { to: -40; duration: 260; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 22; duration: 260; easing.type: Easing.InOutSine }
-                    }
-                    NumberAnimation { to: -8; duration: 300 }
-                    PauseAnimation { duration: 2600 }
-                }
-            }
-            Image {
-                id: body
-                source: blink.running && blink.shut ? "images/zeni-blink.png" : "images/zeni.png"
-                width: sourceSize.width * root.k; height: sourceSize.height * root.k
-                smooth: true
-            }
-            NumberAnimation on rise { from: 0; to: 1; duration: 700; easing.type: Easing.OutBack }
-            SequentialAnimation on bob {
-                loops: Animation.Infinite
-                PauseAnimation { duration: 700 }
-                NumberAnimation { to: -6 * root.k; duration: 900; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0; duration: 900; easing.type: Easing.InOutSine }
-            }
-            Timer {
-                id: blink
-                property bool shut: false
-                interval: 140; running: true; repeat: true
-                property int n: 0
-                onTriggered: { n = (n + 1) % 26; shut = (n === 25) }
-            }
-        }
-
-        Image {
-            id: title
-            source: "images/zenys.png"
-            width: sourceSize.width * root.k; height: sourceSize.height * root.k
-            smooth: true
-        }
-
-        Image {
-            id: welcome
-            source: "images/welcome.png"
-            width: sourceSize.width * root.k; height: sourceSize.height * root.k
-            smooth: true
-            x: (group.width - width) / 2
-            y: title.height * 0.92 + shift
-            property real shift: 18 * root.k
-            opacity: 0
-            SequentialAnimation {
-                running: true
-                PauseAnimation { duration: 800 }
-                ParallelAnimation {
-                    NumberAnimation { target: welcome; property: "opacity"; to: 1; duration: 600 }
-                    NumberAnimation { target: welcome; property: "shift"; to: 0; duration: 600; easing.type: Easing.OutCubic }
-                }
-            }
-        }
-    }
 
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -330,7 +259,9 @@ def main():
         arm = svg_png(ARM.format(s=round(60 * SCALE), **e))
         title = glow_text("Zenys", FONT_TITLE, 120, (255, 255, 255), e["glow"])
         welcome = glow_text("Добре дошли", FONT_TEXT, 46, e["welcome"], e["glow"], pad=28)
-        for d in (e["plymouth"], os.path.join(e["ksplash"], "images")):
+        bye = glow_text("Довиждане!", FONT_TEXT, 46, e["welcome"], e["glow"], pad=28)
+        save(bye, e["plymouth"], "bye.png")
+        for d in (e["plymouth"],):
             save(body, d, "zeni.png")
             save(blink, d, "zeni-blink.png")
             save(arm, d, "zeni-arm.png")
@@ -346,12 +277,13 @@ def main():
         with open(os.path.join(INC, e["plymouth"], e["script"]), "w") as f:
             f.write(PLYMOUTH)
         qml = (KSPLASH.replace("@TRACK@", e["track"]).replace("@BAR1@", e["bar"][0])
-               .replace("@BAR2@", e["bar"][1]))
+               .replace("@BAR2@", e["bar"][1]).replace("@WALL@", e["wall"]))
         with open(os.path.join(INC, e["ksplash"], "Splash.qml"), "w") as f:
             f.write(qml)
         # старите логото и надписът „Zenys OS“ вече не се ползват
         for d in (e["plymouth"], os.path.join(e["ksplash"], "images")):
-            for old in ("logo.png", "title.png"):
+            for old in ("logo.png", "title.png") + (() if d == e["plymouth"] else
+                    ("zeni.png", "zeni-blink.png", "zeni-arm.png", "zenys.png", "welcome.png")):
                 p = os.path.join(INC, d, old)
                 if os.path.exists(p):
                     os.remove(p)

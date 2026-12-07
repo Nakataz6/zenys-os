@@ -1,4 +1,5 @@
-# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха, „Добре дошли“
+# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха 3 секунди и се скрива, „Добре дошли“.
+# При изключване и рестарт: „Довиждане!“ и Зени остава да маха за чао.
 sw = Window.GetWidth(); sh = Window.GetHeight();
 Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
 Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
@@ -16,7 +17,10 @@ arm_img = Image("zeni-arm.png");
 arm_img = arm_img.Scale(arm_img.GetWidth() * k, arm_img.GetHeight() * k);
 title_img = Image("zenys.png");
 title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
-wel_img = Image("welcome.png");
+bye = 0;
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") bye = 1;
+if (bye) wel_img = Image("bye.png"); else wel_img = Image("welcome.png");
 wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
 
 bw = body_img.GetWidth(); bh = body_img.GetHeight();
@@ -52,7 +56,7 @@ fun refresh_cb() {
     bob = Math.Sin(t / 18) * 4 * k;
     if (t < 30) bob = 0;
     # след 3 секунди (150 кадъра) Зени се прибира обратно зад надписа
-    if (t > 150) {
+    if (t > 150 && !bye) {
         h = (t - 150) / 25;
         if (h > 1) h = 1;
         e = 1 - h * h;
