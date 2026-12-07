@@ -234,6 +234,13 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 .btn.pro:hover{filter:brightness(1.1)}
 .pro-box small{display:block;margin-top:10px;color:var(--dim);font-size:13px}
 .soon.one{max-width:380px;grid-template-columns:1fr}
+.pro-gallery{margin-top:22px}
+.pro-gallery img{height:auto}
+.pro-gallery button:hover,.pro-gallery button:focus-visible{border-color:rgba(139,92,246,.6);box-shadow:0 20px 40px -18px rgba(139,92,246,.6)}
+.pro-shots-h{max-width:980px;margin:48px auto 0;text-align:left}
+.pro-shots-h h3{margin:0 0 6px;font-size:24px}.pro-shots-h h3 b{color:#a78bfa}
+.pro-shots-h p{margin:0;color:var(--dim)}
+.pro-shots-h .gallery{max-width:980px}
 @media (max-width:760px){.pro-box{grid-template-columns:1fr;padding:22px}}
 .edition{display:inline-flex;align-items:center;gap:10px;margin:2px 0 14px;padding:5px 16px 5px 6px;border-radius:999px;background:rgba(10,18,40,.55);border:1px solid rgba(255,210,110,.45);color:#dbe4fa;font-size:15px;font-weight:600;backdrop-filter:blur(6px)}
 .edition span{padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#fff1b8,#ffd45c 35%,#f2a91c);color:#2a1700;font-weight:800;letter-spacing:.3px}
@@ -543,6 +550,18 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
           Изтегли Zenys Pro 2.0
         </a>
         <small>ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0/zenys-os-pro-2.0-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
+      </div>
+    </div>
+    <div class="pro-shots-h">
+      <h3>Истински снимки на Zenys <b>Pro</b></h3>
+      <p>Направени във виртуална машина от официалното Pro ISO. Натисни снимка, за да я увеличиш.</p>
+      <div class="gallery pro-gallery">
+        <button type="button" data-full="assets/pro/shots/desktop.jpg"><img src="assets/pro/shots/desktop-s.jpg" alt="Работният плот на Zenys OS Pro с неоновия Z и лентата с 4 работни плота" loading="lazy" width="640" height="360"><span>Работният плот</span></button>
+        <button type="button" data-full="assets/pro/shots/menu.jpg"><img src="assets/pro/shots/menu-s.jpg" alt="Старт менюто на Pro с отворена категория Разработка" loading="lazy" width="640" height="360"><span>Менюто: Разработка</span></button>
+        <button type="button" data-full="assets/pro/shots/terminal.jpg"><img src="assets/pro/shots/terminal-s.jpg" alt="Терминалът с версиите на git, gcc, cmake, gdb, Python и make" loading="lazy" width="640" height="360"><span>Терминал с инструментите</span></button>
+        <button type="button" data-full="assets/pro/shots/tools.jpg"><img src="assets/pro/shots/tools-s.jpg" alt="Прозорецът Zenys Pro Инструменти с отметки за VS Code, Docker, Node.js и Arduino IDE" loading="lazy" width="640" height="360"><span>Zenys Pro Инструменти</span></button>
+        <button type="button" data-full="assets/pro/shots/kate.jpg"><img src="assets/pro/shots/kate-s.jpg" alt="Редакторът Kate с примерен код на Python в тъмната тема" loading="lazy" width="640" height="360"><span>Код в тъмната тема</span></button>
+        <button type="button" data-full="assets/pro/shots/splash.jpg"><img src="assets/pro/shots/splash-s.jpg" alt="Екранът при зареждане на Zenys OS Pro" loading="lazy" width="640" height="360"><span>Зареждане</span></button>
       </div>
     </div>
     <div class="soon one">
