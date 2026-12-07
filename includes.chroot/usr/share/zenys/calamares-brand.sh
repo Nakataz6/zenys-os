@@ -45,9 +45,10 @@ rm -f /usr/share/applications/kubuntu-calamares.desktop /usr/share/applications/
 cat > "$M/before_bootloader_context.conf" <<'CONF'
 ---
 # Zenys OS: grub-efi-amd64-signed и shim-signed са вече инсталирани
+# но /tmp трябва да го има: зареждащото меню на UEFI пише временен файл там
 firmwareType:
-    bios: "-/bin/true"
-    "*": "-/bin/true"
+    bios: "-/bin/sh -c 'mkdir -p /tmp && chmod 1777 /tmp'"
+    "*": "-/bin/sh -c 'mkdir -p /tmp && chmod 1777 /tmp'"
 CONF
 # Махане на източника от диска: да не спира, ако го няма
 cat > "$M/shellprocess_rmcdrom.conf" <<'CONF'
