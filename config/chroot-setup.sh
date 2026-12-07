@@ -65,6 +65,9 @@ if [ -s /tmp/zenys/packages-edition.list ]; then
     mapfile -t EPKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages-edition.list)
     $APT install --no-install-recommends "${EPKGS[@]}"
 fi
+# всичко от списъците е избрано ръчно: инсталаторът прави „autoremove“ след махането
+# на live пакетите и иначе отнася и наши програми, например kdialog
+apt-mark manual "${PKGS[@]}" ${EPKGS[@]+"${EPKGS[@]}"} >/dev/null
 
 step "Име на системата"
 # os-release се презаписва при обновяване на base-files, затова го пренасочваме
