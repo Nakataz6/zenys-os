@@ -35,10 +35,10 @@ jobs:
           cp -a docs/. _site/
           mkdir -p _site/apt
           tools/make-deb.sh _site/apt
-          # пазим и предишните 2 версии от сегашния канал: Discover, който още помни
+          # пазим и последните 2 версии от сегашния канал: Discover, който още помни
           # по-стара версия, иначе получава „404 Not Found“ при изтеглянето
           base=https://nakataz6.github.io/zenys-os/apt
-          for f in $(curl -fsSL "$base/Packages" 2>/dev/null | awk '/^Filename:/{print $2}' | sed 's#^\./##' | head -2); do
+          for f in $(curl -fsSL "$base/Packages" 2>/dev/null | awk '/^Filename:/{print $2}' | sed 's#^\./##' | sort -V | tail -2); do
             [ -e "_site/apt/$f" ] || curl -fsSL -o "_site/apt/$f" "$base/$f" || rm -f "_site/apt/$f"
           done
           ls -la _site/apt
