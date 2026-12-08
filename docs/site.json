@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "rev": 1,
-  "updated": "2026-12-08T12:00:00Z",
+  "rev": 2,
+  "updated": "2026-12-08T08:32:13Z",
   "updated_by": "Nakataz6",
   "editions": {
     "home": {
-      "status": "available",
+      "status": "paused",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-2.0.2-amd64.iso",
       "iso_size": 2052769792,
