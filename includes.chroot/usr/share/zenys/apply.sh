@@ -209,6 +209,10 @@ fi
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
     update-initramfs -u >/dev/null 2>&1 || true
+    # две системи на диска: менюто се показва всеки път, затова е с темата, а не с текст
+    if [ -f /boot/grub/grub.cfg ] && sed -n '/BEGIN .*30_os-prober/,/END .*30_os-prober/p' /boot/grub/grub.cfg | grep -q '^menuentry'; then
+        printf '# Zenys: има и друга система - менюто е с темата\nGRUB_TERMINAL_OUTPUT=gfxterm\n' > /etc/default/grub.d/97-zenys-dualboot.cfg
+    fi
     [ -f /boot/grub/grub.cfg ] && update-grub >/dev/null 2>&1 || true
 fi
 exit 0
