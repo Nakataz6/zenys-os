@@ -227,11 +227,37 @@ if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; the
         [ "$h" = 1 ] || rm -f "$th/oem.png"
         sed -i "s/^has_oem = .*/has_oem = $h; oem_x = $ox; oem_y = $oy;/" "$sc"
     done
+    # GRUB рисува същото лого на черен фон: при включването си той изчиства екрана (текстов режим),
+    # а така логото на лаптопа остава през цялото зареждане, докато се появи логото на Zenys.
+    rm -f /etc/default/grub.d/97-zenys-oem.cfg
+    if [ "$has" = 1 ]; then
+        res=""
+        for m in /sys/class/drm/card*-eDP-*/modes /sys/class/drm/card*-LVDS-*/modes /sys/class/drm/card*-DSI-*/modes; do
+            [ -s "$m" ] && { res="$(head -1 "$m")"; break; }
+        done
+        [ -n "$res" ] || res="$(tr ',' 'x' < /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+        case "$res" in
+            [0-9]*x[0-9]*)
+                mkdir -p /boot/grub
+                if ffmpeg -loglevel error -y -f lavfi -i "color=c=black:s=$res" -i "$tmpb" \
+                       -filter_complex "overlay=$ox:$oy" -frames:v 1 /boot/grub/zenys-oem.png >/dev/null 2>&1; then
+                    cat > /etc/default/grub.d/97-zenys-oem.cfg <<GRUBOEM
+# Zenys: логото на лаптопа остава при зареждане (създадено от apply.sh; изключване: /etc/zenys/no-oem-logo)
+GRUB_TERMINAL_OUTPUT=gfxterm
+GRUB_THEME=
+GRUB_BACKGROUND=/boot/grub/zenys-oem.png
+GRUB_GFXMODE=$res,auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUBOEM
+                fi ;;
+        esac
+    fi
     rm -f "$tmpb"
     update-initramfs -u >/dev/null 2>&1 || true
     # две системи на диска: менюто се показва всеки път, затова е с темата, а не с текст
     if [ -f /boot/grub/grub.cfg ] && sed -n '/BEGIN .*30_os-prober/,/END .*30_os-prober/p' /boot/grub/grub.cfg | grep -q '^menuentry'; then
         printf '# Zenys: има и друга система - менюто е с темата\nGRUB_TERMINAL_OUTPUT=gfxterm\n' > /etc/default/grub.d/97-zenys-dualboot.cfg
+        rm -f /etc/default/grub.d/97-zenys-oem.cfg
     fi
     [ -f /boot/grub/grub.cfg ] && update-grub >/dev/null 2>&1 || true
 fi
