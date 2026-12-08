@@ -1,5 +1,5 @@
 // Zenys OS - логата на изданията (Home, Pro, Lite, Lyptto) за екрана при стартиране (Plymouth).
-// Всяко издание има своя форма и цветове; логото заменя надписа „Zenys“, а Зени изскача иззад него.
+// Всяко издание има свой символ (без Z) върху медальон: изгрев, диамант, перо и бриз; логото заменя надписа „Zenys“, а Зени изскача иззад него.
 // Употреба: node tools/make-edition-logos.js   (нужен е Playwright с Chromium)
 // Записва: includes.chroot/usr/share/plymouth/themes/<тема>/zenys.png (440x300, прозрачен фон)
 //          и docs/assets/logos/<издание>.png (за сайта)
@@ -8,38 +8,49 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
-// Z като път в кутия 100x100 (дебел, със заоблени краища)
-const Z = (sw, col) => `<path d="M30 30H70L30 70H70" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const LOGOS = {
-  // Home: кръгло „слънце“ в синьо и злато (като вълните на тапета), с покривче над Z
-  home: { theme: 'zenys', label: 'HOME', labelCol: '#ffd45c', glow: 'rgba(255,170,50,.75)', svg: `
-    <defs><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7cc0ff"/><stop offset=".45" stop-color="#246eff"/><stop offset="1" stop-color="#0b2a7a"/></radialGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#f2a91c"/><stop offset="1" stop-color="#c97a06"/></linearGradient></defs>
-    <circle cx="50" cy="50" r="46" fill="url(#rim)"/><circle cx="50" cy="50" r="41" fill="url(#g)"/>
-    <ellipse cx="40" cy="26" rx="22" ry="10" fill="#fff" opacity=".22"/>
-    <path d="M33 27L50 15L67 27" fill="none" stroke="#ffd45c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(0 6)">${Z(11, '#fff')}</g>` },
-  // Pro: шестоъгълник от графит с неонов ръб (виолетово -> циан), като тапета на Pro
-  pro: { theme: 'zenys-pro', label: 'PRO', labelCol: '#c4b5fd', glow: 'rgba(139,92,246,.8)', svg: `
-    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2133"/><stop offset="1" stop-color="#0a0c16"/></linearGradient>
-    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
-    <path d="M50 4L90 27V73L50 96L10 73V27Z" fill="url(#g)" stroke="url(#n)" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M50 13L82 31.5V68.5L50 87L18 68.5V31.5Z" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
-    ${Z(10, 'url(#n)')}` },
-  // Lite: меко листо-перо в лилаво и корал (леко като изданието), тънко Z
-  lite: { theme: 'zenys-lite', label: 'LITE', labelCol: '#ffb199', glow: 'rgba(255,138,101,.75)', svg: `
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#e879a9"/><stop offset="1" stop-color="#ff8a65"/></linearGradient></defs>
-    <path d="M50 4C80 4 96 20 96 50C96 80 80 96 50 96C20 96 4 80 4 50C4 20 20 4 50 4Z" fill="url(#g)" transform="rotate(45 50 50) scale(.92) translate(4.3 4.3)"/>
-    <path d="M22 80Q50 52 80 20" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" stroke-linecap="round"/>
-    ${Z(8, '#fff')}` },
-  // Lyptto: екран на лаптоп в тюркоаз, с основа отдолу
-  lyptto: { theme: 'zenys-lyptto', label: 'LYPTTO', labelCol: '#5eead4', glow: 'rgba(20,184,166,.8)', svg: `
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#14b8a6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs>
-    <rect x="10" y="10" width="80" height="62" rx="12" fill="url(#g)"/>
-    <rect x="17" y="17" width="66" height="48" rx="8" fill="#042f2e" opacity=".35"/>
-    <path d="M4 80H96L90 90H10Z" fill="#2dd4bf"/>
-    <g transform="translate(25 13) scale(.5)">${Z(16, '#fff')}</g>` },
+  // Home: изгрев - златно слънце с лъчи, което изгрява над сини вълни (кодовото име е „Изгрев“)
+  home: { disc: ['#0d1f52', '#1a3a8f', '#ffc94a'], theme: 'zenys', label: 'HOME', labelCol: '#ffd45c', glow: 'rgba(255,170,50,.75)', svg: `
+    <defs><radialGradient id="sun" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff6cf"/><stop offset=".45" stop-color="#ffd45c"/><stop offset="1" stop-color="#f08a12"/></radialGradient>
+    <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9bff"/><stop offset="1" stop-color="#123a9c"/></linearGradient>
+    <clipPath id="c"><rect x="0" y="0" width="100" height="66"/></clipPath></defs>
+    <g stroke="#ffc94a" stroke-width="4.5" stroke-linecap="round">
+      <path d="M50 8V18"/><path d="M22 20L28.5 27"/><path d="M78 20L71.5 27"/><path d="M8 44H18"/><path d="M82 44H92"/><path d="M33 12L36.5 21"/><path d="M67 12L63.5 21"/></g>
+    <circle cx="50" cy="62" r="30" fill="url(#sun)" clip-path="url(#c)"/>
+    <path d="M6 66C22 58 34 58 50 66S78 74 94 66V80C78 88 64 80 50 74S22 70 6 78Z" fill="url(#w1)"/>
+    <path d="M6 66C22 58 34 58 50 66S78 74 94 66" fill="none" stroke="#ffd45c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M14 86C28 80 40 82 50 86S74 92 86 86" fill="none" stroke="#7cc0ff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>` },
+  // Pro: диамант с фасети, неон от виолетово към циан (сила и точност)
+  pro: { disc: ['#151a2e', '#0a0c16', '#8b5cf6'], theme: 'zenys-pro', label: 'PRO', labelCol: '#c4b5fd', glow: 'rgba(139,92,246,.8)', svg: `
+    <defs><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
+    <linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs>
+    <path d="M28 16H72L92 38L50 92L8 38Z" fill="#141827"/>
+    <path d="M8 38H92L72 16H28Z" fill="url(#f1)" opacity=".9"/>
+    <path d="M28 16L38 38L50 16L62 38L72 16" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="M38 38L50 92L62 38" fill="url(#f2)" opacity=".85"/>
+    <path d="M8 38L50 92L38 38Z" fill="#6d28d9" opacity=".75"/><path d="M92 38L50 92L62 38Z" fill="#0891b2" opacity=".75"/>
+    <path d="M28 16H72L92 38L50 92L8 38Z" fill="none" stroke="url(#n)" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M30 20L36 22" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>` },
+  // Lite: перо - леко като изданието, в лилаво и корал
+  lite: { disc: ['#4b3a8c', '#2a1f5c', '#ff9f80'], theme: 'zenys-lite', label: 'LITE', labelCol: '#ffb199', glow: 'rgba(255,138,101,.75)', svg: `
+    <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff8a65"/><stop offset=".5" stop-color="#e879a9"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+    <path d="M84 8C56 10 30 28 24 58C22 68 24 76 26 80C40 80 62 70 74 50C82 37 86 22 84 8Z" fill="url(#g)"/>
+    <path d="M26 80L12 94" stroke="#ffd2c4" stroke-width="4" stroke-linecap="round"/>
+    <path d="M26 80C40 60 56 40 80 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+    <g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".45" fill="none">
+      <path d="M36 66L30 56"/><path d="M44 56L37 44"/><path d="M53 46L47 33"/><path d="M62 36L57 24"/>
+      <path d="M36 66L48 66"/><path d="M44 56L58 55"/><path d="M53 46L66 43"/><path d="M62 36L73 31"/></g>
+    <path d="M70 40C74 41 77 40 79 38" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6" fill="none"/>` },
+  // Lyptto: бриз - тюркоазени вихри на вятъра (като тапета „Бриз“), лекота и свобода в движение
+  lyptto: { disc: ['#0b3b45', '#06222a', '#2dd4bf'], theme: 'zenys-lyptto', label: 'LYPTTO', labelCol: '#5eead4', glow: 'rgba(20,184,166,.8)', svg: `
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#99f6e4"/><stop offset=".5" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs>
+    <g fill="none" stroke="url(#g)" stroke-linecap="round">
+      <path d="M8 36H62C74 36 80 28 78 20C76 12 66 10 60 16C56 20 58 26 62 27" stroke-width="7"/>
+      <path d="M8 54H80C90 54 96 62 94 70C92 78 82 80 76 74C72 70 74 64 78 63" stroke-width="7"/>
+      <path d="M20 72H52C60 72 64 78 62 84C60 89 54 90 50 87" stroke-width="5.5" opacity=".8"/></g>
+    <circle cx="30" cy="20" r="3" fill="#ccfbf1" opacity=".8"/><circle cx="18" cy="86" r="2.4" fill="#ccfbf1" opacity=".6"/>` },
 };
 
 const page = (l) => `<!doctype html><meta charset="utf-8"><style>
@@ -49,7 +60,7 @@ svg{width:200px;height:200px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(
 .t{margin-top:10px;font:900 46px/1 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:12px;padding-left:12px;color:#fff;
    text-shadow:0 0 18px ${l.glow},0 4px 14px rgba(0,0,0,.5)}
 .t span{color:${l.labelCol}}
-</style><div class="box"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${l.svg}</svg>
+</style><div class="box"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="disc" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="${l.disc[0]}"/><stop offset="1" stop-color="${l.disc[1]}"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#disc)" stroke="${l.disc[2]}" stroke-width="3"/><ellipse cx="42" cy="22" rx="24" ry="9" fill="#fff" opacity=".07"/><g transform="translate(17 17) scale(.66)">${l.svg}</g></svg>
 <div class="t"><span>${l.label}</span></div></div>`;
 
 (async () => {

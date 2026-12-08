@@ -1,5 +1,6 @@
-# Zenys - екран при стартиране: надпис „Zenys“, Зени зад него маха 3 секунди и се скрива, „Добре дошли“.
-# При изключване и рестарт: „Довиждане!“ и Зени остава да маха за чао.
+# Zenys - екран при стартиране: логото на изданието в средата и „Добре дошли“,
+# а Зени изскача в долния десен ъгъл и маха, докато системата се зарежда.
+# При изключване и рестарт: „Довиждане!“ и Зени маха за чао.
 sw = Window.GetWidth(); sh = Window.GetHeight();
 Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
 Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
@@ -10,11 +11,12 @@ bg = Sprite(Image("background.png").Scale(sw, sh));
 bg.SetZ(-100);
 
 body_img = Image("zeni.png");
-body_img = body_img.Scale(body_img.GetWidth() * k, body_img.GetHeight() * k);
+zk = k * 0.62;  # Зени в ъгъла е по-малък
+body_img = body_img.Scale(body_img.GetWidth() * zk, body_img.GetHeight() * zk);
 blink_img = Image("zeni-blink.png");
-blink_img = blink_img.Scale(blink_img.GetWidth() * k, blink_img.GetHeight() * k);
+blink_img = blink_img.Scale(blink_img.GetWidth() * zk, blink_img.GetHeight() * zk);
 arm_img = Image("zeni-arm.png");
-arm_img = arm_img.Scale(arm_img.GetWidth() * k, arm_img.GetHeight() * k);
+arm_img = arm_img.Scale(arm_img.GetWidth() * zk, arm_img.GetHeight() * zk);
 title_img = Image("zenys.png");
 title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
 bye = 0;
@@ -26,9 +28,9 @@ wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
 bw = body_img.GetWidth(); bh = body_img.GetHeight();
 aw = arm_img.GetWidth();
 ty = sh * 0.50 - title_img.GetHeight() / 2;
-# Зени стои зад надписа: долната част на тялото е скрита зад „Zenys“
-zx = sw / 2 - bw / 2;
-zy = ty + title_img.GetHeight() * 0.42 - bh * 0.80;
+# Зени стои в долния десен ъгъл
+zx = sw - bw - 70 * k;
+zy = sh - bh - 40 * k;
 # рамото е в (96,78) от 120x132
 shx = zx + bw * 96 / 120; shy = zy + bh * 78 / 132;
 
@@ -49,19 +51,13 @@ for (i = 0; i < 5; i++) {
 t = 0;
 fun refresh_cb() {
     t++;
-    # 1) Зени изскача иззад надписа
+    # 1) Зени изскача отдолу в ъгъла
     rise = t / 30;
     if (rise > 1) rise = 1;
     e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
     bob = Math.Sin(t / 18) * 4 * k;
     if (t < 30) bob = 0;
-    # след 3 секунди (150 кадъра) Зени се прибира обратно зад надписа
-    if (t > 150 && !bye) {
-        h = (t - 150) / 25;
-        if (h > 1) h = 1;
-        e = 1 - h * h;
-    }
-    oy = (1 - e) * bh * 0.55 + bob;
+    oy = (1 - e) * (bh + 60 * k) + bob;
     body.SetPosition(zx, zy + oy, 10);
     body.SetOpacity(e);
     # мига от време на време
