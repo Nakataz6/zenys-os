@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070d1d">
-<title>Zenys OS · Control Center</title>
+<title>Zenys Control · Zeny-Sofft</title>
 <link rel="icon" href="../assets/favicon.png">
 <style>
 :root{--bg:#070d1d;--panel:#0e1730;--panel2:#0a1226;--line:#22304f;--text:#eaf0ff;--dim:#9aa8c7;--blue:#3b8cff;--gold:#f0b429;--gold2:#ffd36b;--red:#ff3b4e;--green:#2ecc71;--violet:#8b5cf6;--r:16px}
@@ -125,11 +125,57 @@ section[hidden]{display:none}
   .dlg.wide{height:calc(100vh - 20px)}
   .modal{padding:10px}
 }
+
+/* ---- Дизайн като главния сайт на Zeny-Sofft ---- */
+:root{--line:rgba(150,180,255,.14);--dim:#a7b4d3;--blue:#246eff;--orange:#ff9a2e;--gold:#f2a91c;--gold2:#ffd45c}
+body{background:var(--bg);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:#8fc0ff}a:hover{color:#c4ddff}
+.top{background:rgba(7,13,29,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.top .in{max-width:1180px;height:64px;padding:0 24px}
+.brand{font-size:19px}
+.brand img{width:32px;height:32px}
+.brand b{background:none;color:var(--orange);font-weight:500;-webkit-background-clip:initial;background-clip:initial}
+.tabs{gap:2px}
+.tabs button{border-radius:10px;font-weight:500;font-size:15px;padding:8px 12px}
+.tabs button.on{color:var(--text);background:rgba(255,255,255,.06);box-shadow:inset 0 -2px 0 var(--gold2)}
+.zhero{position:relative;background:#060b18 url(../assets/wallpaper.jpg) center 42%/cover no-repeat;border-bottom:1px solid var(--line);overflow:hidden}
+.zhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,29,.25),rgba(7,13,29,.35) 55%,var(--bg))}
+.zhero .in{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:42px 24px 34px;display:flex;align-items:center;gap:22px}
+.zhero img{width:84px;height:84px;filter:drop-shadow(0 10px 30px rgba(255,170,50,.45))}
+.zhero h1{margin:0;font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-1px}
+.zhero h1 span{color:var(--orange);font-weight:500}
+.zhero p{margin:8px 0 0;color:#d3ddf5;font-size:17px}
+.edition{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:5px 16px 5px 6px;border-radius:999px;background:rgba(10,18,40,.55);border:1px solid rgba(255,210,110,.45);color:#dbe4fa;font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
+.edition span{padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#fff1b8,#ffd45c 35%,#f2a91c);color:#2a1700;font-weight:800}
+main{padding-top:30px}
+main h1{font-size:clamp(26px,3.4vw,34px);letter-spacing:-.5px;margin-bottom:6px}
+.card{background:var(--panel);border-radius:16px;padding:22px}
+.card.gold{border-color:rgba(255,210,110,.45)}
+.stat .v{font-size:28px}
+.item{background:rgba(255,255,255,.03)}
+input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{background:#0a1226}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(36,110,255,.22)}
+.btn{border-radius:12px;background:linear-gradient(135deg,#246eff,#4f8dff);box-shadow:0 6px 20px -8px rgba(36,110,255,.7)}
+.btn.gold{background:linear-gradient(135deg,#fff1b8 0%,#ffd45c 28%,#f2a91c 62%,#c97a06 100%);color:#2a1700;box-shadow:0 6px 22px -6px rgba(255,190,60,.7),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn.gold:hover,.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:rgba(255,255,255,.04);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.09)}
+.btn.red,.btn.green{box-shadow:none}
+.dock{border-color:rgba(255,210,110,.45);background:rgba(14,23,48,.95)}
+@media (max-width:760px){
+  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(7,13,29,.97)}
+  .top .in{height:56px;padding:0 14px}
+  .zhero .in{padding:24px 16px 20px;gap:14px}
+  .zhero img{width:56px;height:56px}
+  .zhero p{font-size:15px}
+  .tabs button{font-size:11px;padding:6px 2px;min-width:0}
+  .tabs button.on{box-shadow:inset 0 2px 0 var(--gold2)}
+}
 </style>
 </head>
 <body>
 <div class="top"><div class="in">
-  <a class="brand" href="../" target="_blank" rel="noopener"><img src="../assets/logo.png" alt=""><span>Zenys <b>Control Center</b></span></a>
+  <a class="brand" href="../" target="_blank" rel="noopener"><img src="../assets/logo.png" alt=""><span>Zenys <b>Control</b></span></a>
   <span class="pill p-dim" id="sitePill">…</span>
   <nav class="tabs" id="tabs" aria-label="Раздели">
     <button data-tab="dash" class="on"><span class="ic">📊</span>Табло</button>
@@ -141,6 +187,12 @@ section[hidden]{display:none}
   </nav>
 </div></div>
 
+<header class="zhero"><div class="in">
+  <img src="../assets/logo.png" alt="">
+  <div><h1>Zenys <span>Control</span></h1>
+  <p>Управлението на сайта на Zenys OS · Zeny-Sofft</p>
+  <div class="edition"><span>Админ</span> настройки, версия <i id="heroRev" style="font-style:normal">…</i></div></div>
+</div></header>
 <main>
   <!-- ===================== ТАБЛО ===================== -->
   <section id="t-dash">
@@ -407,7 +459,7 @@ function dash(){var box=$('dashEd');box.textContent='';
     c.innerHTML='<span class="k">'+e[2]+' '+esc(e[1])+'</span><span class="v"><span class="pill '+(STP[x.status]||'p-dim')+'" style="font-size:15px">'+esc(ST[x.status]||'—')+'</span></span><span class="s">Версия '+esc(x.version||'—')+(x.iso_size?' · '+gb(x.iso_size):'')+(x.date?' · '+day(x.date):'')+'</span>';box.appendChild(c)});
   var c=el('div',{class:'card stat'});var g=live.messages||{};var n=(g.global&&g.global.enabled?1:0)+(g.release&&g.release.enabled?1:0)+ED.filter(function(e){return (live.editions[e[0]]||{}).message}).length;
   c.innerHTML='<span class="k">📢 Активни съобщения</span><span class="v">'+n+'</span><span class="s">'+(g.global&&g.global.enabled?'лента до всички':'няма лента до всички')+(g.release&&g.release.enabled?' · банер за версия':'')+'</span>';box.appendChild(c);
-  $('dRev').textContent='Версия '+live.rev;$('dRevS').textContent='Последна промяна: '+when(live.updated)+(live.updated_by?' · '+live.updated_by:'');
+  $('dRev').textContent='Версия '+live.rev;if($('heroRev'))$('heroRev').textContent=live.rev;$('dRevS').textContent='Последна промяна: '+when(live.updated)+(live.updated_by?' · '+live.updated_by:'');
   var h=$('dHist');h.classList.remove('skel');h.innerHTML='';if(!history.length)h.innerHTML='<div class="empty">Още няма действия през Control Center.</div>';
   history.slice(0,5).forEach(function(x){h.appendChild(histItem(x,true))})}
 function histItem(x,short){var d=el('div',{class:'item'});var ch=(x.changes||[]).slice(0,short?3:40);
