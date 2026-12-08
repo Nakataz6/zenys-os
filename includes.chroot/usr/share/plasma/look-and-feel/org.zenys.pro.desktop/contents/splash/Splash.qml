@@ -1,29 +1,40 @@
-// Zenys - екранът при влизане е същият като при стартиране (Plymouth): фон, логото на изданието
-// и въртящият се кръг на същите места. Така зареждането изглежда като един екран, а не като няколко.
+// Zenys - екранът след паролата, като в Windows: фонът на екрана за вход, „Добре дошли“
+// и въртящ се кръг, докато се зарежда работният плот. Логото се показва веднъж - при стартиране.
 import QtQuick 2.15
 
-Image {
+Rectangle {
     id: root
+    color: "#070d1d"
     readonly property string dir: "file:///usr/share/plymouth/themes/zenys-pro/"
     readonly property real k: Math.max(0.5, height / 1080)
     property int stage
-    source: dir + "background.png"
-    fillMode: Image.Stretch
 
     Image {
-        source: root.dir + "zenys.png"
-        width: 440 * root.k; height: 340 * root.k
-        x: (root.width - width) / 2
-        y: root.height * 0.50 - height / 2
-        smooth: true
+        id: bg
+        anchors.fill: parent
+        // същият фон като на екрана за вход (според изданието)
+        source: "file:///var/lib/zenys/login-background"
+        fillMode: Image.PreserveAspectCrop
+        onStatusChanged: if (status === Image.Error) source = root.dir + "background.png"
+    }
+    Rectangle { anchors.fill: parent; color: "#000"; opacity: 0.25 }
+
+    Text {
+        id: hello
+        text: "Добре дошли"
+        color: "white"
+        font.pixelSize: 46 * root.k
+        font.weight: Font.Light
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.height * 0.46 - height / 2
+        style: Text.Raised; styleColor: "#55000000"
     }
 
     Image {
-        id: spin
         source: root.dir + "spinner.png"
         width: sourceSize.width * root.k; height: sourceSize.height * root.k
-        x: (root.width - width) / 2
-        y: root.height * 0.80
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: hello.y + hello.height + 36 * root.k
         smooth: true
         RotationAnimator on rotation { from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
     }
