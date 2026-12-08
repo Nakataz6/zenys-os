@@ -1,0 +1,17 @@
+# Zenys OS - звук при стартиране: пуска се, щом звуковата карта е готова (докато е логото на екрана).
+# Изключване: sudo touch /etc/zenys/no-boot-sound
+[Unit]
+Description=Zenys OS - звук при стартиране
+DefaultDependencies=no
+After=sound.target alsa-restore.service
+Before=display-manager.service shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=!/etc/zenys/no-boot-sound
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/aplay -q /usr/share/sounds/zenys/startup.wav
+TimeoutStopSec=5
+
+[Install]
+WantedBy=sound.target
