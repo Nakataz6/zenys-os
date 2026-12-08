@@ -47,7 +47,8 @@ if [ -f /usr/share/color-schemes/BreezeDark.colors ]; then
 fi
 
 # ---- Екран при стартиране
-ply=zenys; [ "$edition" = pro ] && ply=zenys-pro
+# всяко издание има свой екран: свое лого вместо надписа „Zenys“ и свой тапет
+ply=zenys; [ "$edition" != home ] && [ -d "/usr/share/plymouth/themes/zenys-$edition" ] && ply="zenys-$edition"
 if [ -f /usr/share/plymouth/themes/$ply/$ply.plymouth ]; then
     update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
         /usr/share/plymouth/themes/$ply/$ply.plymouth 200

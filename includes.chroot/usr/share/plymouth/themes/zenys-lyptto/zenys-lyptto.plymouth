@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenys OS Lyptto
+Description=Zenys OS Lyptto - екран при стартиране
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenys-lyptto
+ScriptFile=/usr/share/plymouth/themes/zenys-lyptto/zenys-lyptto.script

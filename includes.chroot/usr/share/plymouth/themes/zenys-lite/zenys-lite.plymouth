@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenys OS Lite
+Description=Zenys OS Lite - екран при стартиране
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenys-lite
+ScriptFile=/usr/share/plymouth/themes/zenys-lite/zenys-lite.script
