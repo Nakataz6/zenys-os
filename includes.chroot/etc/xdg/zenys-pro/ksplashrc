@@ -1,3 +1,5 @@
 [KSplash]
-Engine=KSplashQML
-Theme=org.zenys.pro.desktop
+# без втори екран със Зени след входа: логото е само при стартиране (Plymouth),
+# после работният плот се появява направо. Анимацията остава в Системни настройки.
+Engine=none
+Theme=None

@@ -66,6 +66,17 @@ script:
     - "-rm -f ${ROOT}/etc/apt/sources.list.d/cdrom.sources"
     - "-umount ${ROOT}/cdrom"
     - "-rmdir ${ROOT}/cdrom"
+    # изборът „Влизай автоматично“ от инсталатора е окончателен: apply.sh не го пипа
+    - "-mkdir -p ${ROOT}/var/lib/zenys"
+    - "-touch ${ROOT}/var/lib/zenys/autologin-set"
 CONF
+
+# Влизане направо (лого -> Zenys OS -> работният плот): отметката е включена,
+# но може да се махне на страницата „Потребители“
+if grep -q '^doAutologin:' "$M/users.conf"; then
+    sed -i 's/^doAutologin:.*/doAutologin: true/' "$M/users.conf"
+else
+    echo 'doAutologin: true' >> "$M/users.conf"
+fi
 
 echo "Calamares: брандинг Zenys OS приложен"
