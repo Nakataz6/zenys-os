@@ -27,8 +27,8 @@ LayoutName=org.kde.breeze.desktop
 LayoutName=org.kde.breeze.desktop
 
 [ksplashrc][KSplash]
-Theme=None
-Engine=none
+Theme=org.zenys.pro.desktop
+Engine=KSplashQML
 
 [Wallpaper]
 Image=ZenysPro
