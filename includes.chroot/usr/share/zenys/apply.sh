@@ -124,27 +124,9 @@ systemctl enable zenys-flathub.service zenys-drivers.service >/dev/null 2>&1 || 
 # networkd-dispatcher е за systemd-networkd, а Zenys ползва NetworkManager.
 systemctl disable e2scrub_reap.service networkd-dispatcher.service >/dev/null 2>&1 || true
 
-# ---- Влизане направо: лого на лаптопа -> Zenys OS със Зени -> работният плот
-# Еднократно (след инсталиране или с тази актуализация): ако в системата има само един
-# потребител, SDDM го вписва сам. Ако после се изключи от Системни настройки ->
-# Екран за вход (kde_settings.conf се чете след нашия файл), повече не се включва.
-# Ръчно изключване: sudo rm /etc/sddm.conf.d/20-zenys-autologin.conf
-al_done=/var/lib/zenys/autologin-set
-if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null && [ ! -e "$al_done" ]; then
-    users="$(getent passwd | awk -F: '$3>=1000 && $3<60000 && $6 ~ /^\/home\// && $7 !~ /(nologin|false)$/ {print $1}')"
-    sess=""
-    for f in plasma.desktop plasmawayland.desktop; do
-        [ -f "/usr/share/wayland-sessions/$f" ] && { sess="$f"; break; }
-    done
-    if [ -n "$users" ] && [ "$(printf '%s\n' "$users" | wc -l)" = 1 ] && [ -n "$sess" ]; then
-        if ! grep -qs '^User=.\+' /etc/sddm.conf /etc/sddm.conf.d/*.conf; then
-            mkdir -p /etc/sddm.conf.d
-            printf '# Zenys OS: влизане направо (изключване: изтрий този файл)\n[Autologin]\nUser=%s\nSession=%s\nRelogin=false\n' \
-                "$users" "$sess" > /etc/sddm.conf.d/20-zenys-autologin.conf
-        fi
-        mkdir -p /var/lib/zenys && touch "$al_done"
-    fi
-fi
+# ---- Екран за вход: Zenys OS -> екранът за вход (без автоматично влизане)
+# Махаме автоматичното влизане, ако е от нашата актуализация от 08.12.2026
+rm -f /etc/sddm.conf.d/20-zenys-autologin.conf /var/lib/zenys/autologin-set
 
 # ---- Docker при нужда: тръгва с първата команда docker, не при всяко стартиране.
 # На HDD docker + containerd заемаха диска ~30 с точно докато системата се зарежда.
