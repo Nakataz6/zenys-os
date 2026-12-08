@@ -9,11 +9,10 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'docs/assets/lyptto');
 const img = p => 'data:image/' + (p.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + fs.readFileSync(path.join(ROOT, p)).toString('base64');
 const WALL = img('includes.chroot/usr/share/wallpapers/ZenysLyptto/contents/images/1920x1080.jpg');
-const ZENI = img('includes.chroot/usr/share/plymouth/themes/zenys/zeni.png');
-const AVA = img('includes.chroot/usr/share/zenys/avatar.png');
+const { lupi } = require('./lupi');
 const LOGO = img('docs/assets/logo-z.png');
-// Зени в тюркоазено (същата фигура като в Home, друг цвят)
-const TEAL = 'filter:hue-rotate(-38deg) saturate(1.25) brightness(1.05)';
+// Лупи - талисманът на Lyptto (tools/lupi.js): лаптопче с лице на екрана
+const LUPI = (pose, size) => lupi(pose, { size });
 
 const CSS = `*{box-sizing:border-box;margin:0}body{width:1600px;height:900px;overflow:hidden;font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;background:#0a1030}
 .wall{position:absolute;inset:0;background:url(${WALL}) center/cover}
@@ -44,8 +43,8 @@ const PAGES = {
 
   splash: `<div class="wall"></div><div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(10,16,48,.1),rgba(5,10,30,.55))"></div>
   <div style="position:absolute;left:0;right:0;top:180px;text-align:center">
-    <img src="${ZENI}" style="width:190px;${TEAL};filter:hue-rotate(-38deg) saturate(1.25) drop-shadow(0 18px 30px rgba(0,0,0,.45))">
-    <div style="font-size:120px;font-weight:900;letter-spacing:-2px;margin-top:-26px;text-shadow:0 10px 40px rgba(0,0,0,.5)">Zenys</div>
+    <div style="filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))">${LUPI('hi', 210)}</div>
+    <div style="font-size:120px;font-weight:900;letter-spacing:-2px;margin-top:-10px;text-shadow:0 10px 40px rgba(0,0,0,.5)">Zenys</div>
     <div style="font-size:30px;color:#99f6e4;font-weight:600;margin-top:4px">Добре дошли</div>
     <div style="display:flex;gap:12px;justify-content:center;margin-top:90px">${[0, 1, 2, 3, 4].map(i => `<i style="width:9px;height:9px;border-radius:50%;background:${i === 1 ? '#2dd4bf' : 'rgba(255,255,255,.35)'}"></i>`).join('')}</div>
   </div>`,
@@ -54,7 +53,7 @@ const PAGES = {
   <div style="position:absolute;left:0;right:0;top:110px;text-align:center">
     <div style="font-size:120px;font-weight:800;letter-spacing:-2px;line-height:1">14:32</div>
     <div style="font-size:26px;color:#e0f2fe;margin-top:8px">понеделник, 7 декември</div>
-    <div style="width:132px;height:132px;border-radius:50%;margin:56px auto 12px;border:3px solid rgba(255,255,255,.75);background:#0f3d55 url(${AVA}) center/cover;${TEAL}"></div>
+    <div style="width:132px;height:132px;border-radius:50%;margin:56px auto 12px;border:3px solid rgba(255,255,255,.75);background:radial-gradient(circle at 50% 40%,#134e4a,#0a1030);display:grid;place-items:center;overflow:hidden">${LUPI('happy', 118)}</div>
     <div style="font-size:26px;font-weight:800">Мария</div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><div style="width:300px;height:44px;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);text-align:left;padding:11px 18px;color:#e2e8f0;font-size:16px">Парола</div><div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#2dd4bf,#6366f1);display:grid;place-items:center;font-size:20px">➜</div></div>
     <div style="margin-top:18px;font-size:16px;color:#ccfbf1;display:inline-flex;gap:10px;align-items:center;padding:8px 16px;border-radius:99px;background:rgba(20,184,166,.18);border:1px solid rgba(45,212,191,.4)"><span style="font-size:22px">☝️</span>или докосни четеца за пръстов отпечатък</div>
@@ -86,6 +85,13 @@ const PAGES = {
     <div style="font-size:40px;font-weight:800;color:#99f6e4">Zenys Lyptto · „Бриз“</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px 30px;margin-top:30px">
       ${[['Бриз · основен', ''], ['Нощен бриз', 'filter:brightness(.62) saturate(1.1)'], ['Лагуна', 'filter:hue-rotate(-28deg) saturate(1.2) brightness(1.08)'], ['Лавандула', 'filter:hue-rotate(55deg) saturate(1.1)']].map(x => `<div><div style="height:318px;border-radius:6px;background:url(${WALL}) center/cover;${x[1]}"></div><div style="margin-top:10px;font-size:22px;font-weight:600;color:#e2e8f0">${x[0]}</div></div>`).join('')}
+    </div></div>`,
+
+  lupi: `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,#134e4a,#0b1233 65%);padding:44px 48px">
+    <div style="font-size:44px;font-weight:900;color:#fff">Запознай се с <span style="color:#5eead4">Лупи</span></div>
+    <div style="font-size:21px;color:#ccfbf1;margin-top:6px">Талисманът на Zenys Lyptto: малко лаптопче с листенце, което пести батерията</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:90px">
+      ${[['hi', 'Здрасти!', 'Посреща те при стартиране'], ['happy', 'Щастлив', 'Всичко работи, батерията е добре'], ['charge', 'Зарежда', 'Включен е в контакта'], ['sleep', 'Спи', 'Капакът е затворен - заспива']].map(x => `<div style="text-align:center;padding:40px 10px 44px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(45,212,191,.25)">${LUPI(x[0], 300)}<div style="font-size:28px;font-weight:800;margin-top:10px">${x[1]}</div><div style="font-size:17px;color:#99f6e4;margin-top:6px">${x[2]}</div></div>`).join('')}
     </div></div>`,
 };
 
