@@ -3,9 +3,9 @@
 # актуализация на пакета zenys-desktop. Може да се пуска многократно.
 set -u
 in_build="${ZENYS_BUILD:-0}"
-# Издание: home, pro или lite (записва се при сглобяването на ISO-то)
+# Издание: home, pro, lite или lyptto (записва се при сглобяването на ISO-то)
 edition="$(cat /etc/zenys/edition 2>/dev/null || echo home)"
-case "$edition" in pro|lite) ;; *) edition=home ;; esac
+case "$edition" in pro|lite|lyptto) ;; *) edition=home ;; esac
 
 # ---- Без надписи на Ubuntu (Ubuntu си остава отдолу)
 divert_off() {   # махаме файл на друг пакет, без актуализациите да го връщат
@@ -75,16 +75,17 @@ GRUB_THEME="/usr/share/grub/themes/zenys-pro/theme-unifont.txt"
 GRUB
     install -Dm644 /usr/share/zenys/pro/zenys-pro-tools.desktop /usr/local/share/applications/zenys-pro-tools.desktop
     systemctl enable zenys-pro-tools.service >/dev/null 2>&1 || true
-elif [ "$edition" = lite ]; then
-    # Lite: настройките в /etc/xdg/zenys-lite (по-леки ефекти, без търсене в съдържанието
-    # на файловете, без втори екран при влизане) са с предимство пред тези на Home
+elif [ "$edition" = lite ] || [ "$edition" = lyptto ]; then
+    # Lite (по-леки ефекти, без търсене в съдържанието на файловете) и Lyptto (батерия,
+    # тъчпад): настройките в /etc/xdg/zenys-<издание> са с предимство пред тези на Home
+    name=Lite; [ "$edition" = lyptto ] && name=Lyptto
     mkdir -p /usr/lib/environment.d
-    echo 'XDG_CONFIG_DIRS=/etc/xdg/zenys-lite:/etc/xdg' > /usr/lib/environment.d/60-zenys-edition.conf
-    echo 'export XDG_CONFIG_DIRS=/etc/xdg/zenys-lite:/etc/xdg' > /etc/profile.d/zenys-edition.sh
-    ln -sfn /usr/share/zenys/login-background-lite.jpg /var/lib/zenys/login-background
-    cat > /etc/default/grub.d/95-zenys-edition.cfg <<'GRUB'
-# Zenys OS Lite - име в менюто при стартиране (прави се от apply.sh)
-GRUB_DISTRIBUTOR="Zenys OS Lite"
+    echo "XDG_CONFIG_DIRS=/etc/xdg/zenys-$edition:/etc/xdg" > /usr/lib/environment.d/60-zenys-edition.conf
+    echo "export XDG_CONFIG_DIRS=/etc/xdg/zenys-$edition:/etc/xdg" > /etc/profile.d/zenys-edition.sh
+    ln -sfn "/usr/share/zenys/login-background-$edition.jpg" /var/lib/zenys/login-background
+    cat > /etc/default/grub.d/95-zenys-edition.cfg <<GRUB
+# Zenys OS $name - име в менюто при стартиране (прави се от apply.sh)
+GRUB_DISTRIBUTOR="Zenys OS $name"
 GRUB
     rm -f /usr/local/share/applications/zenys-pro-tools.desktop
     systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true

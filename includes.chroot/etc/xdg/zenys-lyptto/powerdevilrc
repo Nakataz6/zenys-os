@@ -1,0 +1,23 @@
+# Zenys OS Lyptto: настройки за батерия (могат да се сменят в Системни настройки → Захранване)
+[AC][Performance]
+PowerProfile=balanced
+
+[Battery][Display]
+DimDisplayIdleTimeoutSec=120
+TurnOffDisplayIdleTimeoutSec=300
+
+[Battery][SuspendAndShutdown]
+AutoSuspendIdleTimeoutSec=900
+
+[Battery][Performance]
+PowerProfile=power-saver
+
+[LowBattery][Display]
+DimDisplayIdleTimeoutSec=60
+TurnOffDisplayIdleTimeoutSec=120
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendIdleTimeoutSec=300
+
+[LowBattery][Performance]
+PowerProfile=power-saver

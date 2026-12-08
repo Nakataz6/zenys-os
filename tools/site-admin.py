@@ -36,8 +36,8 @@ HIST = os.path.join(ROOT, "docs", "site-history.json")
 ADMINS = os.path.join(ROOT, ".github", "zenys-admins.json")
 REPO = os.environ.get("GITHUB_REPOSITORY", "Nakataz6/zenys-os")
 
-EDITIONS = ("home", "pro", "lite")
-EDITION_NAMES = {"home": "Zenys Home", "pro": "Zenys Pro", "lite": "Zenys Lite"}
+EDITIONS = ("home", "pro", "lite", "lyptto")
+EDITION_NAMES = {"home": "Zenys Home", "pro": "Zenys Pro", "lite": "Zenys Lite", "lyptto": "Zenys Lyptto"}
 STATUSES = {"available": "налична", "paused": "спряна",
             "development": "в разработка", "maintenance": "поддръжка"}
 LEVELS = {"info": "информация", "success": "успех", "warning": "предупреждение",
@@ -49,14 +49,14 @@ TEXT_KEYS = {
     "features_title": 80, "features_sub": 300,
     "updates_title": 80, "updates_sub": 300,
     "download_title": 80, "download_sub": 300,
-    "pro_desc": 300, "lite_desc": 300,
+    "pro_desc": 300, "lite_desc": 300, "lyptto_desc": 300,
 }
 TEXT_LABELS = {
     "hero_tagline": "Начало: ред под бутоните", "hero_pill": "Начало: лентата „Ново“",
     "features_title": "„Защо Zenys“: заглавие", "features_sub": "„Защо Zenys“: описание",
     "updates_title": "„Какво ново“: заглавие", "updates_sub": "„Какво ново“: описание",
     "download_title": "Изтегляне: заглавие", "download_sub": "Изтегляне: описание",
-    "pro_desc": "Pro: описание", "lite_desc": "Lite: описание",
+    "pro_desc": "Pro: описание", "lite_desc": "Lite: описание", "lyptto_desc": "Lyptto: описание",
 }
 
 ISO_RE = re.compile(r"^https://github\.com/" + re.escape(REPO)

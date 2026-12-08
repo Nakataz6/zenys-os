@@ -102,7 +102,7 @@ details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
 .btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
 .paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
-.paused-note[hidden],.zp-off[hidden],.zinfo[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-lite[hidden],#zp-pro-info[hidden]{display:none!important}
+.paused-note[hidden],.zp-off[hidden],.zinfo[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-lite[hidden],#zp-lyptto[hidden],#zp-pro-info[hidden]{display:none!important}
 .paused-note.lv-info{border-color:rgba(59,140,255,.5);background:rgba(59,140,255,.12)}
 .paused-note.lv-success{border-color:rgba(46,204,113,.5);background:rgba(46,204,113,.12)}
 .paused-note.lv-danger{border-color:rgba(255,59,78,.55);background:rgba(255,59,78,.13)}
@@ -267,6 +267,7 @@ body.zp-home .hero .cta.bugcta{position:relative;margin-top:96px;isolation:isola
 .soon-card h3{margin:0 0 6px;font-size:22px}
 .soon-card.pro h3 b{color:#ffcf5a}
 .soon-card.lite h3 b{color:#fb923c}
+.soon-card.lyptto h3 b{color:#2dd4bf}
 .soon-card p{margin:0;color:var(--dim);font-size:15px}
 .soon-card .badge{position:absolute;top:16px;right:16px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#ffe07a,#f2a91c);color:#2a1700;animation:badge 2s ease-in-out infinite}
 @keyframes badge{0%,100%{transform:scale(1)}50%{transform:scale(1.12) rotate(-4deg)}}
@@ -746,11 +747,15 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
         <button type="button" data-full="assets/pro/shots/splash.jpg"><img src="assets/pro/shots/splash-s.jpg" alt="Екранът при зареждане на Pro: надпис Zenys, Зени маха и „Добре дошли“" loading="lazy" width="640" height="360"><span>Зареждане</span></button>
       </div>
     </div>
-    <div class="soon one">
+    <div class="soon">
       <div class="soon-card lite" id="zl-card"><span class="badge" id="zl-badge">Скоро</span><h3>Zenys <b>Lite</b> <span id="zl-ver"></span></h3><p data-zt="lite_desc">За по-стари компютри: по-лека и по-бърза, върви и с 2–4 GB RAM.</p>
         <div class="paused-note" id="zn-lite" role="status" hidden></div>
         <a class="btn main" id="zp-lite" href="#" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> <span id="zp-lite-txt">Изтегли Zenys Lite</span></a>
         <small class="zinfo" id="zp-lite-info" hidden></small></div>
+      <div class="soon-card lyptto" id="zy-card"><span class="badge" id="zy-badge">Скоро</span><h3>Zenys <b>Lyptto</b> <span id="zy-ver"></span></h3><p data-zt="lyptto_desc">За лаптопи: пести батерията, тъчпадът е готов за работа, вход с пръстов отпечатък и автоматично завъртане на екрана.</p>
+        <div class="paused-note" id="zn-lyptto" role="status" hidden></div>
+        <a class="btn main" id="zp-lyptto" href="#" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> <span id="zp-lyptto-txt">Изтегли Zenys Lyptto</span></a>
+        <small class="zinfo" id="zp-lyptto-info" hidden></small></div>
     </div>
     <div class="pro-shots-h lite-shots" id="lite">
       <h3>Първи поглед: Zenys <b>Lite</b></h3>
@@ -1077,8 +1082,10 @@ window.zApplySite=function(c){
   if(p.version&&$('zv-pro'))$('zv-pro').textContent=p.version;
   edition('home',h,'Zenys Home');edition('pro',p,'Zenys Pro');
   // Lite: картата „Скоро“ става карта за изтегляне, когато е налична
-  if(E.lite){edition('lite',l,'Zenys Lite');var lb=$('zl-badge');if(lb)lb.textContent=l.status==='available'?'Ново':l.status==='maintenance'?'Поддръжка':l.status==='paused'?'Спряно':'Скоро';
-    if($('zp-lite-off'))$('zp-lite-off').hidden=true;if($('zl-ver'))$('zl-ver').textContent=l.status==='available'&&l.version?l.version:''}
+  // Lite и Lyptto: картата „Скоро“ става карта за изтегляне, когато изданието е налично
+  [['lite','zl','Zenys Lite'],['lyptto','zy','Zenys Lyptto']].forEach(function(x){var e=E[x[0]];if(!e)return;edition(x[0],e,x[2]);
+    var b=$(x[1]+'-badge');if(b)b.textContent=e.status==='available'?'Ново':e.status==='maintenance'?'Поддръжка':e.status==='paused'?'Спряно':'Скоро';
+    var v=$(x[1]+'-ver');if(v)v.textContent=e.status==='available'&&e.version?e.version:''});
   // текстове
   var T=c.texts||{};document.querySelectorAll('[data-zt]').forEach(function(el){var k=el.dataset.zt;el.textContent=(typeof T[k]==='string'&&T[k])?T[k]:DEF[k]});
   // червеният Зени

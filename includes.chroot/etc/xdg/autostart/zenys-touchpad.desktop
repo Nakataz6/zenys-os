@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys Lyptto: тъчпад
+Exec=/usr/bin/zenys-touchpad
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

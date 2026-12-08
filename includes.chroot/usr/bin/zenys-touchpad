@@ -1,0 +1,22 @@
+#!/bin/sh
+# Zenys OS Lyptto: удобен тъчпад още при първото влизане - докосване = щракване,
+# естествено превъртане и без случайни докосвания, докато пишеш.
+# Прави се веднъж за потребител; после всичко се сменя от Системни настройки → Тъчпад.
+[ "$(cat /etc/zenys/edition 2>/dev/null)" = lyptto ] || exit 0
+mark="${XDG_CONFIG_HOME:-$HOME/.config}/zenys-touchpad-done"
+[ -e "$mark" ] && exit 0
+sleep 4   # KWin да е открил устройствата
+devs=$(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
+       org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | cut -d' ' -f3- | tr -d '"')
+found=0
+for d in $devs; do
+    p=/org/kde/KWin/InputDevice/$d
+    [ "$(busctl --user get-property org.kde.KWin "$p" org.kde.KWin.InputDevice touchpad 2>/dev/null)" = "b true" ] || continue
+    found=1
+    for k in tapToClick naturalScroll disableWhileTyping; do
+        busctl --user set-property org.kde.KWin "$p" org.kde.KWin.InputDevice "$k" b true 2>/dev/null || true
+    done
+done
+# компютър без тъчпад: пак отбелязваме, за да не се пробва при всяко влизане
+mkdir -p "$(dirname "$mark")" && touch "$mark"
+exit 0

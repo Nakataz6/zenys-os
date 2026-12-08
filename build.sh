@@ -10,7 +10,7 @@
 #   sudo ./build.sh clean      # изтрива work/
 #
 # Издание: Home (по подразбиране) или Pro:
-#   sudo ZENYS_EDITION=pro ./build.sh   (или lite)
+#   sudo ZENYS_EDITION=pro ./build.sh   (или lite, lyptto)
 #
 # Нужни пакети на машината за сглобяване:
 #   debootstrap xorriso squashfs-tools mtools dosfstools
@@ -26,7 +26,8 @@ case "$ZENYS_EDITION" in
     home) ;;
     pro)  source "$HERE/config/edition-pro.conf" ;;
     lite) source "$HERE/config/edition-lite.conf" ;;
-    *)    echo "Непознато издание: $ZENYS_EDITION (home, pro или lite)" >&2; exit 1 ;;
+    lyptto) source "$HERE/config/edition-lyptto.conf" ;;
+    *)    echo "Непознато издание: $ZENYS_EDITION (home, pro, lite или lyptto)" >&2; exit 1 ;;
 esac
 
 if [ "$ZENYS_EDITION" = home ]; then

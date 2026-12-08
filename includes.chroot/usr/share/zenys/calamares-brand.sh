@@ -5,11 +5,11 @@ set -euo pipefail
 C=/etc/calamares
 M=$C/modules
 
-# Брандинг според изданието (Home, Pro или Lite)
+# Брандинг според изданието (Home, Pro, Lite или Lyptto)
 brand=zenys
 ed="$(cat /etc/zenys/edition 2>/dev/null || true)"
 [ -n "$ed" ] && [ -d "/usr/share/zenys/calamares/branding/zenys-$ed" ] && brand="zenys-$ed"
-rm -rf "$C/branding/zenys" "$C/branding/zenys-pro" "$C/branding/zenys-lite"
+rm -rf "$C"/branding/zenys "$C"/branding/zenys-*
 cp -r "/usr/share/zenys/calamares/branding/$brand" "$C/branding/$brand"
 sed -i "s/^branding:.*/branding: $brand/" "$C/settings.conf"
 
