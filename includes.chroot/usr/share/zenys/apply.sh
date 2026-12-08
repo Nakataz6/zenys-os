@@ -146,6 +146,18 @@ if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null && [
     fi
 fi
 
+# ---- Docker при нужда: тръгва с първата команда docker, не при всяко стартиране.
+# На HDD docker + containerd заемаха диска ~30 с точно докато системата се зарежда.
+# Еднократно: ако после се включи ръчно (systemctl enable docker), не се пипа.
+dk_done=/var/lib/zenys/docker-on-demand
+if [ "$in_build" != 1 ] && [ ! -e "$dk_done" ] && [ -f /usr/lib/systemd/system/docker.socket ]; then
+    if systemctl is-enabled --quiet docker.service 2>/dev/null; then
+        systemctl disable docker.service containerd.service >/dev/null 2>&1 || true
+        systemctl enable docker.socket >/dev/null 2>&1 || true
+    fi
+    mkdir -p /var/lib/zenys && touch "$dk_done"
+fi
+
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
     update-initramfs -u >/dev/null 2>&1 || true

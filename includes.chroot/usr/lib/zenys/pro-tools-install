@@ -30,7 +30,10 @@ install_one() {
         code)    code_repo; apt-get update; $APT install code ;;
         docker)  $APT install docker.io docker-compose-v2 docker-buildx
                  u="$(user_of_session)"; [ -n "$u" ] && usermod -aG docker "$u"
-                 systemctl enable --now docker.service >/dev/null 2>&1 || true ;;
+                 # Docker тръгва при първата команда docker, а не при всяко стартиране
+                 # (на HDD docker + containerd бавеха стартирането с ~30 с)
+                 systemctl disable docker.service containerd.service >/dev/null 2>&1 || true
+                 systemctl enable --now docker.socket >/dev/null 2>&1 || true ;;
         node)    $APT install nodejs npm ;;
         arduino) flatpak install -y --noninteractive flathub cc.arduino.IDE2
                  u="$(user_of_session)"; [ -n "$u" ] && usermod -aG dialout "$u" ;;
