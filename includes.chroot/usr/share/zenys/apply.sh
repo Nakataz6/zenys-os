@@ -208,6 +208,26 @@ fi
 
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
+    # логото на лаптопа (HP, Lenovo...) от фърмуера: екранът при стартиране го показва първо,
+    # на същото място, и после преминава в логото на Zenys - без черен екран между тях.
+    # Изключване: sudo touch /etc/zenys/no-oem-logo
+    bgrt=/sys/firmware/acpi/bgrt
+    tmpb="$(mktemp --suffix=.bmp)"
+    has=0; ox=0; oy=0
+    if [ ! -e /etc/zenys/no-oem-logo ] && [ -r "$bgrt/image" ] && cat "$bgrt/image" > "$tmpb" 2>/dev/null && [ -s "$tmpb" ]; then
+        has=1; ox="$(cat "$bgrt/xoffset" 2>/dev/null || echo 0)"; oy="$(cat "$bgrt/yoffset" 2>/dev/null || echo 0)"
+    fi
+    for th in /usr/share/plymouth/themes/zenys /usr/share/plymouth/themes/zenys-*; do
+        sc="$th/$(basename "$th").script"
+        [ -f "$sc" ] || continue
+        h=$has
+        if [ "$h" = 1 ]; then
+            ffmpeg -loglevel error -y -i "$tmpb" "$th/oem.png" >/dev/null 2>&1 || h=0
+        fi
+        [ "$h" = 1 ] || rm -f "$th/oem.png"
+        sed -i "s/^has_oem = .*/has_oem = $h; oem_x = $ox; oem_y = $oy;/" "$sc"
+    done
+    rm -f "$tmpb"
     update-initramfs -u >/dev/null 2>&1 || true
     # две системи на диска: менюто се показва всеки път, затова е с темата, а не с текст
     if [ -f /boot/grub/grub.cfg ] && sed -n '/BEGIN .*30_os-prober/,/END .*30_os-prober/p' /boot/grub/grub.cfg | grep -q '^menuentry'; then
