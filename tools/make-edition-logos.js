@@ -1,7 +1,7 @@
 // Zenys OS - логата на изданията (Home, Pro, Lite, Lyptto) за екрана при стартиране (Plymouth).
 // Всяко издание има свой символ (без Z) върху медальон: изгрев, диамант, перо и бриз; логото заменя надписа „Zenys“, а Зени изскача иззад него.
 // Употреба: node tools/make-edition-logos.js   (нужен е Playwright с Chromium)
-// Записва: includes.chroot/usr/share/plymouth/themes/<тема>/zenys.png (440x300, прозрачен фон)
+// Записва: includes.chroot/usr/share/plymouth/themes/<тема>/zenys.png (440x262, само символът, прозрачен фон)
 //          и docs/assets/logos/<издание>.png (за сайта)
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -55,17 +55,16 @@ const LOGOS = {
 
 const page = (l) => `<!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;background:transparent}
-.box{width:440px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
-svg{width:200px;height:200px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.box{width:440px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
+svg{width:230px;height:230px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .t{margin-top:10px;font:900 46px/1 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:12px;padding-left:12px;color:#fff;
    text-shadow:0 0 18px ${l.glow},0 4px 14px rgba(0,0,0,.5)}
 .t span{color:${l.labelCol}}
-</style><div class="box"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="disc" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="${l.disc[0]}"/><stop offset="1" stop-color="${l.disc[1]}"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#disc)" stroke="${l.disc[2]}" stroke-width="3"/><ellipse cx="42" cy="22" rx="24" ry="9" fill="#fff" opacity=".07"/><g transform="translate(17 17) scale(.66)">${l.svg}</g></svg>
-<div class="t"><span>${l.label}</span></div></div>`;
+</style><div class="box"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="disc" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="${l.disc[0]}"/><stop offset="1" stop-color="${l.disc[1]}"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#disc)" stroke="${l.disc[2]}" stroke-width="3"/><ellipse cx="42" cy="22" rx="24" ry="9" fill="#fff" opacity=".07"/><g transform="translate(17 17) scale(.66)">${l.svg}</g></svg></div>`;
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 440, height: 300 } });
+  const p = await b.newPage({ viewport: { width: 440, height: 262 } });
   const site = path.join(ROOT, 'docs/assets/logos');
   fs.mkdirSync(site, { recursive: true });
   for (const [ed, l] of Object.entries(LOGOS)) {
