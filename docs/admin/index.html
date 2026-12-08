@@ -497,13 +497,20 @@ function watch(){var p=pending,tries=0;if(!p)return;status('⏳ Чакам за�
 function waitSite(p){var n=0;(function poll(){n++;local('../site.json').then(function(c){if(c.rev>=p.expectRev){status('✅ Готово: промяната вече е на сайта (версия '+c.rev+').','ok');pending=null;init(true)}else if(n<40)setTimeout(poll,10000);else status('Приложено е, но сайтът още не е обновен. Провери след малко.','warn')}).catch(function(){setTimeout(poll,15000)})})()}
 
 // ---- старт
+function render(){buildEditions();buildMessages();buildDesign();buildHistory();syncInputs();refreshDock();dash();checks()}
+// допълва черновата с липсващите полета от сайта (напр. ново издание), без да пипа променените
+function fillMissing(d,l){if(!l||typeof l!=='object'||Array.isArray(l))return d===undefined?l:d;
+  if(!d||typeof d!=='object'||Array.isArray(d))d={};for(var k in l)if(Object.prototype.hasOwnProperty.call(l,k))d[k]=fillMissing(d[k],l[k]);return d}
 function init(fresh){Promise.all([local('../site.json'),local('../site-history.json').catch(function(){return []})]).then(function(r){live=r[0];history=r[1]||[];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('zcc-draft')||'null')}catch(e){}
     draft=clone(live);draft.texts=draft.texts||{};
-    if(!fresh&&saved&&saved.rev===live.rev&&saved.draft){draft=saved.draft;toast('Върнах непубликуваните ти промени от последния път.')}
+    if(!fresh&&saved&&saved.rev===live.rev&&saved.draft&&typeof saved.draft==='object'){draft=fillMissing(saved.draft,live);toast('Върнах непубликуваните ти промени от последния път.')}
     if(fresh)versionsLoaded=false;
-    buildEditions();buildMessages();buildDesign();buildHistory();syncInputs();refreshDock();dash();checks()})
-  .catch(function(){$('sitePill').className='pill p-bad';$('sitePill').textContent='● Сайтът не отговаря';$('dChecks').innerHTML='<div class="box bad">Настройките на сайта (site.json) не могат да се заредят.</div>'})}
+    try{render()}catch(e){
+      // старата чернова не пасва (напр. отпреди ново издание): махаме я и показваме сайта както е
+      console.error(e);localStorage.removeItem('zcc-draft');draft=clone(live);draft.texts=draft.texts||{};render();
+      toast('Старата непубликувана чернова не пасваше на новата версия и беше изчистена.')}})
+  .catch(function(e){console.error(e);$('sitePill').className='pill p-bad';$('sitePill').textContent='● Сайтът не отговаря';$('dChecks').innerHTML='<div class="box bad">Настройките на сайта (site.json) не могат да се заредят.</div>'})}
 // сегашните текстове от главната страница (за подсказка в празните полета)
 fetch('../?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('[data-zt]').forEach(function(e){defaults[e.dataset.zt]=e.textContent.trim().replace(/\s+/g,' ')});if(draft)buildDesign(),syncInputs(),refreshDock()}).catch(function(){});
 if(hadOldKey)$('oldKey').innerHTML='<div class="box warn" style="margin-bottom:16px">🔑 Старият GitHub ключ от предишната страница беше <b>изтрит от това устройство</b>. Изтрий го и в GitHub, вече не е нужен: <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>.</div>';
