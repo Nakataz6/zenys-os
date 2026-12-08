@@ -1,28 +1,30 @@
-// Zenys - екран при влизане: само фонът и лента, докато се зарежда работният плот.
-// Зени и „Добре дошли“ се показват веднъж, при стартиране (Plymouth), за да не се повтарят.
+// Zenys - екранът при влизане е същият като при стартиране (Plymouth): фон, логото на изданието
+// и въртящият се кръг на същите места. Така зареждането изглежда като един екран, а не като няколко.
 import QtQuick 2.15
 
 Image {
     id: root
-    // същият тапет като на работния плот: влизането изглежда като плавно появяване на плота
-    source: "file:///usr/share/wallpapers/Zenys/contents/images/1920x1080.png"
-    fillMode: Image.PreserveAspectCrop
+    readonly property string dir: "file:///usr/share/plymouth/themes/zenys/"
+    readonly property real k: Math.max(0.5, height / 1080)
     property int stage
+    source: dir + "background.png"
+    fillMode: Image.Stretch
 
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.80
-        width: 240; height: 4; radius: 2
-        color: "#1d2c48"
-        Rectangle {
-            width: parent.width * Math.min(1, root.stage / 6)
-            height: parent.height; radius: 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#3b8cff" }
-                GradientStop { position: 1; color: "#ff8c28" }
-            }
-            Behavior on width { NumberAnimation { duration: 300 } }
-        }
+    Image {
+        source: root.dir + "zenys.png"
+        width: 440 * root.k; height: 340 * root.k
+        x: (root.width - width) / 2
+        y: root.height * 0.50 - height / 2
+        smooth: true
+    }
+
+    Image {
+        id: spin
+        source: root.dir + "spinner.png"
+        width: sourceSize.width * root.k; height: sourceSize.height * root.k
+        x: (root.width - width) / 2
+        y: root.height * 0.80
+        smooth: true
+        RotationAnimator on rotation { from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
     }
 }
