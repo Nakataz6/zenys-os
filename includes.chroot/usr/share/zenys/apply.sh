@@ -158,6 +158,28 @@ if [ "$in_build" != 1 ] && [ ! -e "$dk_done" ] && [ -f /usr/lib/systemd/system/d
     mkdir -p /var/lib/zenys && touch "$dk_done"
 fi
 
+# ---- Графичният драйвер още в началото (в initramfs)
+# Ubuntu вече не слага драйверите на видеокартите в initramfs: екранът при стартиране
+# тръгва на временен драйвер, а истинският (напр. amdgpu) се зарежда от диска чак след
+# това. На HP EliteBook 725 G4 с HDD: simpledrm на 9 с, amdgpu на 31 с - всяка смяна
+# гаси екрана и Zenys OS се показва 3 пъти. Тук драйверът на ТАЗИ видеокарта се зарежда
+# в първите секунди и логото се показва веднъж. Само amdgpu/radeon/i915/xe (не NVIDIA).
+im=/etc/initramfs-tools/modules
+if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null && [ -f "$im" ]; then
+    gpu=""
+    for c in /sys/class/drm/card[0-9]*; do
+        [ -e "$c/device/driver" ] || continue
+        d="$(basename "$(readlink -f "$c/device/driver")")"
+        case "$d" in amdgpu|radeon|i915|xe) case " $gpu " in *" $d "*) ;; *) gpu="$gpu $d" ;; esac ;; esac
+    done
+    sed -i '/^# >>> Zenys: видеокарта/,/^# <<< Zenys: видеокарта/d' "$im"
+    if [ -n "$gpu" ] && [ ! -e /etc/zenys/no-early-gpu ]; then
+        { echo "# >>> Zenys: видеокарта (от apply.sh; изключване: sudo touch /etc/zenys/no-early-gpu)"
+          for d in $gpu; do echo "$d"; done
+          echo "# <<< Zenys: видеокарта"; } >> "$im"
+    fi
+fi
+
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
     update-initramfs -u >/dev/null 2>&1 || true
