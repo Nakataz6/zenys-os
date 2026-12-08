@@ -1,0 +1,14 @@
+# Zenys OS - „Обнови“ в менюто с десен бутон върху работния плот (като в Windows).
+# Показва се само на работния плот (desktop:/), не и върху папки във Файлове.
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+X-KDE-Protocols=desktop
+X-KDE-Priority=TopLevel
+Actions=zenysRefresh
+
+[Desktop Action zenysRefresh]
+Name=Обнови
+Name[en]=Refresh
+Icon=view-refresh
+Exec=/usr/lib/zenys/refresh-desktop

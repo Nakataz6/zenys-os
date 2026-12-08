@@ -1,0 +1,7 @@
+#!/bin/sh
+# Zenys OS - „Обнови“ на работния плот: прочита наново иконите и файловете му (като F5).
+d="$(xdg-user-dir DESKTOP 2>/dev/null)"; [ -d "$d" ] || d="$HOME/Desktop"
+[ -d "$d" ] && touch "$d"
+# ново меню и икони на приложенията (ако току-що е инсталирано нещо)
+kbuildsycoca6 >/dev/null 2>&1 &
+exit 0
