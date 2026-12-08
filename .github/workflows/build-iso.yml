@@ -10,7 +10,7 @@ on:
       edition:
         description: 'Кое издание да се сглоби'
         type: choice
-        options: [all, home, pro]
+        options: [all, home, pro, lite]
         default: all
   push:
     tags: ['v*']
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: ${{ fromJSON((inputs.edition == 'home' && '["home"]') || (inputs.edition == 'pro' && '["pro"]') || '["home","pro"]') }}
+        edition: ${{ fromJSON((inputs.edition == 'home' && '["home"]') || (inputs.edition == 'pro' && '["pro"]') || (inputs.edition == 'lite' && '["lite"]') || '["home","pro","lite"]') }}
     name: Zenys OS ${{ matrix.edition }}
     env:
       ZENYS_EDITION: ${{ matrix.edition }}
@@ -110,10 +110,11 @@ jobs:
 
             • zenys-os-${{ steps.ver.outputs.version }}-amd64.iso: Zenys OS Home, за всеки ден
             • zenys-os-pro-${{ steps.ver.outputs.version }}-amd64.iso: Zenys OS Pro, за работа и програмиране
+            • zenys-os-lite-${{ steps.ver.outputs.version }}-amd64.iso: Zenys OS Lite, за по-стари компютри (2–4 GB RAM)
 
-      # Pro само добавя своите файлове към същото издание: не пипа текста и „последна версия“
-      - name: Публикуване на Pro в същото издание
-        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release) && env.ZENYS_EDITION == 'pro'
+      # Pro и Lite само добавят своите файлове към същото издание: не пипат текста и „последна версия“
+      - name: Публикуване на ${{ matrix.edition }} в същото издание
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release) && env.ZENYS_EDITION != 'home'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.ver.outputs.tag }}

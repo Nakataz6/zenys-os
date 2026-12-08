@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Zenys OS" } ],
+        "Category": "",
+        "Description": "Zenys OS Lite - „Утро в планината“, лек облик за по-стари компютри",
+        "Description[bg]": "Zenys OS Lite - „Утро в планината“, лек облик за по-стари компютри",
+        "Id": "org.zenys.lite.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Lite",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

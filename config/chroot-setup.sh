@@ -134,7 +134,14 @@ step "Почистване"
 $APT purge fonts-noto-extra fonts-noto-cjk-extra fonts-noto-ui-extra fonts-noto-unhinted \
     vlc-l10n bpftrace bpfcc-tools python3-bpfcc libbpfcc 2>/dev/null || true
 # изданието може да маха още пакети (само ако са инсталирани)
-PURGE=(); for p in ${ZENYS_PURGE_PACKAGES:-}; do dpkg -s "$p" >/dev/null 2>&1 && PURGE+=("$p"); done
+# само пакети, които никой друг не изисква (махането не отнася нищо друго)
+PURGE=(); for p in ${ZENYS_PURGE_PACKAGES:-}; do
+    dpkg -s "$p" >/dev/null 2>&1 || continue
+    # позволено е да отнесе само себе си, свои части (ibus-*) или други от списъка
+    other=$(apt-get -s purge "$p" 2>/dev/null | awk '/^Purg /{print $2}' \
+        | grep -vxF -f <(printf '%s\n' ${ZENYS_PURGE_PACKAGES}) | grep -v "^$p" || true)
+    [ -z "$other" ] && PURGE+=("$p") || echo "Оставям $p (нужен е на: $(echo $other))"
+done
 [ ${#PURGE[@]} -gt 0 ] && $APT purge "${PURGE[@]}" || true
 $APT autoremove --purge
 apt-get clean

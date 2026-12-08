@@ -3,9 +3,9 @@
 # актуализация на пакета zenys-desktop. Може да се пуска многократно.
 set -u
 in_build="${ZENYS_BUILD:-0}"
-# Издание: home или pro (записва се при сглобяването на ISO-то)
+# Издание: home, pro или lite (записва се при сглобяването на ISO-то)
 edition="$(cat /etc/zenys/edition 2>/dev/null || echo home)"
-[ "$edition" = pro ] || edition=home
+case "$edition" in pro|lite) ;; *) edition=home ;; esac
 
 # ---- Без надписи на Ubuntu (Ubuntu си остава отдолу)
 divert_off() {   # махаме файл на друг пакет, без актуализациите да го връщат
@@ -60,7 +60,7 @@ fi
 pc=/etc/plymouth/plymouthd.conf
 [ -f "$pc" ] && sed -i '/^# >>> Zenys/,/^# <<< Zenys/d' "$pc"
 
-# ---- Облик според изданието: Pro има свои цветове, тапет, лента, екрани и меню при стартиране
+# ---- Облик според изданието: Pro и Lite имат свои цветове, тапет, лента, екрани и меню при стартиране
 mkdir -p /var/lib/zenys
 if [ "$edition" = pro ]; then
     # настройките в /etc/xdg/zenys-pro са с предимство пред тези на Home
@@ -75,11 +75,30 @@ GRUB_THEME="/usr/share/grub/themes/zenys-pro/theme-unifont.txt"
 GRUB
     install -Dm644 /usr/share/zenys/pro/zenys-pro-tools.desktop /usr/local/share/applications/zenys-pro-tools.desktop
     systemctl enable zenys-pro-tools.service >/dev/null 2>&1 || true
+elif [ "$edition" = lite ]; then
+    # Lite: настройките в /etc/xdg/zenys-lite (по-леки ефекти, без търсене в съдържанието
+    # на файловете, без втори екран при влизане) са с предимство пред тези на Home
+    mkdir -p /usr/lib/environment.d
+    echo 'XDG_CONFIG_DIRS=/etc/xdg/zenys-lite:/etc/xdg' > /usr/lib/environment.d/60-zenys-edition.conf
+    echo 'export XDG_CONFIG_DIRS=/etc/xdg/zenys-lite:/etc/xdg' > /etc/profile.d/zenys-edition.sh
+    ln -sfn /usr/share/zenys/login-background-lite.jpg /var/lib/zenys/login-background
+    cat > /etc/default/grub.d/95-zenys-edition.cfg <<'GRUB'
+# Zenys OS Lite - име в менюто при стартиране (прави се от apply.sh)
+GRUB_DISTRIBUTOR="Zenys OS Lite"
+GRUB
+    rm -f /usr/local/share/applications/zenys-pro-tools.desktop
+    systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true
 else
     rm -f /usr/lib/environment.d/60-zenys-edition.conf /etc/profile.d/zenys-edition.sh \
           /etc/default/grub.d/95-zenys-edition.cfg /usr/local/share/applications/zenys-pro-tools.desktop
     ln -sfn /usr/share/zenys/login-background.png /var/lib/zenys/login-background
     systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true
+fi
+
+# ---- Твърд диск (HDD): планировчикът BFQ веднага, без да чака рестарт
+if [ "$in_build" != 1 ] && command -v udevadm >/dev/null; then
+    udevadm control --reload >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=block --action=change >/dev/null 2>&1 || true
 fi
 
 # ---- Снимка на потребителя: Зени вместо инициали („ZO“) в менюто и при входа

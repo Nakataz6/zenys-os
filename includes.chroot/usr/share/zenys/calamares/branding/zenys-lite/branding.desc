@@ -1,0 +1,42 @@
+# Zenys OS Lite - брандинг на инсталатора
+---
+componentName:  zenys-lite
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Zenys OS Lite"
+    shortProductName:    "Zenys"
+    version:             "2.0.2"
+    shortVersion:        "2.0"
+    versionedName:       "Zenys OS Lite 2.0.2 „Изгрев“"
+    shortVersionedName:  "Zenys 2.0"
+    bootloaderEntryName: "Zenys OS Lite"
+    productUrl:          "https://github.com/Nakataz6/zenys-os"
+    supportUrl:          "https://github.com/Nakataz6/zenys-os/issues"
+    knownIssuesUrl:      "https://github.com/Nakataz6/zenys-os/issues"
+    releaseNotesUrl:     "https://github.com/Nakataz6/zenys-os"
+    donateUrl:           ""
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#0c1830"
+   SidebarText:              "#c9d6e8"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#ff8a65"
+
+uploadServer:
+    type:    "none"
+    url:     ""

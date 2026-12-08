@@ -10,7 +10,7 @@
 #   sudo ./build.sh clean      # изтрива work/
 #
 # Издание: Home (по подразбиране) или Pro:
-#   sudo ZENYS_EDITION=pro ./build.sh
+#   sudo ZENYS_EDITION=pro ./build.sh   (или lite)
 #
 # Нужни пакети на машината за сглобяване:
 #   debootstrap xorriso squashfs-tools mtools dosfstools
@@ -25,7 +25,8 @@ ZENYS_PRODUCT="Zenys OS"
 case "$ZENYS_EDITION" in
     home) ;;
     pro)  source "$HERE/config/edition-pro.conf" ;;
-    *)    echo "Непознато издание: $ZENYS_EDITION (home или pro)" >&2; exit 1 ;;
+    lite) source "$HERE/config/edition-lite.conf" ;;
+    *)    echo "Непознато издание: $ZENYS_EDITION (home, pro или lite)" >&2; exit 1 ;;
 esac
 
 if [ "$ZENYS_EDITION" = home ]; then
@@ -149,7 +150,7 @@ stage_iso() {
     sed -i "s/@VERSION@/$ZENYS_VERSION/g; s/@CODENAME@/$ZENYS_CODENAME/g; s/Zenys OS/$ZENYS_PRODUCT/g" \
         "$ISODIR/boot/grub/grub.cfg"
     mkdir -p "$ISODIR/boot/grub/themes"
-    local gtheme="zenys"; [ "$ZENYS_EDITION" = home ] || gtheme="zenys-$ZENYS_EDITION"
+    local gtheme="zenys"; [ -d "$HERE/includes.chroot/usr/share/grub/themes/zenys-$ZENYS_EDITION" ] && gtheme="zenys-$ZENYS_EDITION"
     # менюто на флашката винаги търси темата в themes/zenys
     cp -r "$HERE/includes.chroot/usr/share/grub/themes/$gtheme" "$ISODIR/boot/grub/themes/zenys"
     cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISODIR/boot/grub/" 2>/dev/null || true

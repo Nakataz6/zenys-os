@@ -1,0 +1,3 @@
+# Zenys OS Lite - пакети в допълнение към packages.list
+# Lite е Home с по-малко програми и по-леки настройки (виж edition-lite.conf
+# и /etc/xdg/zenys-lite), затова тук засега няма допълнителни пакети.

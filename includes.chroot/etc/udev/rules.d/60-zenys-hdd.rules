@@ -1,0 +1,3 @@
+# Zenys OS: за въртящи се дискове (HDD) планировчикът BFQ дава предимство на
+# програмите, които ползваш в момента, пред работата на заден план
+ACTION=="add|change", KERNEL=="sd[a-z]|sd[a-z][a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"

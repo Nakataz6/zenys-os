@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "Zenys OS" } ],
+        "Id": "ZenysLite",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Zenys Lite · Утро в планината",
+        "Name[bg]": "Zenys Lite · Утро в планината"
+    }
+}

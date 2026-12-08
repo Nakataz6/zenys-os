@@ -1,0 +1,12 @@
+[KDE]
+LookAndFeelPackage=org.zenys.lite.desktop
+widgetStyle=Breeze
+# по-кратки анимации: системата изглежда по-бърза на стари компютри
+AnimationDurationFactor=0.5
+
+[General]
+ColorScheme=ZenysDark
+AccentColor=255,138,101
+
+[Icons]
+Theme=breeze-dark
