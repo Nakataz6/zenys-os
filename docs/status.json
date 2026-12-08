@@ -1,7 +1,7 @@
 {
-  "paused_home": false,
-  "paused_pro": false,
-  "message": "",
+  "paused_home": true,
+  "paused_pro": true,
+  "message": "Открихме проблем и го оправяме. Скоро изтеглянето ще бъде отново достъпно.",
   "bubble": "Бъг! 🐞 Скоро ще се върнем",
-  "updated": "8.12.2026 г., 05:25:22 ч."
+  "updated": "8.12.2026 г., 08:07:24 ч."
 }
