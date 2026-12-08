@@ -48,6 +48,7 @@ avahi-daemon
 fwupd
 power-profiles-daemon
 zram-tools
+preload
 exfatprogs
 ntfs-3g
 dosfstools

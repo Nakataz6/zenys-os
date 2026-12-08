@@ -180,6 +180,31 @@ if [ "$in_build" != 1 ] && [ ! -e "$ks_done" ]; then
     mkdir -p /var/lib/zenys && touch "$ks_done"
 fi
 
+# ---- По-бързо отваряне на програмите
+# Ако swap-ът е само zram (компресиран в RAM, много бърз), е по-добре рядко ползваното да
+# отиде там, а свободната RAM да пази файловете на програмите: второто отваряне е от
+# паметта, не от диска (така е и във Fedora и Pop!_OS). Със swap на диска - не пипаме.
+zc=/etc/sysctl.d/91-zenys-zram.conf
+if [ "$in_build" != 1 ]; then
+    if [ -f /etc/default/zramswap ] && ! awk '$1 !~ /^#/ && $3 == "swap"' /etc/fstab 2>/dev/null | grep -q .; then
+        printf '# Zenys OS (apply.sh): swap-ът е само zram\nvm.swappiness = 150\nvm.page-cluster = 0\n' > "$zc"
+    else
+        rm -f "$zc"
+    fi
+    sysctl -q --system >/dev/null 2>&1 || true
+fi
+# preload учи кои програми ползваш и ги зарежда в паметта предварително. Помага на
+# твърд диск (HDD); на SSD няма полза, затова там е изключен.
+if [ "$in_build" != 1 ] && { [ -e /etc/init.d/preload ] || [ -e /usr/lib/systemd/system/preload.service ]; }; then
+    src="$(findmnt -no SOURCE / 2>/dev/null)"
+    rota="$(lsblk -nso ROTA "$src" 2>/dev/null | tail -1 | tr -d ' ')"
+    if [ "$rota" = 1 ]; then
+        systemctl enable --now preload >/dev/null 2>&1 || true
+    else
+        systemctl disable --now preload >/dev/null 2>&1 || true
+    fi
+fi
+
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
     update-initramfs -u >/dev/null 2>&1 || true
