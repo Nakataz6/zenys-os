@@ -1,0 +1,443 @@
+#!/usr/bin/python3
+"""Zenys OS - Зени помага при инсталиране.
+
+Докато Discover (PackageKit) или apt теглят и инсталират програми, в долния
+десен ъгъл излиза Зени и прави смешни движения: скача и лови пакетчета, докато
+се тегли, върти гаечен ключ, докато се инсталира, и се радва, когато е готово.
+
+  zenys-zeni          следи на заден план (тръгва при влизане), почти без памет
+  zenys-zeni --ui     самото човече (пуска се само, щом започне инсталиране)
+  zenys-zeni --demo   показва всички движения един след друг (за проба)
+
+Изключване: създай файла ~/.config/zenys-zeni-off  (touch ~/.config/zenys-zeni-off)
+Щракване върху Зени го скрива до следващото инсталиране.
+"""
+import glob
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+
+OFF = os.path.expanduser("~/.config/zenys-zeni-off")
+
+# PackageKit: роли, при които има теглене/инсталиране/махане (pk-enum.h)
+ROLES = {10, 11, 14, 22, 25, 29, 33}
+ST_DOWNLOAD = {8, 20, 21, 22, 23, 24, 25}
+ST_INSTALL = {9, 10, 11, 15, 16, 26, 35}
+ST_REMOVE = {6}
+
+
+def procs():
+    names = set()
+    for c in glob.glob("/proc/[0-9]*/comm"):
+        try:
+            with open(c) as f:
+                names.add(f.read().strip())
+        except OSError:
+            pass
+    return names
+
+
+def gdbus(dest, path, method, *args):
+    try:
+        r = subprocess.run(["gdbus", "call", "--system", "--dest", dest, "--object-path", path,
+                            "--method", method, *args], capture_output=True, text=True, timeout=3)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def packagekit():
+    """(фаза, процент) за текущото теглене/инсталиране през Discover или None."""
+    out = gdbus("org.freedesktop.PackageKit", "/org/freedesktop/PackageKit",
+                "org.freedesktop.PackageKit.GetTransactionList")
+    best = None
+    for tid in re.findall(r"'(/[^']+)'", out):
+        props = gdbus("org.freedesktop.PackageKit", tid, "org.freedesktop.DBus.Properties.GetAll",
+                      "org.freedesktop.PackageKit.Transaction")
+
+        def num(key):
+            m = re.search(r"'%s': <uint32 (\d+)>" % key, props)
+            return int(m.group(1)) if m else -1
+        role, status, pct = num("Role"), num("Status"), num("Percentage")
+        if role not in ROLES:
+            continue
+        if status in ST_DOWNLOAD:
+            phase = "download"
+        elif status in ST_INSTALL:
+            phase = "install"
+        elif status in ST_REMOVE or (role == 14 and status != 8):
+            phase = "remove"
+        else:
+            phase = "prepare"
+        best = (phase, pct if 0 <= pct <= 100 else -1)
+        if phase != "prepare":
+            break
+    return best
+
+
+def activity():
+    """Какво става в момента: (фаза, процент) или None."""
+    p = procs()
+    if "packagekitd" in p:
+        a = packagekit()
+        if a:
+            return a
+    if "dpkg" in p:
+        return ("install", -1)
+    if p & {"apt", "apt-get", "aptitude"}:
+        return ("download", -1)
+    return None
+
+
+# ------------------------------------------------------------------ следене
+def watch():
+    me = os.path.realpath(__file__)
+    ui, since, dismissed = None, None, False
+    while True:
+        time.sleep(1.5)
+        if os.path.exists(OFF):
+            continue
+        busy = activity() is not None
+        if ui is not None and ui.poll() is not None:
+            dismissed = ui.returncode == 3 and busy
+            ui = None
+        if not busy:
+            since, dismissed = None, False
+            continue
+        since = since or time.monotonic()
+        # само ако трае поне 2 с (не за кратки проверки)
+        if ui is None and not dismissed and time.monotonic() - since >= 2:
+            ui = subprocess.Popen([sys.executable, me, "--ui"])
+
+
+# ------------------------------------------------------------------ човечето
+QML_BODY = r"""
+    id: win
+    width: 280; height: 330
+    visible: true
+    color: "transparent"
+    title: "Зени"
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
+
+    property string phase: state_.phase
+    property int pct: state_.pct
+    property bool lupi: state_.lupi
+    property color accent: state_.accent
+    property var lines: ({
+        "download": ["Тегля пакетчета… 📦", "Хващам байтове!", "Още малко, още малко…", "Бързо, бързо!"],
+        "install":  ["Сглобявам… 🔧", "Завивам винтчета", "Подреждам файловете", "Почти съм готов!"],
+        "remove":   ["Метя… 🧹", "Чистя излишното", "Прах, сбогом!"],
+        "prepare":  ["Мисля… 🤔", "Подготвям се", "Чакам реда си"],
+        "done":     ["Готово! 🎉"] })
+    property int lineIx: 0
+    Timer { interval: 2600; running: true; repeat: true; onTriggered: win.lineIx++ }
+    onPhaseChanged: { lineIx = 0; if (phase !== "remove") zeni.x = (width - zeni.width) / 2; zeni.tilt = 0; zeni.sx = 1; zeni.sy = 1; zeni.jump = 0 }
+
+    // балонче
+    Rectangle {
+        id: bubble
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 10
+        width: Math.min(260, msg.implicitWidth + 28); height: msg.implicitHeight + (bar.visible ? 30 : 18)
+        radius: 16
+        color: "#f8fafc"
+        border.color: win.accent; border.width: 2
+        Text {
+            id: msg
+            anchors.horizontalCenter: parent.horizontalCenter; y: 9
+            text: { var l = win.lines[win.phase] || win.lines.prepare; return l[win.lineIx % l.length] }
+            font.pixelSize: 15; font.bold: true; color: "#0f172a"
+        }
+        Rectangle {
+            id: bar
+            visible: win.pct >= 0 && win.phase !== "done"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: msg.y + msg.implicitHeight + 6
+            width: parent.width - 28; height: 7; radius: 4; color: "#e2e8f0"
+            Rectangle { width: parent.width * Math.max(0, win.pct) / 100; height: parent.height; radius: 4; color: win.accent
+                        Behavior on width { NumberAnimation { duration: 400 } } }
+        }
+        Canvas {  // опашка към Зени
+            width: 20; height: 12; anchors.top: parent.bottom; anchors.topMargin: -2; x: parent.width / 2 - 10
+            onPaint: { var c = getContext("2d"); c.fillStyle = "#f8fafc"; c.strokeStyle = win.accent; c.lineWidth = 2;
+                       c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 11); c.lineTo(20, 0); c.fill(); c.stroke() }
+        }
+    }
+
+    // летящи пакетчета (теглене), ключ (инсталиране), метла (махане)
+    Repeater {
+        model: 3
+        Text {
+            id: box
+            property real startX: 70 + index * 55
+            x: startX; y: 60; opacity: 0
+            text: win.phase === "remove" ? "🗑️" : "📦"
+            font.pixelSize: 26
+            visible: win.phase === "download" || win.phase === "remove"
+            SequentialAnimation on y {
+                running: box.visible; loops: Animation.Infinite
+                PauseAnimation { duration: index * 420 }
+                NumberAnimation { from: 70; to: 210; duration: 900; easing.type: Easing.InQuad }
+                PauseAnimation { duration: 400 }
+            }
+            SequentialAnimation on opacity {
+                running: box.visible; loops: Animation.Infinite
+                PauseAnimation { duration: index * 420 }
+                NumberAnimation { from: 0; to: 1; duration: 150 }
+                PauseAnimation { duration: 600 }
+                NumberAnimation { to: 0; duration: 150 }
+                PauseAnimation { duration: 400 }
+            }
+            SequentialAnimation on x {
+                running: box.visible; loops: Animation.Infinite
+                PauseAnimation { duration: index * 420 }
+                NumberAnimation { from: box.startX; to: 125; duration: 900 }
+                PauseAnimation { duration: 400 }
+            }
+        }
+    }
+    Text {  // конфети при „Готово“
+        visible: win.phase === "done"
+        text: "🎉 ✨ 🎊"; font.pixelSize: 30
+        anchors.horizontalCenter: parent.horizontalCenter; y: 95
+        SequentialAnimation on scale { running: win.phase === "done"; loops: Animation.Infinite
+            NumberAnimation { from: 0.7; to: 1.15; duration: 350; easing.type: Easing.OutBack }
+            NumberAnimation { to: 0.9; duration: 350 } }
+    }
+
+    // Зени
+    Item {
+        id: zeni
+        width: 132; height: 146
+        x: (win.width - width) / 2; y: 165
+        property real jump: 0
+        property real sx: 1
+        property real sy: 1
+        property real tilt: 0
+        transform: [
+            Scale { origin.x: zeni.width / 2; origin.y: zeni.height; xScale: zeni.sx; yScale: zeni.sy },
+            Rotation { origin.x: zeni.width / 2; origin.y: zeni.height * 0.8; angle: zeni.tilt },
+            Translate { y: -zeni.jump }
+        ]
+        Image {  // ръчичка (зад тялото): рамото е в (96,78) от 120x132
+            id: arm
+            visible: !win.lupi
+            source: state_.arm
+            width: zeni.width * 0.5; height: width
+            x: zeni.width * 96 / 120 - width / 2; y: zeni.height * 78 / 132 - height / 2
+            smooth: true
+            property real wave: 0
+            rotation: wave * 57.3 - 8
+        }
+        Image {
+            id: body
+            anchors.fill: parent
+            source: blinking.running && !win.lupi ? state_.blink : state_.body
+            smooth: true; fillMode: Image.PreserveAspectFit
+        }
+        Text {  // гаечен ключ в ръката при инсталиране
+            visible: win.phase === "install"
+            text: "🔧"; font.pixelSize: 30
+            x: zeni.width * 0.86; y: zeni.height * 0.2
+            RotationAnimation on rotation { running: win.phase === "install"; loops: Animation.Infinite
+                from: -40; to: 40; duration: 260; easing.type: Easing.InOutSine; direction: RotationAnimation.Shortest }
+        }
+        Text {
+            visible: win.phase === "prepare"
+            text: "?"; font.pixelSize: 34; font.bold: true; color: win.accent
+            x: zeni.width * 0.78; y: -18
+            SequentialAnimation on y { running: win.phase === "prepare"; loops: Animation.Infinite
+                NumberAnimation { to: -28; duration: 500; easing.type: Easing.InOutSine }
+                NumberAnimation { to: -18; duration: 500; easing.type: Easing.InOutSine } }
+        }
+
+        // ---- движения според фазата
+        SequentialAnimation {  // теглене: скача и лови пакетчета, с „сплескване“
+            running: win.phase === "download"; loops: Animation.Infinite
+            ParallelAnimation {
+                NumberAnimation { target: zeni; property: "sy"; to: 0.82; duration: 110 }
+                NumberAnimation { target: zeni; property: "sx"; to: 1.14; duration: 110 } }
+            ParallelAnimation {
+                NumberAnimation { target: zeni; property: "jump"; to: 46; duration: 300; easing.type: Easing.OutQuad }
+                NumberAnimation { target: zeni; property: "sy"; to: 1.08; duration: 160 }
+                NumberAnimation { target: zeni; property: "sx"; to: 0.94; duration: 160 } }
+            ParallelAnimation {
+                NumberAnimation { target: zeni; property: "jump"; to: 0; duration: 300; easing.type: Easing.InQuad }
+                NumberAnimation { target: zeni; property: "sy"; to: 1; duration: 300 }
+                NumberAnimation { target: zeni; property: "sx"; to: 1; duration: 300 } }
+            PauseAnimation { duration: 120 }
+        }
+        SequentialAnimation {  // инсталиране: клати се като майстор
+            running: win.phase === "install"; loops: Animation.Infinite
+            NumberAnimation { target: zeni; property: "tilt"; to: -9; duration: 240; easing.type: Easing.InOutSine }
+            NumberAnimation { target: zeni; property: "tilt"; to: 9; duration: 240; easing.type: Easing.InOutSine }
+            NumberAnimation { target: zeni; property: "tilt"; to: -9; duration: 240; easing.type: Easing.InOutSine }
+            ParallelAnimation {  // и от време на време подскача
+                NumberAnimation { target: zeni; property: "tilt"; to: 0; duration: 200 }
+                SequentialAnimation {
+                    NumberAnimation { target: zeni; property: "jump"; to: 22; duration: 180; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: zeni; property: "jump"; to: 0; duration: 180; easing.type: Easing.InQuad } } }
+        }
+        SequentialAnimation {  // махане: мете наляво-надясно
+            running: win.phase === "remove"; loops: Animation.Infinite
+            NumberAnimation { target: zeni; property: "x"; to: 40; duration: 500; easing.type: Easing.InOutSine }
+            NumberAnimation { target: zeni; property: "x"; to: win.width - zeni.width - 40; duration: 500; easing.type: Easing.InOutSine }
+        }
+        SequentialAnimation {  // подготовка: оглежда се
+            running: win.phase === "prepare"; loops: Animation.Infinite
+            NumberAnimation { target: zeni; property: "tilt"; to: -12; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { target: zeni; property: "tilt"; to: 12; duration: 700; easing.type: Easing.InOutSine }
+        }
+        SequentialAnimation {  // готово: голям скок със салто
+            id: hooray
+            running: win.phase === "done"
+            ParallelAnimation {
+                NumberAnimation { target: zeni; property: "tilt"; to: 0; duration: 1 }
+                NumberAnimation { target: zeni; property: "x"; to: (win.width - zeni.width) / 2; duration: 200 } }
+            NumberAnimation { target: zeni; property: "sy"; to: 0.78; duration: 140 }
+            ParallelAnimation {
+                NumberAnimation { target: zeni; property: "sy"; to: 1; duration: 200 }
+                NumberAnimation { target: zeni; property: "jump"; to: 70; duration: 420; easing.type: Easing.OutQuad }
+                NumberAnimation { target: zeni; property: "tilt"; from: 0; to: 360; duration: 840; easing.type: Easing.InOutQuad } }
+            NumberAnimation { target: zeni; property: "jump"; to: 0; duration: 420; easing.type: Easing.OutBounce }
+            NumberAnimation { target: zeni; property: "tilt"; to: 0; duration: 1 }
+        }
+    }
+    SequentialAnimation {  // ръчичката маха: бързо при теглене и при „готово“
+        running: true; loops: Animation.Infinite
+        NumberAnimation { target: arm; property: "wave"; to: 0.6; duration: win.phase === "download" || win.phase === "done" ? 140 : 380; easing.type: Easing.InOutSine }
+        NumberAnimation { target: arm; property: "wave"; to: -0.3; duration: win.phase === "download" || win.phase === "done" ? 140 : 380; easing.type: Easing.InOutSine }
+    }
+    SequentialAnimation {  // мига
+        id: blinking
+        running: false
+        PauseAnimation { duration: 150 }
+    }
+    Timer { interval: 2800; running: true; repeat: true; onTriggered: blinking.start() }
+
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: state_.dismiss() }
+"""
+
+
+def ui(demo=False):
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    layer = bool(glob.glob("/usr/lib/*/qt6/qml/org/kde/layershell/qmldir")) and \
+        bool(glob.glob("/usr/lib/*/qt6/plugins/wayland-shell-integration/liblayer-shell.so")) and \
+        os.environ.get("WAYLAND_DISPLAY")
+    if layer:
+        # прозорец „над всичко“ в ъгъла, който не взима клавиатурата (като панела на Plasma)
+        os.environ["QT_WAYLAND_SHELL_INTEGRATION"] = "layer-shell"
+    from PySide6.QtCore import QObject, Property, Signal, Slot, QTimer, QUrl
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQml import QQmlApplicationEngine
+
+    ed = "home"
+    try:
+        ed = open("/etc/zenys/edition").read().strip() or "home"
+    except OSError:
+        pass
+    theme = "/usr/share/plymouth/themes/" + ("zenys-pro" if ed == "pro" else "zenys")
+    here = os.path.dirname(os.path.realpath(__file__))
+    for t in (theme, os.path.join(here, "../share/plymouth/themes/zenys")):  # и от папката на проекта
+        if os.path.exists(os.path.join(t, "zeni.png")):
+            theme = t
+            break
+    accent = {"pro": "#f5b740", "lite": "#ff8a65", "lyptto": "#14b8a6"}.get(ed, "#3b82f6")
+    lupi_dir = "/usr/share/zenys/lupi"
+    is_lupi = ed == "lyptto" and os.path.exists(os.path.join(lupi_dir, "lupi-happy.svg"))
+
+    class State(QObject):
+        changed = Signal()
+        finish = Signal()
+
+        def __init__(self):
+            super().__init__()
+            self._phase, self._pct = "prepare", -1
+
+        def set(self, phase, pct):
+            if (phase, pct) != (self._phase, self._pct):
+                self._phase, self._pct = phase, pct
+                self.changed.emit()
+
+        phase = Property(str, lambda s: s._phase, notify=changed)
+        pct = Property(int, lambda s: s._pct, notify=changed)
+        lupi = Property(bool, lambda s: is_lupi, constant=True)
+        accent = Property(str, lambda s: accent, constant=True)
+        body = Property(str, lambda s: QUrl.fromLocalFile(
+            os.path.join(lupi_dir, "lupi-happy.svg") if is_lupi else theme + "/zeni.png").toString(), constant=True)
+        blink = Property(str, lambda s: QUrl.fromLocalFile(theme + "/zeni-blink.png").toString(), constant=True)
+        arm = Property(str, lambda s: QUrl.fromLocalFile(theme + "/zeni-arm.png").toString(), constant=True)
+
+        @Slot()
+        def dismiss(self):
+            app.exit(3)
+
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("zenys-zeni")
+    app.setDesktopFileName("zenys-zeni")
+    st = State()
+    st.finish.connect(app.quit)
+    eng = QQmlApplicationEngine()
+    eng.rootContext().setContextProperty("state_", st)
+
+    def load(with_layer):
+        imp = "import QtQuick\nimport QtQuick.Window\n"
+        extra = ""
+        if with_layer:
+            imp += "import org.kde.layershell 1.0 as LayerShell\n"
+            extra = ("    LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorRight\n"
+                     "    LayerShell.Window.layer: LayerShell.Window.LayerOverlay\n"
+                     "    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone\n"
+                     "    LayerShell.Window.scope: \"zenys-zeni\"\n")
+        eng.loadData((imp + "Window {\n" + extra + QML_BODY + "}\n").encode())
+        return bool(eng.rootObjects())
+
+    if not (layer and load(True)) and not load(False):
+        return 1
+
+    # следене в отделна нишка, за да не накъсва анимацията
+    if demo:
+        seq = [("prepare", -1)] * 3 + [("download", p) for p in range(0, 101, 8)] + \
+              [("install", -1)] * 6 + [("remove", -1)] * 4 + [("done", -1)] * 4
+        it = iter(seq)
+
+        def step():
+            try:
+                st.set(*next(it))
+            except StopIteration:
+                app.quit()
+        t = QTimer()
+        t.timeout.connect(step)
+        t.start(900)
+    else:
+        def poll():
+            idle = 0
+            while True:
+                a = activity()
+                if a:
+                    idle = 0
+                    st.set(*a)
+                else:
+                    idle += 1
+                    if idle >= 2:  # 2 проверки подред без инсталиране = готово
+                        st.set("done", -1)
+                        time.sleep(4)
+                        st.finish.emit()  # към главната нишка
+                        return
+                time.sleep(1)
+        threading.Thread(target=poll, daemon=True).start()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    if "--ui" in sys.argv:
+        sys.exit(ui())
+    if "--demo" in sys.argv:
+        sys.exit(ui(demo=True))
+    try:
+        watch()
+    except KeyboardInterrupt:
+        pass

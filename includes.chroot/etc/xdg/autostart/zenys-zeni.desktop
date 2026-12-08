@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenys: Зени помага при инсталиране
+Comment=Зени се показва и прави смешни движения, докато се теглят и инсталират програми
+Exec=/usr/bin/zenys-zeni
+Icon=system-software-update
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;
