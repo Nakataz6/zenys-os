@@ -42,11 +42,11 @@ wel = Sprite(wel_img);
 wel.SetPosition(sw / 2 - wel_img.GetWidth() / 2, ty + title_img.GetHeight() * 0.92, 20);
 wel.SetOpacity(0);
 
-dim = Image("dot0.png"); lit = Image("dot1.png");
-for (i = 0; i < 5; i++) {
-    dots[i] = Sprite(dim);
-    dots[i].SetPosition(sw / 2 - 60 + i * 26, sh * 0.80, 10);
-}
+# въртящ се кръг под логото (в цвета на изданието)
+spin_img = Image("spinner.png");
+spin_img = spin_img.Scale(spin_img.GetWidth() * k, spin_img.GetHeight() * k);
+spin = Sprite(spin_img);
+spin.SetPosition(sw / 2 - spin_img.GetWidth() / 2, sh * 0.80, 10);
 
 t = 0;
 fun refresh_cb() {
@@ -78,10 +78,8 @@ fun refresh_cb() {
         wel.SetOpacity(wa);
         wel.SetY(ty + title_img.GetHeight() * 0.92 + (1 - wa) * 18 * k);
     }
-    kk = Math.Int(t / 12) - Math.Int(t / 60) * 5;
-    for (i = 0; i < 5; i++) {
-        if (i == kk) dots[i].SetImage(lit); else dots[i].SetImage(dim);
-    }
+    # кръгът се върти (едно завъртане за ~1,2 с при 50 кадъра/с)
+    spin.SetImage(spin_img.Rotate(t * 0.105));
 }
 Plymouth.SetRefreshFunction(refresh_cb);
 

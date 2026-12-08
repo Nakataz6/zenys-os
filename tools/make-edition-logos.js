@@ -1,7 +1,8 @@
 // Zenys OS - логата на изданията (Home, Pro, Lite, Lyptto) за екрана при стартиране (Plymouth).
 // Всяко издание има свой символ (без Z) върху медальон: изгрев, диамант, перо и бриз; логото заменя надписа „Zenys“, а Зени изскача иззад него.
 // Употреба: node tools/make-edition-logos.js   (нужен е Playwright с Chromium)
-// Записва: includes.chroot/usr/share/plymouth/themes/<тема>/zenys.png (440x262, само символът, прозрачен фон)
+// Записва: includes.chroot/usr/share/plymouth/themes/<тема>/zenys.png (440x340, само символът, прозрачен фон)
+//          spinner.png (въртящият се кръг отдолу, в цвета на изданието)
 //          и docs/assets/logos/<издание>.png (за сайта)
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -55,8 +56,8 @@ const LOGOS = {
 
 const page = (l) => `<!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;background:transparent}
-.box{width:440px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
-svg{width:230px;height:230px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.box{width:440px;height:340px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
+svg{width:310px;height:310px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .t{margin-top:10px;font:900 46px/1 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:12px;padding-left:12px;color:#fff;
    text-shadow:0 0 18px ${l.glow},0 4px 14px rgba(0,0,0,.5)}
 .t span{color:${l.labelCol}}
@@ -64,7 +65,7 @@ svg{width:230px;height:230px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 440, height: 262 } });
+  const p = await b.newPage({ viewport: { width: 440, height: 340 } });
   const site = path.join(ROOT, 'docs/assets/logos');
   fs.mkdirSync(site, { recursive: true });
   for (const [ed, l] of Object.entries(LOGOS)) {
