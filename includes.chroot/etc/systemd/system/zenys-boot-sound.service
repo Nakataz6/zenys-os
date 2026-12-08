@@ -10,8 +10,8 @@ ConditionPathExists=!/etc/zenys/no-boot-sound
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/aplay -q /usr/share/sounds/zenys/startup.wav
-TimeoutStopSec=5
+ExecStart=/usr/lib/zenys/boot-sound
+TimeoutStopSec=15
 
 [Install]
 WantedBy=sound.target

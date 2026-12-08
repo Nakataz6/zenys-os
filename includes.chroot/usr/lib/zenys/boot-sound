@@ -1,0 +1,23 @@
+#!/bin/sh
+# Zenys OS - звук при стартиране. Пуска се директно на звуковата карта (високоговорители/слушалки),
+# защото по това време PipeWire още не работи, а „default“ в Ubuntu сочи към него.
+f=/usr/share/sounds/zenys/startup.wav
+pick() {
+    # първият изход, който не е HDMI/DisplayPort (те често са карта 0 при AMD/Intel)
+    aplay -l 2>/dev/null | awk '/^card [0-9]+:/ && !/HDMI|DisplayPort|[[ ]DP/ {
+        c=$2; sub(":","",c)
+        for (i=1;i<=NF;i++) if ($i=="device") { d=$(i+1); sub(":","",d) }
+        print "plughw:" c "," d; exit }'
+}
+# звуковата карта може да се появи малко след sound.target: чакаме до 6 секунди
+i=0; dev=""
+while [ $i -lt 12 ]; do
+    dev="$(pick)"; [ -n "$dev" ] && break
+    sleep 0.5; i=$((i+1))
+done
+if [ -n "$dev" ]; then
+    aplay -q -D "$dev" "$f" 2>/dev/null && exit 0
+    sleep 1; aplay -q -D "$dev" "$f" 2>/dev/null && exit 0
+fi
+# резервно: каквото е по подразбиране
+exec aplay -q "$f"
