@@ -102,7 +102,21 @@ details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
 .btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
 .paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
-.paused-note[hidden],.zp-off[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-pro-info[hidden]{display:none!important}
+.paused-note[hidden],.zp-off[hidden],.zinfo[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-lite[hidden],#zp-pro-info[hidden]{display:none!important}
+.paused-note.lv-info{border-color:rgba(59,140,255,.5);background:rgba(59,140,255,.12)}
+.paused-note.lv-success{border-color:rgba(46,204,113,.5);background:rgba(46,204,113,.12)}
+.paused-note.lv-danger{border-color:rgba(255,59,78,.55);background:rgba(255,59,78,.13)}
+.zinfo{display:block;margin-top:12px;color:var(--dim);font-size:14px}
+.zinfo a{color:inherit}
+.soon-card .paused-note{margin:12px 0 0}
+.soon-card .btn{margin-top:14px}
+.zbars{position:relative;z-index:30}
+.zbar{display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 46px 10px 16px;font-size:15px;color:#fff;text-align:center;position:relative;background:linear-gradient(90deg,#1f5fd1,#3b8cff)}
+.zbar.lv-success{background:linear-gradient(90deg,#14874a,#2ecc71)}
+.zbar.lv-warning{background:linear-gradient(90deg,#b8740c,#f0b429);color:#1a1200}
+.zbar.lv-danger{background:linear-gradient(90deg,#b3122a,#ff3b4e)}
+.zbar a{color:inherit;font-weight:800;text-decoration:underline;white-space:nowrap}
+.zbar button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:inherit;font-size:20px;cursor:pointer;opacity:.85;width:32px;height:32px}
 .download .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
@@ -466,6 +480,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
   </div>
 </nav>
 
+<div class="zbars" id="zbars"></div>
 <header class="hero">
   <div class="bgimg" aria-hidden="true"></div>
   <canvas id="sparks" aria-hidden="true"></canvas>
@@ -480,7 +495,7 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     </div>
     <div class="sun"><img class="logo" src="assets/logo-z.png" alt="Логото на Zenys OS" width="132" height="132"></div>
     <h1 id="title" aria-label="Zenys OS Home">Zenys <span class="os">OS</span></h1>
-    <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия 2.0.2</div>
+    <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия <i id="zv-hero" style="font-style:normal">2.0.2</i></div>
     <div class="cta fadeup bugcta" style="animation-delay:1.5s">
       <div class="bugzeni" aria-hidden="true">
         <svg viewBox="0 0 120 132">
@@ -509,8 +524,8 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
       </a>
       <a class="btn ghost" href="#install">Как се инсталира</a>
     </div>
-    <small class="fadeup" style="animation-delay:1.8s">Безплатна операционна система · 64-битова архитектура · Базирана на Linux</small>
-    <a class="soon-pill fadeup" style="animation-delay:2.1s" href="#pro">🆕 Ново: <b>Zenys Pro</b> за работа и програмиране · скоро <b>Zenys Lite</b></a>
+    <small class="fadeup" style="animation-delay:1.8s" data-zt="hero_tagline">Безплатна операционна система · 64-битова архитектура · Базирана на Linux</small>
+    <a class="soon-pill fadeup" style="animation-delay:2.1s" href="#pro" data-zt="hero_pill">🆕 Ново: <b>Zenys Pro</b> за работа и програмиране · скоро <b>Zenys Lite</b></a>
   </div>
   <div class="shctl" id="shctl"><span class="lbl" id="shlbl" aria-live="off">Работен плот</span><span class="dots" id="shdots" aria-hidden="true"></span><button type="button" id="shpause" aria-pressed="false" aria-label="Спри смяната на екраните"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
   <a class="scrollcue" href="#features" aria-label="Надолу"></a>
@@ -518,8 +533,8 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 
 <section id="features">
   <div class="wrap">
-    <h2>Защо Zenys</h2>
-    <p class="sub">Всичко нужно за всеки ден е вътре още след инсталацията: интернет, документи, музика, видео и игри.</p>
+    <h2 data-zt="features_title">Защо Zenys</h2>
+    <p class="sub" data-zt="features_sub">Всичко нужно за всеки ден е вътре още след инсталацията: интернет, документи, музика, видео и игри.</p>
     <div class="grid">
       <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Бърза</h3><p>Тръгва за секунди и не забавя с годините. Върви добре и на по-стари лаптопи.</p></div>
       <div class="card"><div class="ico o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></div><h3>Сигурна</h3><p>Почти няма вируси за Linux. Актуализациите за сигурност идват автоматично.</p></div>
@@ -640,8 +655,8 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 
 <section id="updates">
   <div class="wrap">
-    <h2>Какво ново</h2>
-    <p class="sub">Тези промени идват като актуализация, без да преинсталираш. Отвори <b>Discover → Актуализации</b>, инсталирай <b>zenys-desktop</b> и рестартирай.</p>
+    <h2 data-zt="updates_title">Какво ново</h2>
+    <p class="sub" data-zt="updates_sub">Тези промени идват като актуализация, без да преинсталираш. Отвори <b>Discover → Актуализации</b>, инсталирай <b>zenys-desktop</b> и рестартирай.</p>
     <div class="grid">
       <div class="card upd"><span class="tag">Версия 2.0.2 · 7 декември 2026</span><h3>🛠️ Инсталирането работи навсякъде</h3><p>Поправени са грешките, които спираха инсталирането на компютри с UEFI (повечето лаптопи от последните 10 години). Вътре са и всички нови неща: стартиране като при Windows, Зени само веднъж, „Довиждане!“ при изключване и по-бързо зареждане.</p></div>
       <div class="card upd"><span class="tag">Актуализация · 7 декември 2026</span><h3>⚡ Стартиране като при Windows</h3><p>Менюто при стартиране вече е скрито (покажи го с Esc, ако ти трябва). Зени изскача иззад надписа „Zenys“, маха ти и след 3 секунди се скрива. След входа няма втори екран със Зени: тапетът просто се появява и работният плот се зарежда. За Home и Pro.</p></div>
@@ -686,33 +701,35 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
 
 <section id="download" class="download">
   <div class="wrap">
-    <h2>Изтегли Zenys OS Home</h2>
-    <p class="sub" style="margin-left:auto;margin-right:auto">Версия 2.0.2 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
-    <div class="paused-note" id="zp-note" role="status" hidden></div>
+    <h2 data-zt="download_title">Изтегли Zenys OS Home</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto" data-zt="download_sub">Версия 2.0.2 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
+    <div class="paused-note" id="zn-home" role="status" hidden></div>
     <div class="cta">
       <span class="btn main paused zp-off" id="zp-home-off" aria-disabled="true" hidden>⏸ Изтеглянето е временно спряно</span>
       <a class="btn main" id="zp-home" href="https://github.com/Nakataz6/zenys-os/releases/latest">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-        Изтегли Zenys Home 2.0.2
+        <span id="zp-home-txt">Изтегли Zenys Home 2.0.2</span>
       </a>
       <a class="btn ghost" href="https://github.com/Nakataz6/zenys-os">Кодът в GitHub</a>
     </div>
+    <small class="zinfo" id="zp-home-info" hidden></small>
     <div class="pro-box" id="pro">
       <span class="badge">Ново</span>
       <div class="pro-shot"><img src="assets/pro/desktop.jpg" srcset="assets/pro/desktop-m.jpg 800w, assets/pro/desktop.jpg 1600w" sizes="(max-width:760px) 92vw, 520px" alt="Десктопът на Zenys OS Pro: тъмна тема, неонов Z и лента с 4 работни плота" loading="lazy" width="1600" height="900"></div>
       <div>
-        <h3>Zenys <b>Pro</b> 2.0.2</h3>
-        <p>За работа и програмиране. Тъмен облик с неонов Z, 4 работни плота и натоварването на процесора и паметта в лентата.</p>
+        <h3>Zenys <b>Pro</b> <span id="zv-pro">2.0.2</span></h3>
+        <p data-zt="pro_desc">За работа и програмиране. Тъмен облик с неонов Z, 4 работни плота и натоварването на процесора и паметта в лентата.</p>
         <ul>
           <li>VS Code и Docker се слагат сами при първото стартиране</li>
           <li>Git, компилатори, gdb, Meld, Timeshift и криптиран диск</li>
           <li>Node.js и Arduino IDE с една отметка от „Zenys Pro Инструменти“</li>
         </ul>
         <div class="pro-walls" aria-label="Тапетите на Pro"><img src="assets/pro/neon.jpg" alt="Неон" loading="lazy"><img src="assets/pro/aurora.jpg" alt="Аврора" loading="lazy"><img src="assets/pro/grid.jpg" alt="Мрежа" loading="lazy"><img src="assets/pro/orbit.jpg" alt="Орбита" loading="lazy"><img src="assets/pro/code.jpg" alt="Код" loading="lazy"></div>
+        <div class="paused-note" id="zn-pro" role="status" hidden></div>
         <span class="btn pro paused zp-off" id="zp-pro-off" aria-disabled="true" hidden>⏸ Изтеглянето е временно спряно</span>
         <a class="btn pro" id="zp-pro" href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          Изтегли Zenys Pro 2.0.2
+          <span id="zp-pro-txt">Изтегли Zenys Pro 2.0.2</span>
         </a>
         <small id="zp-pro-info">ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
       </div>
@@ -730,7 +747,10 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
       </div>
     </div>
     <div class="soon one">
-      <div class="soon-card lite"><span class="badge">Скоро</span><h3>Zenys <b>Lite</b></h3><p>За по-стари компютри: по-лека и по-бърза, върви и с 2–4 GB RAM.</p></div>
+      <div class="soon-card lite" id="zl-card"><span class="badge" id="zl-badge">Скоро</span><h3>Zenys <b>Lite</b> <span id="zl-ver"></span></h3><p data-zt="lite_desc">За по-стари компютри: по-лека и по-бърза, върви и с 2–4 GB RAM.</p>
+        <div class="paused-note" id="zn-lite" role="status" hidden></div>
+        <a class="btn main" id="zp-lite" href="#" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> <span id="zp-lite-txt">Изтегли Zenys Lite</span></a>
+        <small class="zinfo" id="zp-lite-info" hidden></small></div>
     </div>
     <div class="pro-shots-h lite-shots" id="lite">
       <h3>Първи поглед: Zenys <b>Lite</b></h3>
@@ -1020,18 +1040,66 @@ document.querySelectorAll('.faq-chips button').forEach(function(b){b.addEventLis
 })});
 </script>
 <script>
-/* Статус на изтеглянето: управлява се от страницата /admin/ (файлът status.json) */
+/* Zenys Control Center: сайтът чете настройките от site.json (управляват се от /admin/).
+   Всичко от файла се показва само като текст (textContent), никога като HTML. */
 (function(){
-fetch('status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){
-  if(!st)return;var $=function(i){return document.getElementById(i)};
-  var h=!!st.paused_home,p=!!st.paused_pro,msg=(st.message||'').trim();
-  document.body.classList.toggle('zp-home',h);
-  if(st.bubble)$('bz-say').textContent=st.bubble;
-  $('zp-home').hidden=h;$('zp-home-off').hidden=!h;
-  $('zp-pro').hidden=p;$('zp-pro-off').hidden=!p;$('zp-pro-info').hidden=p;
-  if((h||p)&&msg){$('zp-note').textContent=msg;$('zp-note').hidden=false}
-  if(h&&window.zKB){window.zKB.forEach(function(e){if(e.k[0]==='изтегл')e.a='Изтеглянето е временно спряно ⏸ '+(msg||'Оправяме проблем и скоро ще се върнем.')})}
-}).catch(function(){});
+var $=function(i){return document.getElementById(i)};
+var DEF={};document.querySelectorAll('[data-zt]').forEach(function(el){DEF[el.dataset.zt]=el.textContent});
+var OFF={paused:'⏸ Изтеглянето е временно спряно',maintenance:'🛠 В поддръжка – скоро се връща',development:'🚧 В разработка – скоро'};
+var LV={info:1,success:1,warning:1,danger:1};
+function gb(n){return n?(n/1073741824).toFixed(2).replace('.',',')+' GB':''}
+function dt(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return '';var p=d.split('-');return +p[2]+'.'+p[1]+'.'+p[0]}
+function okUrl(u){return /^https:\/\/github\.com\/Nakataz6\/zenys-os\//.test(u||'')}
+function okLink(u){return /^(#[\w-]+|https:\/\/github\.com\/Nakataz6\/zenys-os(\/.*)?|https:\/\/nakataz6\.github\.io\/zenys-os\/.*)$/.test(u||'')}
+function note(id,text,lv){var n=$(id);if(!n)return;n.className='paused-note'+(LV[lv]&&lv!=='warning'?' lv-'+lv:'');n.textContent=text||'';n.hidden=!text}
+function info(id,e){var el=$(id);if(!el)return;el.textContent='';if(e.status!=='available'){el.hidden=true;return}
+  var parts=['ISO'+(e.iso_size?', '+gb(e.iso_size):'')];if(e.date)parts.push('публикувано '+dt(e.date));
+  el.appendChild(document.createTextNode(parts.join(' · ')));
+  if(okUrl(e.iso_url)){el.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=e.iso_url+'.sha256';a.textContent='SHA-256 сума';if(e.sha256)a.title=e.sha256;el.appendChild(a)}
+  if(id==='zp-pro-info')el.appendChild(document.createTextNode(' · препоръчано 8 GB RAM'));
+  el.hidden=false}
+function edition(k,e,name){
+  if(!e)return;var on=e.status==='available'&&okUrl(e.iso_url);
+  var btn=$('zp-'+k),off=$('zp-'+k+'-off'),txt=$('zp-'+k+'-txt');
+  if(btn){btn.hidden=!on;if(on)btn.href=e.iso_url}
+  if(txt)txt.textContent='Изтегли '+name+(e.version?' '+e.version:'');
+  if(off){off.hidden=on;off.textContent=OFF[e.status]||OFF.paused}
+  note('zn-'+k,e.message,e.message_level);
+  if(k!=='home')info('zp-'+k+'-info',e);else info('zp-home-info',e);
+}
+function bar(m,extra){var d=document.createElement('div');d.className='zbar lv-'+(LV[m.level]?m.level:'info');d.setAttribute('role','status');
+  var t=document.createElement('span');t.textContent=m.text;d.appendChild(t);
+  if(extra&&okLink(m.link)){var a=document.createElement('a');a.href=m.link;a.textContent=m.link_text||'Научи повече';d.appendChild(a)}
+  var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Затвори');x.textContent='×';x.onclick=function(){d.remove()};d.appendChild(x);return d}
+window.zApplySite=function(c){
+  if(!c||!c.editions)return;var E=c.editions,h=E.home||{},p=E.pro||{},l=E.lite||{};
+  if(h.version&&$('zv-hero'))$('zv-hero').textContent=h.version;
+  if(p.version&&$('zv-pro'))$('zv-pro').textContent=p.version;
+  edition('home',h,'Zenys Home');edition('pro',p,'Zenys Pro');
+  // Lite: картата „Скоро“ става карта за изтегляне, когато е налична
+  if(E.lite){edition('lite',l,'Zenys Lite');var lb=$('zl-badge');if(lb)lb.textContent=l.status==='available'?'Ново':l.status==='maintenance'?'Поддръжка':l.status==='paused'?'Спряно':'Скоро';
+    if($('zp-lite-off'))$('zp-lite-off').hidden=true;if($('zl-ver'))$('zl-ver').textContent=l.status==='available'&&l.version?l.version:''}
+  // текстове
+  var T=c.texts||{};document.querySelectorAll('[data-zt]').forEach(function(el){var k=el.dataset.zt;el.textContent=(typeof T[k]==='string'&&T[k])?T[k]:DEF[k]});
+  // червеният Зени
+  var z=c.zeni||{},show=z.mode==='on'||(z.mode!=='off'&&h.status&&h.status!=='available');
+  document.body.classList.toggle('zp-home',!!show);if(z.bubble&&$('bz-say'))$('bz-say').textContent=z.bubble;
+  // банери
+  var bars=$('zbars');if(bars){bars.textContent='';var M=c.messages||{};
+    if(M.release&&M.release.enabled&&M.release.text)bars.appendChild(bar(M.release,true));
+    if(M.global&&M.global.enabled&&M.global.text)bars.appendChild(bar(M.global,false))}
+  // Зени в чата
+  if(window.zKB)window.zKB.forEach(function(e){if(e.k[0]!=='изтегл')return;if(!e.a0)e.a0=e.a;
+    e.a=(h.status&&h.status!=='available')?(OFF[h.status]||OFF.paused)+' '+(h.message||'Скоро ще се върнем.').replace(/[<>&]/g,''):e.a0});
+};
+var preview=window.parent!==window&&/[?&]preview\b/.test(location.search);
+if(preview){
+  // преглед в страницата за управление: настройките идват само от нея (същия сайт)
+  addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.source===window.parent&&ev.data&&ev.data.type==='zenys-preview')zApplySite(ev.data.config)});
+  window.parent.postMessage({type:'zenys-preview-ready'},location.origin);
+}else{
+  fetch('site.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(zApplySite).catch(function(){});
+}
 })();
 </script>
 </body>

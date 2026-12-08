@@ -2,151 +2,514 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Zenys OS · Управление на сайта</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#070d1d">
+<title>Zenys OS · Control Center</title>
 <link rel="icon" href="../assets/favicon.png">
 <style>
-:root{--bg:#070d1d;--panel:#0f1830;--line:#22304f;--text:#eaf0ff;--dim:#9aa8c7;--blue:#3b8cff;--orange:#ff8c28;--red:#ff3b4e;--green:#2ecc71}
+:root{--bg:#070d1d;--panel:#0e1730;--panel2:#0a1226;--line:#22304f;--text:#eaf0ff;--dim:#9aa8c7;--blue:#3b8cff;--gold:#f0b429;--gold2:#ffd36b;--red:#ff3b4e;--green:#2ecc71;--violet:#8b5cf6;--r:16px}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#16264d,transparent),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
-h1{font-size:26px;margin:0 0 4px}
-h1 b{background:linear-gradient(90deg,var(--blue),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--dim);margin:0 0 22px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px;margin-bottom:16px}
-.card h2{font-size:18px;margin:0 0 12px}
-label{display:block;font-weight:600;margin:10px 0 6px}
-input[type=text],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0a1226;color:var(--text);font:inherit}
-textarea{min-height:90px;resize:vertical}
-small,.hint{color:var(--dim);font-size:13px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1100px 600px at 85% -10%,#16264d,transparent),radial-gradient(700px 400px at -10% 110%,#2a1f05,transparent),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:#7fb3ff}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:rgba(7,13,29,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;text-decoration:none;color:var(--text);white-space:nowrap}
+.brand img{width:30px;height:30px}
+.brand b{background:linear-gradient(90deg,var(--blue),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{background:none;border:0;padding:9px 13px;border-radius:11px;cursor:pointer;color:var(--dim);font-weight:600;display:flex;gap:7px;align-items:center}
+.tabs button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.tabs button.on{color:#fff;background:linear-gradient(135deg,rgba(59,140,255,.28),rgba(240,180,41,.14));box-shadow:inset 0 0 0 1px rgba(59,140,255,.35)}
+.tabs .ic{font-size:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.p-ok{background:rgba(46,204,113,.14);color:#5be29a}.p-warn{background:rgba(240,180,41,.15);color:var(--gold2)}.p-bad{background:rgba(255,59,78,.15);color:#ff8a96}.p-dim{background:rgba(154,168,199,.12);color:var(--dim)}.p-blue{background:rgba(59,140,255,.15);color:#8dbaff}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 140px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.sub{color:var(--dim);margin:0 0 20px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent),var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.card.gold{border-color:rgba(240,180,41,.35)}
+.stat{display:flex;flex-direction:column;gap:6px}
+.stat .k{color:var(--dim);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:26px;font-weight:800;line-height:1.15}
+.stat .s{color:var(--dim);font-size:13px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.btn{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--blue),#5aa2ff)}
-.btn.red{background:linear-gradient(90deg,var(--red),var(--orange))}
+.sp{flex:1}
+label.f{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
+label.f small{font-weight:400;color:var(--dim)}
+input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);outline:none;min-height:42px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,140,255,.18)}
+textarea{min-height:84px;resize:vertical}
+.err{color:#ff8a96;font-size:13px;margin-top:4px;display:none}
+.bad+.err,.bad~.err{display:block}
+.bad{border-color:var(--red)!important}
+.changed{box-shadow:inset 3px 0 0 var(--gold)}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--blue),#5aa2ff);display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none;min-height:42px;white-space:nowrap}
+.btn.gold{background:linear-gradient(90deg,#e0a21b,var(--gold2));color:#1b1300}
+.btn.red{background:linear-gradient(90deg,var(--red),#ff7a45)}
 .btn.green{background:linear-gradient(90deg,#1fa65a,var(--green))}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
-.btn:disabled{opacity:.5;cursor:wait}
-.ed{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#0a1226}
-.ed b{font-size:17px}
-.state{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px}
-.state.on{background:rgba(46,204,113,.15);color:var(--green)}
-.state.off{background:rgba(255,59,78,.15);color:#ff7b88}
-.sw{position:relative;width:58px;height:32px;flex:none}
-.sw input{opacity:0;width:0;height:0}
-.sw span{position:absolute;inset:0;border-radius:99px;background:var(--green);transition:.2s;cursor:pointer}
-.sw span:before{content:"";position:absolute;width:24px;height:24px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}
-.sw input:checked+span{background:var(--red)}
-.sw input:checked+span:before{transform:translateX(26px)}
-#log{margin-top:12px;padding:12px;border-radius:10px;background:#0a1226;border:1px solid var(--line);white-space:pre-wrap;font-size:14px;display:none}
-#log.show{display:block}
-a{color:#7fb3ff}
-ol{padding-left:20px;margin:6px 0}
+.btn.sm{padding:7px 12px;min-height:34px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 10px;cursor:pointer;font-weight:600;color:var(--dim);min-height:40px}
+.seg button.on[data-v=available]{background:rgba(46,204,113,.16);border-color:var(--green);color:#7ff0b2}
+.seg button.on[data-v=paused]{background:rgba(255,59,78,.15);border-color:var(--red);color:#ff9aa4}
+.seg button.on[data-v=development]{background:rgba(59,140,255,.16);border-color:var(--blue);color:#9cc4ff}
+.seg button.on[data-v=maintenance]{background:rgba(240,180,41,.16);border-color:var(--gold);color:var(--gold2)}
+.seg button.on[data-v=info]{background:rgba(59,140,255,.16);border-color:var(--blue);color:#9cc4ff}
+.seg button.on[data-v=success]{background:rgba(46,204,113,.16);border-color:var(--green);color:#7ff0b2}
+.seg button.on[data-v=warning]{background:rgba(240,180,41,.16);border-color:var(--gold);color:var(--gold2)}
+.seg button.on[data-v=danger]{background:rgba(255,59,78,.15);border-color:var(--red);color:#ff9aa4}
+.seg button.on[data-v=auto],.seg button.on[data-v=on],.seg button.on[data-v=off]{background:rgba(59,140,255,.16);border-color:var(--blue);color:#fff}
+.sw{position:relative;width:54px;height:30px;flex:none;display:inline-block}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;border-radius:99px;background:#33405f;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span:before{transform:translateX(24px)}
+.sw input:focus-visible+span{box-shadow:0 0 0 3px rgba(59,140,255,.4)}
+.ed-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ed-head h2{margin:0}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.item .t{font-weight:700}
+.item .m{color:var(--dim);font-size:13px}
+.item ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chk:last-child{border:0}
+.chk .i{width:22px;flex:none;text-align:center}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+.hint{color:var(--dim);font-size:13px}
+.box{border-radius:12px;padding:12px 14px;font-size:14px;border:1px solid}
+.box.info{border-color:rgba(59,140,255,.45);background:rgba(59,140,255,.1)}
+.box.warn{border-color:rgba(240,180,41,.45);background:rgba(240,180,41,.1)}
+.box.ok{border-color:rgba(46,204,113,.45);background:rgba(46,204,113,.1)}
+.box.bad{border-color:rgba(255,59,78,.5);background:rgba(255,59,78,.1)}
+.lv{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:30;display:none;gap:10px;align-items:center;background:rgba(14,23,48,.96);border:1px solid rgba(240,180,41,.45);border-radius:16px;padding:10px 12px 10px 16px;box-shadow:0 18px 50px -12px rgba(0,0,0,.7);max-width:calc(100% - 24px)}
+.dock.on{display:flex}
+.dock b{color:var(--gold2)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,15,.72);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:640px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:20px}
+.dlg.wide{max-width:1180px;height:calc(100vh - 32px);display:flex;flex-direction:column}
+.frame{flex:1;display:flex;justify-content:center;background:#02050d;border-radius:12px;border:1px solid var(--line);overflow:hidden;margin-top:12px}
+.frame iframe{border:0;width:100%;height:100%;background:#070d1d;transition:width .25s}
+.frame.phone iframe{width:390px;max-width:100%}
+.steps{margin:10px 0;padding-left:20px}
+.steps li{margin:4px 0}
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 12px 30px -10px rgba(0,0,0,.7);display:none;max-width:calc(100% - 24px)}
+.toast.on{display:block}
+.empty{color:var(--dim);text-align:center;padding:16px}
+section[hidden]{display:none}
+.skel{color:var(--dim)}
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .g2,.g4{grid-template-columns:1fr}
+  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(7,13,29,.97)}
+  .top .in{padding:10px 14px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:rgba(7,13,29,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:25}
+  .tabs button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;flex:1}
+  .tabs .ic{font-size:19px}
+  main{padding:16px 12px 170px}
+  .dock{bottom:calc(74px + env(safe-area-inset-bottom));left:12px;right:12px;transform:none;flex-wrap:wrap}
+  .stat .v{font-size:22px}
+  .dlg{padding:16px}
+  .dlg.wide{height:calc(100vh - 20px)}
+  .modal{padding:10px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Управление на <b>Zenys OS</b></h1>
-  <p class="sub">Оттук спираш и пускаш изтеглянето на <a href="../" target="_blank" rel="noopener">главния сайт</a>. Когато е спряно, там се показва червеният Зени и твоето съобщение.</p>
+<div class="top"><div class="in">
+  <a class="brand" href="../" target="_blank" rel="noopener"><img src="../assets/logo.png" alt=""><span>Zenys <b>Control Center</b></span></a>
+  <span class="pill p-dim" id="sitePill">…</span>
+  <nav class="tabs" id="tabs" aria-label="Раздели">
+    <button data-tab="dash" class="on"><span class="ic">📊</span>Табло</button>
+    <button data-tab="ed"><span class="ic">💿</span>Издания</button>
+    <button data-tab="msg"><span class="ic">📢</span>Съобщения</button>
+    <button data-tab="design"><span class="ic">🎨</span>Дизайн</button>
+    <button data-tab="hist"><span class="ic">🕘</span>История</button>
+    <button data-tab="sec"><span class="ic">🔒</span>Сигурност</button>
+  </nav>
+</div></div>
 
-  <div class="card">
-    <h2>📡 Сега на сайта</h2>
-    <div class="ed"><b>🏠 Zenys Home</b><span class="state" id="live-home">…</span></div>
-    <div class="ed"><b>💜 Zenys Pro</b><span class="state" id="live-pro">…</span></div>
-    <small id="live-info"></small>
-  </div>
-
-  <div class="card">
-    <h2>🔑 Ключ за достъп</h2>
-    <label for="tok">GitHub ключ (token)</label>
-    <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
-    <div class="row" style="margin-top:8px"><label style="margin:0;font-weight:400"><input type="checkbox" id="remember"> Запомни ключа на това устройство</label></div>
-    <details style="margin-top:10px"><summary class="hint">Как се прави ключ? (веднъж)</summary>
-      <ol class="hint">
-        <li>Влез в GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
-        <li>Repository access: <b>Only select repositories</b> → <b>zenys-os</b>.</li>
-        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Нищо друго.</li>
-        <li>Копирай ключа и го постави тук. Никога не го пращай на никого.</li>
-      </ol>
-    </details>
-  </div>
-
-  <div class="card">
-    <h2>⏸ Изтегляне</h2>
-    <div class="ed"><span><b>🏠 Home</b><br><small>червено = спряно</small></span><label class="sw"><input type="checkbox" id="p-home"><span></span></label></div>
-    <div class="ed"><span><b>💜 Pro</b><br><small>червено = спряно</small></span><label class="sw"><input type="checkbox" id="p-pro"><span></span></label></div>
-    <label for="msg">Съобщение до посетителите</label>
-    <textarea id="msg" placeholder="Напр.: Открихме проблем при инсталиране. Оправяме го и скоро ще пуснем нова версия."></textarea>
-    <label for="bub">Какво казва червеният Зени</label>
-    <input type="text" id="bub" maxlength="40">
-    <div class="row" style="margin-top:16px">
-      <button class="btn" id="save">💾 Запази</button>
-      <button class="btn red" id="stopall">⏸ Спри всичко</button>
-      <button class="btn green" id="startall">▶ Пусни всичко</button>
+<main>
+  <!-- ===================== ТАБЛО ===================== -->
+  <section id="t-dash">
+    <h1>Табло</h1>
+    <p class="sub">Какво виждат посетителите на <a href="../" target="_blank" rel="noopener">сайта</a> в момента. Данните са от сайта и от GitHub.</p>
+    <div class="grid g4" id="dashEd"></div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card stat"><span class="k">Последна версия</span><span class="v" id="dRel">…</span><span class="s" id="dRelS"></span></div>
+      <div class="card stat gold"><span class="k">Изтегляния на ISO</span><span class="v" id="dDl">…</span><span class="s" id="dDlS"></span></div>
+      <div class="card stat"><span class="k">Настройки</span><span class="v" id="dRev">…</span><span class="s" id="dRevS"></span></div>
     </div>
-    <div id="log"></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>🩺 Общ статус на сайта</h2><div id="dChecks" class="skel">Проверявам…</div></div>
+      <div class="card"><h2>🕘 Последни действия</h2><div id="dHist" class="list skel">Зареждам…</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== ИЗДАНИЯ ===================== -->
+  <section id="t-ed" hidden>
+    <h1>Издания</h1>
+    <p class="sub">Настройки за всяко издание. Промените не излизат веднага: събират се долу и се публикуват заедно, след преглед и потвърждение.</p>
+    <div class="grid g3" id="edCards"></div>
+  </section>
+
+  <!-- ===================== СЪОБЩЕНИЯ ===================== -->
+  <section id="t-msg" hidden>
+    <h1>Съобщения</h1>
+    <p class="sub">Лента най-горе на сайта за всички, отделни съобщения при изтеглянето на всяко издание и банер за нова версия. Цветът идва от вида: информация, успех, предупреждение или важно.</p>
+    <div class="grid g2">
+      <div class="card" id="mGlobal"></div>
+      <div class="card" id="mRelease"></div>
+    </div>
+    <div class="grid g3" style="margin-top:16px" id="mEd"></div>
+    <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="preview">👁 Визуален преглед</button></div>
+  </section>
+
+  <!-- ===================== ДИЗАЙН ===================== -->
+  <section id="t-design" hidden>
+    <h1>Дизайн и текстове</h1>
+    <p class="sub">Празно поле значи, че остава сегашният текст от сайта (виждаш го в полето в сиво). Всичко се показва като обикновен текст: HTML и скриптове не се изпълняват.</p>
+    <div class="grid g2">
+      <div class="card" id="dzZeni"></div>
+      <div class="card"><h2>🏷 Банер за нова версия</h2><p class="hint">Банерът (текст, цвят и линк) се настройва в раздела „Съобщения“.</p><button class="btn ghost sm" data-goto="msg">Към „Съобщения“ →</button>
+        <h2 style="margin-top:18px">🎨 Цветове на съобщенията</h2>
+        <div class="list">
+          <div><span class="lv" style="background:var(--blue)"></span><b>Информация</b> <span class="hint">– синьо</span></div>
+          <div><span class="lv" style="background:var(--green)"></span><b>Успех</b> <span class="hint">– зелено</span></div>
+          <div><span class="lv" style="background:var(--gold)"></span><b>Предупреждение</b> <span class="hint">– злато</span></div>
+          <div><span class="lv" style="background:var(--red)"></span><b>Важно</b> <span class="hint">– червено</span></div>
+        </div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>✏️ Текстове на началната страница</h2><div class="grid g2" id="dzTexts"></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="preview">👁 Визуален преглед</button></div>
+  </section>
+
+  <!-- ===================== ИСТОРИЯ ===================== -->
+  <section id="t-hist" hidden>
+    <h1>История</h1>
+    <p class="sub">Всяка промяна е отделна версия на настройките. Можеш да видиш стара версия и да върнеш сайта към нея.</p>
+    <div class="grid g2">
+      <div class="card"><h2>📜 Действия</h2><div id="hList" class="list skel">Зареждам…</div></div>
+      <div class="card"><h2>⏪ Връщане към предишна версия</h2><div id="hVers" class="list skel">Зареждам…</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== СИГУРНОСТ ===================== -->
+  <section id="t-sec" hidden>
+    <h1>Сигурност</h1>
+    <p class="sub">Тази страница сама по себе си не може да промени нищо. Промените минават през GitHub и се прилагат само за администраторите.</p>
+    <div id="oldKey"></div>
+    <div class="grid g2">
+      <div class="card"><h2>🔐 Как работи защитата</h2>
+        <ol class="steps">
+          <li><b>Вход:</b> с твоя GitHub акаунт, на github.com (с парола и двуфакторна защита). На тази страница няма пароли и ключове.</li>
+          <li><b>Публикуване:</b> страницата отваря в GitHub заявка с промените. Изпращаш я ти, с бутона „Create“.</li>
+          <li><b>Проверка:</b> автоматична задача в GitHub Actions проверява кой я е изпратил, дали е в списъка с администратори и дали всяка стойност е позволена.</li>
+          <li><b>Запис:</b> само тогава записва настройките с ключ, който се пази в GitHub Actions и никога не стига до браузъра.</li>
+          <li><b>История:</b> всяка промяна остава в историята с името на човека и може да бъде върната.</li>
+        </ol>
+        <div class="box info">Посетител, който не е администратор, може да отвори страницата, но заявката му се отказва автоматично и нищо не се променя.</div>
+      </div>
+      <div class="card"><h2>👤 Администратори</h2>
+        <div id="admList" class="list skel">Зареждам…</div>
+        <label class="f" for="admNew">Добави администратор <small>(потребителско име в GitHub)</small></label>
+        <div class="row"><input type="text" id="admNew" placeholder="напр. ivan-dev" autocomplete="off" style="flex:1;min-width:160px"><button class="btn sm ghost" id="admAdd">Добави</button></div>
+        <div class="err" id="admErr"></div>
+        <div class="row" style="margin-top:12px"><button class="btn gold" id="admSave" disabled>Запази списъка…</button></div>
+        <p class="hint">Само собственикът на хранилището (Nakataz6) може да сменя този списък. Собственикът винаги остава администратор.</p>
+        <h2 style="margin-top:18px">🔑 Данни за вход</h2>
+        <p class="hint" style="margin-top:0">Входът е твоят GitHub акаунт. Смени паролата или включи двуфакторна защита оттук:</p>
+        <div class="row"><a class="btn ghost sm" href="https://github.com/settings/security" target="_blank" rel="noopener">Парола и двуфакторна защита</a><a class="btn ghost sm" href="https://github.com/settings/sessions" target="_blank" rel="noopener">Активни сесии</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dock" id="dock"><span>✏️ Непубликувани промени: <b id="dockN">0</b></span><span class="sp"></span>
+  <button class="btn ghost sm" id="dockUndo">Откажи</button>
+  <button class="btn ghost sm" data-act="preview">👁 Преглед</button>
+  <button class="btn gold sm" id="dockPub">Публикувай…</button></div>
+
+<!-- потвърждение и публикуване -->
+<div class="modal" id="mPub" role="dialog" aria-modal="true" aria-labelledby="pubT"><div class="dlg">
+  <h2 id="pubT">Потвърди промените</h2>
+  <div id="pubWarn"></div>
+  <div class="list" id="pubList"></div>
+  <div id="pubStep1">
+    <label class="row" style="margin-top:14px;gap:10px;align-items:flex-start"><input type="checkbox" id="pubOk" style="margin-top:4px;width:18px;height:18px"><span>Прегледах промените и искам да ги публикувам на сайта.</span></label>
+    <ol class="steps hint"><li>Ще се отвори GitHub със заявката (влез, ако те пита).</li><li>Натисни зеления бутон <b>„Create“</b>.</li><li>Върни се тук: страницата ще покаже кога промяната е на сайта.</li></ol>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" data-close>Назад</button><span class="sp"></span><a class="btn gold" id="pubGo" href="#" target="_blank" rel="noopener" aria-disabled="true">Отвори GitHub и изпрати →</a></div>
   </div>
-  <p class="hint">Промяната излиза на сайта за около 2–3 минути: толкова отнема публикуването му.</p>
-</div>
+  <div id="pubStep2" hidden>
+    <div class="box info" id="pubStatus" style="margin-top:14px">⏳ Чакам заявката в GitHub…</div>
+    <div class="row" style="margin-top:12px"><a class="btn ghost sm" id="pubIssue" href="#" target="_blank" rel="noopener" hidden>Виж заявката в GitHub</a><span class="sp"></span><button class="btn ghost" data-close>Затвори</button></div>
+  </div>
+</div></div>
+
+<!-- визуален преглед -->
+<div class="modal" id="mPrev" role="dialog" aria-modal="true" aria-labelledby="prevT"><div class="dlg wide">
+  <div class="row"><h2 id="prevT" style="margin:0">👁 Преглед <small class="hint" id="prevWhat">непубликуваните промени</small></h2><span class="sp"></span>
+    <div class="seg" style="flex:none"><button data-dev="desk" class="on" data-v="auto">💻 Компютър</button><button data-dev="phone" data-v="auto">📱 Телефон</button></div>
+    <button class="btn ghost sm" id="prevDl">⬇ Към изтеглянето</button><button class="btn ghost sm" data-close>Затвори</button></div>
+  <div class="frame" id="prevFrame"><iframe id="prevIf" title="Преглед на сайта" src="about:blank"></iframe></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
 <script>
 (function(){
-var REPO='Nakataz6/zenys-os',PATH='docs/status.json',API='https://api.github.com/repos/'+REPO+'/contents/'+PATH;
+'use strict';
+var REPO='Nakataz6/zenys-os',OWNER='Nakataz6',API='https://api.github.com/repos/'+REPO,RAW='https://raw.githubusercontent.com/'+REPO;
 var $=function(i){return document.getElementById(i)};
-var logEl=$('log');
-function log(t){logEl.textContent=t;logEl.classList.add('show')}
-function b64enc(str){var b=new TextEncoder().encode(str),s='';b.forEach(function(c){s+=String.fromCharCode(c)});return btoa(s)}
-function b64dec(b64){var s=atob(b64.replace(/\n/g,'')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new TextDecoder().decode(a)}
-function setLive(id,paused){var e=$(id);e.textContent=paused?'⏸ Спряно':'✅ Може да се тегли';e.className='state '+(paused?'off':'on')}
-var live=null;
-function fill(st){$('p-home').checked=!!st.paused_home;$('p-pro').checked=!!st.paused_pro;$('msg').value=st.message||'';$('bub').value=st.bubble||'Бъг! 🐞 Скоро ще се върнем'}
-function loadLive(first){
-  return fetch('../status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(st){
-    live=st;setLive('live-home',st.paused_home);setLive('live-pro',st.paused_pro);
-    $('live-info').textContent=st.updated?'Последна промяна: '+st.updated:'';
-    if(first)fill(st);return st;
-  }).catch(function(){$('live-info').textContent='Не успях да прочета статуса на сайта.'});
-}
-loadLive(true);
-try{var saved=localStorage.getItem('zadmin-tok');if(saved){$('tok').value=saved;$('remember').checked=true}}catch(e){}
-$('remember').addEventListener('change',function(){try{if(!this.checked)localStorage.removeItem('zadmin-tok')}catch(e){}});
+var ED=[['home','Zenys Home','🏠'],['pro','Zenys Pro','💜'],['lite','Zenys Lite','🪶']];
+var ST={available:'Налична',paused:'Спряна',development:'В разработка',maintenance:'Поддръжка'};
+var STP={available:'p-ok',paused:'p-bad',development:'p-blue',maintenance:'p-warn'};
+var LV={info:'Информация',success:'Успех',warning:'Предупреждение',danger:'Важно'};
+var ZM={auto:'Автоматично',on:'Винаги',off:'Скрит'};
+var TEXTS=[['hero_tagline','Начало: ред под бутоните',160],['hero_pill','Начало: лентата „Ново“',160],['features_title','„Защо Zenys“: заглавие',80],['features_sub','„Защо Zenys“: описание',300],['updates_title','„Какво ново“: заглавие',80],['updates_sub','„Какво ново“: описание',300],['download_title','Изтегляне: заглавие',80],['download_sub','Изтегляне: описание',300],['pro_desc','Pro: описание',300],['lite_desc','Lite: описание',300]];
+var ISO_RE=/^https:\/\/github\.com\/Nakataz6\/zenys-os\/releases\/download\/[A-Za-z0-9._-]{1,40}\/[A-Za-z0-9._-]{1,120}\.iso$/;
+var LINK_RE=/^(#[A-Za-z0-9_-]{1,40}|https:\/\/github\.com\/Nakataz6\/zenys-os(\/[A-Za-z0-9._\/#?=&-]{0,200})?|https:\/\/nakataz6\.github\.io\/zenys-os\/[A-Za-z0-9._\/#?=&-]{0,200})$/;
 
-function hdr(){return{'Authorization':'Bearer '+$('tok').value.trim(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
-function busy(on){['save','stopall','startall'].forEach(function(i){$(i).disabled=on})}
-function save(){
-  var tok=$('tok').value.trim();
-  if(!tok){log('❌ Постави GitHub ключа (виж „Как се прави ключ?“).');$('tok').focus();return}
-  try{if($('remember').checked)localStorage.setItem('zadmin-tok',tok)}catch(e){}
-  var now=new Date(),st={
-    paused_home:$('p-home').checked,paused_pro:$('p-pro').checked,
-    message:$('msg').value.trim(),bubble:$('bub').value.trim()||'Бъг! 🐞 Скоро ще се върнем',
-    updated:now.toLocaleString('bg-BG')
-  };
-  if((st.paused_home||st.paused_pro)&&!st.message)st.message='Открихме проблем и го оправяме. Скоро изтеглянето ще бъде отново достъпно.';
-  busy(true);log('⏳ Записвам…');
-  fetch(API+'?ref=main',{headers:hdr(),cache:'no-store'}).then(function(r){
-    if(r.status===401)throw new Error('Ключът е грешен или е изтекъл.');
-    if(r.status===403||r.status===404)throw new Error('Ключът няма право да пише в zenys-os (нужно е Contents: Read and write).');
-    if(!r.ok)throw new Error('GitHub отговори с грешка '+r.status+'.');
-    return r.json();
-  }).then(function(cur){
-    var what=(st.paused_home||st.paused_pro)?'спряно изтегляне ('+[st.paused_home?'Home':'',st.paused_pro?'Pro':''].filter(Boolean).join(', ')+')':'изтеглянето е достъпно';
-    return fetch(API,{method:'PUT',headers:hdr(),body:JSON.stringify({
-      message:'Сайт: '+what+' (от страницата за управление)',
-      content:b64enc(JSON.stringify(st,null,2)+'\n'),sha:cur.sha,branch:'main'})});
-  }).then(function(r){
-    if(r.status===409)throw new Error('Някой друг току-що промени статуса. Презареди страницата и опитай пак.');
-    if(r.status===401||r.status===403||r.status===404)throw new Error('Ключът няма право да пише в zenys-os (нужно е Contents: Read and write).');
-    if(!r.ok)throw new Error('GitHub отговори с грешка '+r.status+'.');
-    log('✅ Записано! Сайтът се публикува, след около 2–3 минути промяната ще се вижда.\nЩе обновя „Сега на сайта“ сам.');
-    var tries=0,want=JSON.stringify([st.paused_home,st.paused_pro,st.message,st.bubble]);
-    var t=setInterval(function(){tries++;loadLive(false).then(function(l){
-      if(l&&JSON.stringify([!!l.paused_home,!!l.paused_pro,l.message||'',l.bubble||''])===want){clearInterval(t);log('✅ Готово: промяната вече е на сайта.')}
-      else if(tries>40){clearInterval(t);log('ℹ️ Записано е, но сайтът още не е обновен. Провери след малко.')}
-    })},15000);
-  }).catch(function(e){log('❌ '+(e.message||'Няма връзка с GitHub.'))}).finally(function(){busy(false)});
-}
-$('save').addEventListener('click',save);
-$('stopall').addEventListener('click',function(){$('p-home').checked=true;$('p-pro').checked=true;save()});
-$('startall').addEventListener('click',function(){$('p-home').checked=false;$('p-pro').checked=false;save()});
+// ---- полетата: същите правила като в tools/site-admin.py (сървърът проверява наново)
+function vText(n){return function(v){return v.length>n?'Най-много '+n+' знака (сега '+v.length+')':''}}
+var F={};
+ED.forEach(function(e){var k='editions.'+e[0]+'.';
+  F[k+'status']={t:'enum',o:ST};F[k+'version']={t:'text',v:function(v){return /^\d{1,3}(\.\d{1,4}){0,3}$/.test(v)?'':'Версията трябва да е като 2.0.2'}};
+  F[k+'iso_url']={t:'text',v:function(v){return !v||ISO_RE.test(v)?'':'Само .iso файл от Releases на '+REPO}};
+  F[k+'iso_size']={t:'int'};F[k+'sha256']={t:'text',v:function(v){return !v||/^[0-9a-f]{64}$/.test(v)?'':'64 знака (0-9, a-f) или празно за автоматично'}};
+  F[k+'date']={t:'text',v:function(v){return !v||/^\d{4}-\d{2}-\d{2}$/.test(v)?'':'Дата като 2026-12-07'}};
+  F[k+'message']={t:'text',v:vText(400)};F[k+'message_level']={t:'enum',o:LV}});
+F['messages.global.enabled']={t:'bool'};F['messages.global.level']={t:'enum',o:LV};F['messages.global.text']={t:'text',v:vText(400)};
+F['messages.release.enabled']={t:'bool'};F['messages.release.level']={t:'enum',o:LV};F['messages.release.text']={t:'text',v:vText(300)};
+F['messages.release.link']={t:'text',v:function(v){return !v||LINK_RE.test(v)?'':'Само към сайта на Zenys или към '+REPO+' в GitHub'}};
+F['messages.release.link_text']={t:'text',v:vText(40)};F['zeni.mode']={t:'enum',o:ZM};F['zeni.bubble']={t:'text',v:vText(40)};
+TEXTS.forEach(function(t){F['texts.'+t[0]]={t:'text',v:vText(t[2])}});
+var LABEL={status:'статус',version:'версия',iso_url:'линк към ISO',iso_size:'размер',sha256:'SHA-256',date:'дата',message:'съобщение',message_level:'вид на съобщението'};
+function label(p){var a=p.split('.');if(a[0]==='editions')return ED.filter(function(e){return e[0]===a[1]})[0][1]+': '+LABEL[a[2]];
+  if(a[0]==='messages')return (a[1]==='global'?'Съобщение до всички':'Банер за нова версия')+': '+{enabled:'показване',level:'вид',text:'текст',link:'линк',link_text:'текст на линка'}[a[2]];
+  if(a[0]==='zeni')return 'Червеният Зени: '+(a[1]==='mode'?'кога се показва':'надпис');
+  return 'Текст: '+(TEXTS.filter(function(t){return t[0]===a[1]})[0]||[0,a[1]])[1]}
+function show(p,v){var leaf=p.split('.').pop();if(typeof v==='boolean')return v?'да':'не';if(leaf==='status')return ST[v]||v;if(leaf==='level'||leaf==='message_level')return LV[v]||v;if(p==='zeni.mode')return ZM[v]||v;
+  if(leaf==='iso_size')return v?gb(v):'автоматично';if(v===''||v==null)return '(празно)';v=String(v);return v.length>70?v.slice(0,67)+'…':v}
+
+// ---- помощни
+function get(o,p){return p.split('.').reduce(function(a,k){return a==null?undefined:a[k]},o)}
+function put(o,p,v){var a=p.split('.');for(var i=0;i<a.length-1;i++){o=o[a[i]]=o[a[i]]||{}}o[a[a.length-1]]=v}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function gb(n){return (n/1073741824).toFixed(2).replace('.',',')+' GB'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function when(t){if(!t)return '';var d=new Date(t);return isNaN(d)?t:d.toLocaleString('bg-BG',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function day(s){if(!/^\d{4}-\d{2}-\d{2}/.test(s||''))return '—';var p=s.slice(0,10).split('-');return +p[2]+'.'+p[1]+'.'+p[0]}
+function num(n){return n.toLocaleString('bg-BG')}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove('on')},3500)}
+function el(tag,attrs,html){var e=document.createElement(tag);for(var k in attrs||{})e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e}
+// GitHub API без ключ (публични данни); пазим отговорите 2 минути, за да не стигнем лимита
+function gh(path,fresh){var key='zcc:'+path;try{var c=JSON.parse(sessionStorage.getItem(key)||'null');if(!fresh&&c&&Date.now()-c.t<120000)return Promise.resolve(c.d)}catch(e){}
+  return fetch(path.indexOf('http')===0?path:API+path,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'}).then(function(r){
+    if(r.status===403||r.status===429)throw new Error('GitHub временно ограничи заявките. Опитай след няколко минути.');
+    if(!r.ok)throw new Error('GitHub отговори с грешка '+r.status);return r.json()}).then(function(d){try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),d:d}))}catch(e){}return d})}
+function local(p){return fetch(p+(p.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+
+// ---- състояние
+var live=null,draft=null,history=[],releases=null,defaults={};
+// старият ключ от предишната версия на страницата се изтрива от устройството
+var hadOldKey=false;try{if(localStorage.getItem('zadmin-tok')){hadOldKey=true;localStorage.removeItem('zadmin-tok')}}catch(e){}
+
+function changes(){var out=[];Object.keys(F).forEach(function(p){var a=get(live,p),b=get(draft,p);if(p.indexOf('texts.')===0){a=a||'';b=b||''}if(JSON.stringify(a)!==JSON.stringify(b))out.push(p)});return out}
+function errors(){var out={};Object.keys(F).forEach(function(p){var f=F[p];if(f.v){var v=get(draft,p);var m=f.v(v==null?'':String(v));if(m)out[p]=m}});
+  ED.forEach(function(e){var x=draft.editions[e[0]];if(x.status==='available'&&!ISO_RE.test(x.iso_url||''))out['editions.'+e[0]+'.iso_url']='„Налична“ изисква линк към ISO файла'});return out}
+function saveDraft(){try{var c=changes();if(c.length)localStorage.setItem('zcc-draft',JSON.stringify({rev:live.rev,draft:draft}));else localStorage.removeItem('zcc-draft')}catch(e){}}
+function refreshDock(){var c=changes();$('dockN').textContent=c.length;$('dock').classList.toggle('on',c.length>0);
+  document.querySelectorAll('[data-p]').forEach(function(n){var p=n.dataset.p;n.classList.toggle('changed',c.indexOf(p)>=0)});
+  var er=errors();document.querySelectorAll('[data-p]').forEach(function(n){var m=er[n.dataset.p];n.classList.toggle('bad',!!m);var e=n.parentNode.querySelector('.err[data-for="'+n.dataset.p+'"]');if(e){e.textContent=m||'';e.style.display=m?'block':'none'}});
+  $('dockPub').disabled=Object.keys(er).length>0;saveDraft();pushPreview()}
+function set(p,v){put(draft,p,v);refreshDock()}
+
+// ---- полета (връзка с черновата)
+var uid=0;
+function input(p,type,ph,extra,id){var v=get(draft,p);var i=type==='textarea'?el('textarea',{'data-p':p,id:id}):el('input',{type:type||'text','data-p':p,id:id,autocomplete:'off'});
+  if(ph)i.placeholder=ph;i.value=v==null?'':v;for(var k in extra||{})i.setAttribute(k,extra[k]);
+  i.addEventListener('input',function(){var x=i.value;if(F[p].t==='int')x=parseInt(x||'0',10)||0;if(p.slice(-6)==='sha256')x=x.trim().toLowerCase();if(p.slice(-7)==='iso_url'||p.slice(-4)==='link')x=x.trim();set(p,x)});return i}
+function field(p,lab,type,ph,hint,extra){var w=el('div');var id='f'+(++uid);w.appendChild(el('label',{class:'f',for:id},esc(lab)+(hint?' <small>'+esc(hint)+'</small>':'')));w.appendChild(input(p,type,ph,extra,id));w.appendChild(el('div',{class:'err','data-for':p}));return w}
+function seg(p,opts,onPick){var s=el('div',{class:'seg',role:'radiogroup','data-seg':p});Object.keys(opts).forEach(function(k){var b=el('button',{type:'button','data-v':k,role:'radio'},esc(opts[k]));
+  b.addEventListener('click',function(){set(p,k);syncSeg();onPick&&onPick(k)});s.appendChild(b)});return s}
+function syncSeg(){document.querySelectorAll('[data-seg]').forEach(function(s){var v=get(draft,s.dataset.seg);s.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-checked',b.dataset.v===v)})})}
+function toggle(p,lab){var w=el('label',{class:'row',style:'gap:12px;cursor:pointer;margin:6px 0'});var sw=el('span',{class:'sw'});var cb=el('input',{type:'checkbox','data-p':p});cb.checked=!!get(draft,p);
+  cb.addEventListener('change',function(){set(p,cb.checked)});sw.appendChild(cb);sw.appendChild(el('span'));w.appendChild(sw);w.appendChild(el('span',{},esc(lab)));return w}
+function syncInputs(){document.querySelectorAll('[data-p]').forEach(function(n){var v=get(draft,n.dataset.p);if(n.type==='checkbox')n.checked=!!v;else if(document.activeElement!==n)n.value=v==null?'':v});syncSeg();
+  ED.forEach(function(e){var t=$('sz_'+e[0]);if(t){var n=draft.editions[e[0]].iso_size;t.textContent=n?gb(n)+' ('+num(n)+' байта)':'ще се попълни автоматично от GitHub'}
+    var q=$('q_'+e[0]);if(q)q.checked=draft.editions[e[0]].status==='available'})}
+
+// ---- раздели
+function tab(name){document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===name)});
+  document.querySelectorAll('main>section').forEach(function(s){s.hidden=s.id!=='t-'+name});
+  try{history_replace(name)}catch(e){}if(name==='hist')loadVersions();if(name==='sec')loadAdmins();scrollTo(0,0)}
+function history_replace(n){window.history.replaceState(null,'','#'+n)}
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)tab(b.dataset.tab)});
+document.addEventListener('click',function(e){var g=e.target.closest('[data-goto]');if(g)tab(g.dataset.goto);var a=e.target.closest('[data-act=preview]');if(a)openPreview(draft,'непубликуваните промени');
+  var c=e.target.closest('[data-close]');if(c)c.closest('.modal').classList.remove('on')});
+
+// ---- издания
+function buildEditions(){var box=$('edCards');box.textContent='';
+  ED.forEach(function(e){var k=e[0],P='editions.'+k+'.';var c=el('div',{class:'card'});
+    var h=el('div',{class:'ed-head'});h.appendChild(el('h2',{},e[2]+' '+esc(e[1])));h.appendChild(el('span',{class:'sp'}));
+    var q=el('label',{class:'row',style:'gap:8px;cursor:pointer',title:'Изтеглянето е включено'});var sw=el('span',{class:'sw'});var cb=el('input',{type:'checkbox',id:'q_'+k,'aria-label':'Изтеглянето на '+e[1]+' е включено'});
+    cb.addEventListener('change',function(){set(P+'status',cb.checked?'available':'paused');syncSeg()});sw.appendChild(cb);sw.appendChild(el('span'));q.appendChild(sw);h.appendChild(q);c.appendChild(h);
+    c.appendChild(el('div',{class:'hint'},'Включено = посетителите могат да го изтеглят.'));
+    c.appendChild(el('label',{class:'f'},'Статус'));c.appendChild(seg(P+'status',ST,function(){syncInputs()}));
+    c.appendChild(field(P+'version','Версия','text','2.0.2'));
+    var rel=el('div',{class:'row',style:'margin-top:12px'});var sel=el('select',{'aria-label':'Издание в GitHub Releases',style:'flex:1;min-width:150px'});sel.innerHTML='<option value="">Избери издание от GitHub…</option>';
+    var fill=el('button',{type:'button',class:'btn ghost sm'},'Попълни');fill.addEventListener('click',function(){fromRelease(k,sel.value)});rel.appendChild(sel);rel.appendChild(fill);c.appendChild(rel);sel.id='rel_'+k;
+    c.appendChild(field(P+'iso_url','Линк към ISO файла','url','https://github.com/'+REPO+'/releases/download/…/….iso'));
+    var szw=el('div');szw.appendChild(el('label',{class:'f'},'Размер на ISO файла'));szw.appendChild(el('div',{id:'sz_'+k,class:'hint'}));c.appendChild(szw);
+    c.appendChild(field(P+'sha256','SHA-256 контролна сума','text','празно = автоматично от GitHub','',{spellcheck:'false',class:'mono'}));
+    c.appendChild(field(P+'date','Дата на публикуване','date'));
+    c.appendChild(field(P+'message','Съобщение към посетителите','textarea','напр. Открихме проблем при инсталиране и го оправяме.','(показва се при бутона за изтегляне)'));
+    c.appendChild(el('label',{class:'f'},'Вид на съобщението'));c.appendChild(seg(P+'message_level',LV));
+    box.appendChild(c)});fillReleaseLists()}
+function fillReleaseLists(){if(!releases)return;ED.forEach(function(e){var s=$('rel_'+e[0]);if(!s)return;var keep=s.value;s.innerHTML='<option value="">Избери издание от GitHub…</option>';
+  releases.forEach(function(r){var a=isoOf(r,e[0]);if(a)s.appendChild(el('option',{value:r.tag_name},esc(r.tag_name+' · '+day(r.published_at)+' · '+gb(a.size)+(r.draft?' (чернова)':''))))});s.value=keep})}
+function isoOf(r,k){var re=k==='home'?/^zenys-os-\d[\d.]*-amd64\.iso$/:new RegExp('^zenys-os-'+k+'-\\d[\\d.]*-amd64\\.iso$');return (r.assets||[]).filter(function(a){return re.test(a.name)})[0]}
+function fromRelease(k,tag){if(!tag){toast('Първо избери издание от списъка.');return}var r=releases.filter(function(x){return x.tag_name===tag})[0],a=r&&isoOf(r,k);if(!a)return;
+  var P='editions.'+k+'.';put(draft,P+'iso_url',a.browser_download_url);put(draft,P+'iso_size',a.size);put(draft,P+'sha256','');put(draft,P+'date',(r.published_at||'').slice(0,10));
+  var m=tag.match(/^v?(\d[\d.]*)$/);if(m)put(draft,P+'version',m[1]);syncInputs();refreshDock();toast('Попълнено от '+tag+'. SHA-256 ще се вземе автоматично от GitHub при публикуване.')}
+
+// ---- съобщения
+function buildMessages(){var g=$('mGlobal');g.innerHTML='<h2>📣 Съобщение до всички посетители</h2><p class="hint" style="margin-top:0">Лента най-горе на сайта. Подходящо за предупреждения и важни новини.</p>';
+  g.appendChild(toggle('messages.global.enabled','Показвай лентата'));g.appendChild(el('label',{class:'f'},'Вид (цвят)'));g.appendChild(seg('messages.global.level',LV));
+  g.appendChild(field('messages.global.text','Текст','textarea','напр. Тази вечер от 22:00 сайтът ще се обновява.'));
+  var r=$('mRelease');r.innerHTML='<h2>🎉 Банер за нова версия</h2><p class="hint" style="margin-top:0">Лента с линк, напр. „Излезе Zenys OS 2.1!“ → към изтеглянето.</p>';
+  r.appendChild(toggle('messages.release.enabled','Показвай банера'));r.appendChild(el('label',{class:'f'},'Вид (цвят)'));r.appendChild(seg('messages.release.level',LV));
+  r.appendChild(field('messages.release.text','Текст','text','Излезе Zenys OS 2.1 „…“!'));
+  var rw=el('div',{class:'grid g2',style:'gap:10px'});rw.appendChild(field('messages.release.link','Линк','text','#download','(#download или GitHub)'));rw.appendChild(field('messages.release.link_text','Текст на линка','text','Изтегли →'));r.appendChild(rw);
+  var m=$('mEd');m.textContent='';ED.forEach(function(e){var c=el('div',{class:'card'});c.appendChild(el('h2',{},e[2]+' Съобщение за '+esc(e[1])));
+    c.appendChild(field('editions.'+e[0]+'.message','Текст','textarea','показва се при бутона за изтегляне'));c.appendChild(el('label',{class:'f'},'Вид (цвят)'));c.appendChild(seg('editions.'+e[0]+'.message_level',LV));m.appendChild(c)})}
+// ---- дизайн
+function buildDesign(){var z=$('dzZeni');z.innerHTML='<h2>🐞 Червеният Зени</h2><p class="hint" style="margin-top:0">Надзърта зад бутоните за изтегляне. „Автоматично“ = показва се, когато Zenys Home не е налична.</p>';
+  z.appendChild(el('label',{class:'f'},'Кога се показва'));z.appendChild(seg('zeni.mode',ZM));z.appendChild(field('zeni.bubble','Какво казва','text','Бъг! 🐞 Скоро ще се върнем','(до 40 знака)'));
+  var t=$('dzTexts');t.textContent='';TEXTS.forEach(function(x){var long=x[2]>160;t.appendChild(field('texts.'+x[0],x[1],long?'textarea':'text',defaults[x[0]]||'(сегашният текст)','до '+x[2]+' знака'))})}
+
+// ---- табло
+function dash(){var box=$('dashEd');box.textContent='';
+  ED.forEach(function(e){var x=live.editions[e[0]]||{};var c=el('div',{class:'card stat'});
+    c.innerHTML='<span class="k">'+e[2]+' '+esc(e[1])+'</span><span class="v"><span class="pill '+(STP[x.status]||'p-dim')+'" style="font-size:15px">'+esc(ST[x.status]||'—')+'</span></span><span class="s">Версия '+esc(x.version||'—')+(x.iso_size?' · '+gb(x.iso_size):'')+(x.date?' · '+day(x.date):'')+'</span>';box.appendChild(c)});
+  var c=el('div',{class:'card stat'});var g=live.messages||{};var n=(g.global&&g.global.enabled?1:0)+(g.release&&g.release.enabled?1:0)+ED.filter(function(e){return (live.editions[e[0]]||{}).message}).length;
+  c.innerHTML='<span class="k">📢 Активни съобщения</span><span class="v">'+n+'</span><span class="s">'+(g.global&&g.global.enabled?'лента до всички':'няма лента до всички')+(g.release&&g.release.enabled?' · банер за версия':'')+'</span>';box.appendChild(c);
+  $('dRev').textContent='Версия '+live.rev;$('dRevS').textContent='Последна промяна: '+when(live.updated)+(live.updated_by?' · '+live.updated_by:'');
+  var h=$('dHist');h.classList.remove('skel');h.innerHTML='';if(!history.length)h.innerHTML='<div class="empty">Още няма действия през Control Center.</div>';
+  history.slice(0,5).forEach(function(x){h.appendChild(histItem(x,true))})}
+function histItem(x,short){var d=el('div',{class:'item'});var ch=(x.changes||[]).slice(0,short?3:40);
+  d.innerHTML='<div class="row"><span class="t">'+esc(x.title||x.op)+'</span><span class="sp"></span><span class="pill p-dim">версия '+esc(x.rev)+'</span></div><div class="m">'+esc(when(x.time))+' · @'+esc(x.user)+(x.issue?' · <a href="https://github.com/'+REPO+'/issues/'+(+x.issue)+'" target="_blank" rel="noopener">заявка #'+(+x.issue)+'</a>':'')+'</div>'+
+  (ch.length?'<ul>'+ch.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+((x.changes||[]).length>ch.length?'<li>…</li>':'')+'</ul>':'')+((x.notes||[]).length&&!short?'<div class="m">'+x.notes.map(esc).join('<br>')+'</div>':'');return d}
+function checks(){var out=[],box=$('dChecks');function add(ok,t,s){out.push('<div class="chk"><span class="i">'+(ok===true?'✅':ok===false?'❌':'⚠️')+'</span><div><div>'+t+'</div>'+(s?'<div class="hint">'+s+'</div>':'')+'</div></div>')}
+  add(true,'Настройките на сайта се четат','site.json · версия '+esc(live.rev));
+  var p1=gh('/actions/workflows/pages.yml/runs?per_page=1').then(function(d){var r=d.workflow_runs&&d.workflow_runs[0];if(!r)return add(null,'Няма данни за публикуването');
+      var ok=r.status!=='completed'?null:r.conclusion==='success';add(ok,'Публикуване на сайта: '+(r.status!=='completed'?'в момента върви':ok?'успешно':'неуспешно ('+esc(r.conclusion)+')'),when(r.updated_at)+' · <a href="'+esc(r.html_url)+'" target="_blank" rel="noopener">подробности</a>');return ok}).catch(function(e){add(null,'Публикуване: няма данни',esc(e.message))});
+  var p2=loadReleases().then(function(){ED.forEach(function(e){var x=live.editions[e[0]];if(!x||x.status!=='available')return;var name=(x.iso_url||'').split('/').pop(),tag=(x.iso_url||'').split('/').slice(-2)[0];
+      var r=releases.filter(function(r){return r.tag_name===tag})[0];var a=r&&(r.assets||[]).filter(function(a){return a.name===name})[0];
+      add(!!a,esc(e[1])+': ISO файлът '+(a?'съществува':'ЛИПСВА')+' в GitHub',esc(name)+(a&&x.iso_size&&a.size!==x.iso_size?' · размерът се различава':''))})}).catch(function(e){add(null,'Releases: няма данни',esc(e.message))});
+  var p3=gh('/issues?state=open&per_page=30').then(function(d){var n=d.filter(function(i){return /^\[zenys-admin\]/.test(i.title)}).length;if(n)add(null,n+' заявки чакат обработка в GitHub','Обикновено отнема под минута.')}).catch(function(){});
+  Promise.all([p1,p2,p3]).then(function(){box.classList.remove('skel');box.innerHTML=out.join('');var bad=/❌/.test(box.innerHTML),warn=/⚠️/.test(box.innerHTML);
+    var pill=$('sitePill');pill.className='pill '+(bad?'p-bad':warn?'p-warn':'p-ok');pill.textContent=bad?'● Проблем':warn?'● Внимание':'● Всичко работи'})}
+function loadReleases(){if(releases)return Promise.resolve(releases);return gh('/releases?per_page=30').then(function(d){releases=d;fillReleaseLists();downloads();return d})}
+function downloads(){var per={home:0,pro:0,lite:0},tot=0;releases.forEach(function(r){ED.forEach(function(e){var re=e[0]==='home'?/^zenys-os-\d[\d.]*-amd64\.iso$/:new RegExp('^zenys-os-'+e[0]+'-\\d[\\d.]*-amd64\\.iso$');
+    (r.assets||[]).forEach(function(a){if(re.test(a.name)){per[e[0]]+=a.download_count;tot+=a.download_count}})})});
+  $('dDl').textContent=num(tot);$('dDlS').textContent='Home '+num(per.home)+' · Pro '+num(per.pro)+' · Lite '+num(per.lite)+' · източник: GitHub Releases';
+  var lr=releases.filter(function(r){return !r.draft&&!r.prerelease})[0];if(lr){$('dRel').textContent=lr.tag_name;$('dRelS').innerHTML=esc(day(lr.published_at))+' · <a href="'+esc(lr.html_url)+'" target="_blank" rel="noopener">в GitHub</a>'}}
+
+// ---- история и връщане
+var versionsLoaded=false;
+function buildHistory(){var h=$('hList');h.classList.remove('skel');h.innerHTML='';if(!history.length)h.innerHTML='<div class="empty">Още няма действия през Control Center.</div>';history.forEach(function(x){h.appendChild(histItem(x,false))})}
+function loadVersions(){if(versionsLoaded)return;var box=$('hVers');gh('/commits?path=docs/site.json&per_page=20').then(function(cs){versionsLoaded=true;box.classList.remove('skel');box.innerHTML='';
+  if(!cs.length){box.innerHTML='<div class="empty">Няма стари версии.</div>';return}
+  cs.forEach(function(c,i){var d=el('div',{class:'item'});d.innerHTML='<div class="row"><span class="t">'+esc(c.commit.message.split('\n')[0])+'</span></div><div class="m mono">'+esc(c.sha.slice(0,7))+' · '+esc(when(c.commit.committer.date))+'</div>';
+    var r=el('div',{class:'row',style:'margin-top:8px'});var pv=el('button',{class:'btn ghost sm',type:'button'},'👁 Преглед');pv.onclick=function(){fetch(RAW+'/'+c.sha+'/docs/site.json').then(function(r){return r.json()}).then(function(cfg){openPreview(cfg,'версията от '+when(c.commit.committer.date))}).catch(function(){toast('Тази версия не може да се зареди.')})};r.appendChild(pv);
+    if(i===0)r.appendChild(el('span',{class:'pill p-ok'},'сегашна'));else{var rb=el('button',{class:'btn red sm',type:'button'},'⏪ Върни тази версия…');rb.onclick=function(){publish({v:1,op:'rollback',sha:c.sha},['Връщане на настройките към версията от '+when(c.commit.committer.date)+' ('+c.sha.slice(0,7)+')'],'Връщане към '+c.sha.slice(0,7),true)};r.appendChild(rb)}
+    d.appendChild(r);box.appendChild(d)})}).catch(function(e){box.classList.remove('skel');box.innerHTML='<div class="box warn">'+esc(e.message)+'</div>'})}
+
+// ---- администратори
+var admins=null,admDraft=null;
+function loadAdmins(){if(admins){renderAdm();return}fetch(RAW+'/main/.github/zenys-admins.json?t='+Date.now()).then(function(r){return r.json()}).then(function(d){admins=(d.admins||[]).slice();admDraft=admins.slice();renderAdm()}).catch(function(){$('admList').innerHTML='<div class="box warn">Списъкът не може да се зареди.</div>'})}
+function renderAdm(){var b=$('admList');b.classList.remove('skel');b.innerHTML='';admDraft.forEach(function(a){var d=el('div',{class:'item row'});d.innerHTML='<span class="t">@'+esc(a)+'</span>'+(a.toLowerCase()===OWNER.toLowerCase()?' <span class="pill p-blue">собственик</span>':'')+'<span class="sp"></span>';
+  if(a.toLowerCase()!==OWNER.toLowerCase()){var x=el('button',{class:'btn ghost sm',type:'button'},'Премахни');x.onclick=function(){admDraft=admDraft.filter(function(y){return y!==a});renderAdm()};d.appendChild(x)}b.appendChild(d)});
+  $('admSave').disabled=JSON.stringify(admDraft)===JSON.stringify(admins)}
+$('admAdd').onclick=function(){var v=$('admNew').value.trim().replace(/^@/,''),e=$('admErr');if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v)){e.textContent='Невалидно потребителско име в GitHub.';e.style.display='block';return}
+  e.style.display='none';if(admDraft.map(function(x){return x.toLowerCase()}).indexOf(v.toLowerCase())<0&&admDraft.length<10)admDraft.push(v);$('admNew').value='';renderAdm()};
+$('admSave').onclick=function(){publish({v:1,op:'admins',admins:admDraft},['Администратори: '+admins.join(', ')+' → '+admDraft.join(', ')],'Администратори',true)};
+
+// ---- визуален преглед (същият сайт в рамка; настройките се подават само от тази страница)
+var prevCfg=null,prevReady=false;
+function openPreview(cfg,what){prevCfg=cfg;$('prevWhat').textContent=what;$('mPrev').classList.add('on');var f=$('prevIf');
+  if(f.src.indexOf('preview')<0){prevReady=false;f.src='../?nosplash&preview'}else pushPreview(true)}
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='zenys-preview-ready'){prevReady=true;pushPreview(true)}});
+function pushPreview(force){if(!prevReady||!$('mPrev').classList.contains('on'))return;if(!force&&prevCfg!==draft)return;$('prevIf').contentWindow.postMessage({type:'zenys-preview',config:clone(prevCfg)},location.origin)}
+document.querySelectorAll('[data-dev]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-dev]').forEach(function(x){x.classList.toggle('on',x===b)});$('prevFrame').classList.toggle('phone',b.dataset.dev==='phone')}});
+$('prevDl').onclick=function(){try{$('prevIf').contentWindow.document.getElementById('download').scrollIntoView({behavior:'smooth'})}catch(e){}};
+
+// ---- публикуване: заявка в GitHub (без ключ в браузъра)
+function b64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)}
+function encode(obj){var js=new TextEncoder().encode(JSON.stringify(obj));
+  if(!window.CompressionStream)return Promise.resolve('js:'+b64(js));
+  var cs=new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'));return new Response(cs).arrayBuffer().then(function(b){return 'gz:'+b64(new Uint8Array(b))})}
+var pending=null;
+function publish(req,lines,short,danger){var id=Math.random().toString(16).slice(2,6);
+  $('pubList').innerHTML=lines.map(function(l){return '<div class="item">'+esc(l)+'</div>'}).join('');
+  var stop=lines.some(function(l){return /: статус: .*→ (Спряна|Поддръжка|В разработка)/.test(l)}),go=lines.some(function(l){return /: статус: .*→ Налична/.test(l)});
+  $('pubWarn').innerHTML=(stop?'<div class="box bad" style="margin-bottom:10px">⏸ <b>Спиране на изтегляне.</b> Посетителите няма да могат да изтеглят това издание, докато не го включиш отново.</div>':'')+
+    (go?'<div class="box ok" style="margin-bottom:10px">▶ <b>Публикуване на изтегляне.</b> Провери линка към ISO файла и версията.</div>':'')+(danger&&!stop&&!go?'<div class="box warn" style="margin-bottom:10px">Това действие сменя настройките на целия сайт.</div>':'');
+  $('pubStep1').hidden=false;$('pubStep2').hidden=true;$('pubOk').checked=false;var go2=$('pubGo');go2.setAttribute('aria-disabled','true');go2.href='#';go2.style.opacity=.5;
+  var title='[zenys-admin] '+short+' · '+id;
+  var body='**Заявка от Zenys Control Center** (#'+id+')\n\nПромени:\n'+lines.slice(0,15).map(function(l){return '- '+(l.length>110?l.slice(0,107)+'…':l)}).join('\n')+(lines.length>15?'\n- … и още '+(lines.length-15):'')+
+    '\n\n> Натисни зеления бутон **Create** отдолу, за да изпратиш заявката. Прилага се само ако си администратор на сайта.\n\n```zenys\n';
+  encode(req).then(function(data){var url='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body+data.replace(/(.{76})/g,'$1\n')+'\n```\n');
+    if(url.length>30000){$('pubWarn').innerHTML+='<div class="box bad">Промените са твърде много наведнъж. Публикувай ги на части.</div>';return}
+    pending={id:id,url:url,expectRev:live.rev+1,started:Date.now()};go2.dataset.url=url;sync()});
+  function sync(){var ok=$('pubOk').checked&&pending&&pending.id===id;go2.setAttribute('aria-disabled',ok?'false':'true');go2.style.opacity=ok?1:.5;go2.href=ok?pending.url:'#'}
+  $('pubOk').onchange=sync;$('mPub').classList.add('on')}
+$('pubGo').addEventListener('click',function(e){if(this.getAttribute('aria-disabled')==='true'){e.preventDefault();toast('Първо отметни, че си прегледал промените.');return}
+  $('pubStep1').hidden=true;$('pubStep2').hidden=false;watch()});
+$('dockPub').onclick=function(){var c=changes();if(!c.length)return;var er=errors();if(Object.keys(er).length){toast('Поправи полетата в червено.');return}
+  var patch={};c.forEach(function(p){var v=get(draft,p);if(p.indexOf('texts.')===0&&v==null)v='';patch[p]=v});
+  var lines=c.map(function(p){return label(p)+': '+show(p,get(live,p))+' → '+show(p,get(draft,p))});
+  var short=c.length===1?label(c[0])+' → '+show(c[0],get(draft,c[0])):c.length+' промени';publish({v:1,op:'update',base_rev:live.rev,patch:patch},lines,short.slice(0,80))};
+$('dockUndo').onclick=function(){if(!confirm('Да откажа ли всички непубликувани промени?'))return;draft=clone(live);syncInputs();refreshDock();toast('Промените са отказани.')};
+function status(html,cls){var s=$('pubStatus');s.className='box '+(cls||'info');s.innerHTML=html}
+function watch(){var p=pending,tries=0;if(!p)return;status('⏳ Чакам заявката в GitHub… Натисни <b>„Create“</b> в отворената страница.');
+  (function find(){if(pending!==p)return;tries++;if(Date.now()-p.started>15*60000){status('Не виждам заявката. Ако си я изпратил, провери в GitHub дали има отговор.','warn');return}
+    gh('/issues?state=all&sort=created&direction=desc&per_page=10',true).then(function(list){var is=list.filter(function(i){return i.title.indexOf('· '+p.id)>0})[0];
+      if(!is){setTimeout(find,20000);return}$('pubIssue').href=is.html_url;$('pubIssue').hidden=false;
+      if(is.state!=='closed'){status('⚙️ Заявката е получена (#'+is.number+'). Проверявам и прилагам…');setTimeout(find,15000);return}
+      gh('/issues/'+is.number+'/comments',true).then(function(cs){var last=cs[cs.length-1],t=last?last.body:'';
+        if(/^✅/.test(t)){status('✅ Приложено! Сайтът се публикува… (около 2–3 минути)','ok');localStorage.removeItem('zcc-draft');waitSite(p)}
+        else status('❌ '+esc(t.replace(/^❌\s*/,'').replace(/\*\*/g,'')).replace(/\n/g,'<br>'),'bad')})}).catch(function(e){status(esc(e.message)+' Ще опитам пак…','warn');setTimeout(find,30000)})})()}
+function waitSite(p){var n=0;(function poll(){n++;local('../site.json').then(function(c){if(c.rev>=p.expectRev){status('✅ Готово: промяната вече е на сайта (версия '+c.rev+').','ok');pending=null;init(true)}else if(n<40)setTimeout(poll,10000);else status('Приложено е, но сайтът още не е обновен. Провери след малко.','warn')}).catch(function(){setTimeout(poll,15000)})})()}
+
+// ---- старт
+function init(fresh){Promise.all([local('../site.json'),local('../site-history.json').catch(function(){return []})]).then(function(r){live=r[0];history=r[1]||[];
+    var saved=null;try{saved=JSON.parse(localStorage.getItem('zcc-draft')||'null')}catch(e){}
+    draft=clone(live);draft.texts=draft.texts||{};
+    if(!fresh&&saved&&saved.rev===live.rev&&saved.draft){draft=saved.draft;toast('Върнах непубликуваните ти промени от последния път.')}
+    if(fresh)versionsLoaded=false;
+    buildEditions();buildMessages();buildDesign();buildHistory();syncInputs();refreshDock();dash();checks()})
+  .catch(function(){$('sitePill').className='pill p-bad';$('sitePill').textContent='● Сайтът не отговаря';$('dChecks').innerHTML='<div class="box bad">Настройките на сайта (site.json) не могат да се заредят.</div>'})}
+// сегашните текстове от главната страница (за подсказка в празните полета)
+fetch('../?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('[data-zt]').forEach(function(e){defaults[e.dataset.zt]=e.textContent.trim().replace(/\s+/g,' ')});if(draft)buildDesign(),syncInputs(),refreshDock()}).catch(function(){});
+if(hadOldKey)$('oldKey').innerHTML='<div class="box warn" style="margin-bottom:16px">🔑 Старият GitHub ключ от предишната страница беше <b>изтрит от това устройство</b>. Изтрий го и в GitHub, вече не е нужен: <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>.</div>';
+addEventListener('beforeunload',function(e){if(draft&&live&&changes().length){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(function(m){m.classList.remove('on')})});
+var start=(location.hash||'').slice(1);init();if(start&&$('t-'+start))tab(start);
 })();
 </script>
 </body>

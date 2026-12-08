@@ -1,0 +1,94 @@
+name: Zenys Control Center
+
+# Страницата за управление (docs/admin/) не съдържа никакъв ключ. Тя отваря issue
+# със заявката, а тази задача я проверява и прилага с вградения GITHUB_TOKEN,
+# който съществува само тук, в GitHub Actions.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write   # запис на docs/site.json и историята
+  issues: write     # коментар и затваряне на заявката
+  actions: write    # пускане на публикуването на сайта
+
+concurrency:
+  group: zenys-site-admin
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: startsWith(github.event.issue.title, '[zenys-admin]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # за връщане към стари версии на настройките
+
+      - name: Проверка и прилагане на заявката
+        id: apply
+        env:
+          # текстът на issue-то е чужд вход: подава се само като променлива, никога в командата
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RESULT: ${{ runner.temp }}/result.json
+        run: |
+          python3 tools/site-admin.py process
+          ok=$(python3 -c 'import json,os;print("true" if json.load(open(os.environ["RESULT"]))["ok"] else "false")')
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
+      - name: Запис в хранилището
+        if: steps.apply.outputs.ok == 'true'
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+        run: |
+          git config user.name "zenys-control-center[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/site.json docs/site-history.json .github/zenys-admins.json
+          git commit -m "Сайт: настройки от Control Center (#${ISSUE_NUMBER}, @${ISSUE_USER})"
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && break
+            git pull --rebase origin main
+          done
+
+      - name: Публикуване на сайта
+        if: steps.apply.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # записът с GITHUB_TOKEN не пуска сам публикуването, затова се пуска изрично
+        run: gh workflow run pages.yml --ref main -R "${{ github.repository }}"
+
+      - name: Отговор в заявката
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ runner.temp }}/result.json
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/comment.md"
+          import json, os
+          try:
+              r = json.load(open(os.environ["RESULT"]))
+          except Exception:
+              r = {"ok": False, "error": "Заявката не можа да се обработи."}
+          if r.get("ok"):
+              print(f"✅ **{r['title']}**: приложено (версия на настройките {r['rev']}).\n")
+              for c in r.get("changes", []):
+                  print(f"- {c}")
+              for n in r.get("notes", []):
+                  print(f"\n{n}")
+              print("\nСайтът се публикува: промяната ще се вижда след около 2–3 минути.")
+          else:
+              print(f"❌ **Отказано.** {r.get('error', '')}\n\nНищо не е променено на сайта.")
+          PY
+          gh issue comment "$NUM" -R "${{ github.repository }}" --body-file "$RUNNER_TEMP/comment.md"
+          if [ "${{ steps.apply.outputs.ok }}" = true ]; then
+            gh issue close "$NUM" -R "${{ github.repository }}" --reason completed
+          else
+            gh issue close "$NUM" -R "${{ github.repository }}" --reason "not planned"
+          fi
