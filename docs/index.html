@@ -100,6 +100,9 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 summary{cursor:pointer;font-weight:700;font-size:17px}
 details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
+.btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
+.paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
+.paused-note[hidden],.zp-off[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-pro-info[hidden]{display:none!important}
 .download .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
@@ -194,6 +197,23 @@ form.report .btn{border:0;cursor:pointer;justify-self:start;font-family:inherit}
 
 @media (prefers-reduced-motion:reduce){.showcase img.on{transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}header.hero canvas{display:none}}
+/* ---------- червеният Зени: изтеглянето е спряно заради бъг ---------- */
+body.zp-home .hero .cta.bugcta{position:relative;margin-top:96px;isolation:isolate}
+.bugcta>.btn{position:relative;z-index:2}
+.bugzeni{position:absolute;left:54%;top:0;width:96px;height:106px;margin-left:-48px;z-index:1;pointer-events:none;transform:translateY(40px);animation:bzpeek 1s cubic-bezier(.2,1.4,.4,1) 2.4s forwards}
+.bugzeni svg{width:100%;height:100%;overflow:visible}
+@keyframes bzpeek{to{transform:translateY(-70px)}}
+.bz-body{animation:zbob 2.4s ease-in-out 3.4s infinite;transform-origin:60px 120px}
+.bz-arm{transform-origin:96px 78px;transform-box:view-box;animation:bzwave 3.6s ease-in-out 3.4s infinite}
+@keyframes bzwave{0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(-34deg)}20%{transform:rotate(6deg)}}
+.bz-pupil{animation:bzlook 5s ease-in-out 3.4s infinite}
+@keyframes bzlook{0%,30%,100%{transform:translateX(0)}40%,60%{transform:translateX(-3px)}70%,90%{transform:translateX(3px)}}
+.bz-drop{animation:bzdrop 2.4s ease-in 3.4s infinite;opacity:0}
+@keyframes bzdrop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+.bz-say{position:absolute;left:88px;top:-6px;white-space:nowrap;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#c4122a;font-size:14px;font-weight:800;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);opacity:0;transform:scale(.8);transform-origin:0 100%;animation:bzsay .4s cubic-bezier(.2,1.4,.4,1) 3.2s forwards}
+@keyframes bzsay{to{opacity:1;transform:none}}
+@media (max-width:640px){body.zp-home body.zp-home .hero .cta.bugcta{margin-top:120px}.bugzeni{left:36%}.bz-say{left:-14px;top:-44px;border-radius:14px 14px 14px 4px;font-size:13px}}
+.bugzeni{display:none}body.zp-home .bugzeni{display:block}
 /* ---------- Зени, талисманът ---------- */
 #zeni{position:fixed;right:22px;bottom:18px;z-index:40;width:118px;height:132px;cursor:pointer;transform:translateY(170px);transition:transform .8s cubic-bezier(.2,1.4,.4,1);-webkit-tap-highlight-color:transparent}
 #zeni.on{transform:none}
@@ -461,7 +481,24 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
     <div class="sun"><img class="logo" src="assets/logo-z.png" alt="Логото на Zenys OS" width="132" height="132"></div>
     <h1 id="title" aria-label="Zenys OS Home">Zenys <span class="os">OS</span></h1>
     <div class="edition fadeup" style="animation-delay:1s"><span>Home</span> версия 2.0.2</div>
-    <div class="cta fadeup" style="animation-delay:1.5s">
+    <div class="cta fadeup bugcta" style="animation-delay:1.5s">
+      <div class="bugzeni" aria-hidden="true">
+        <svg viewBox="0 0 120 132">
+          <defs><linearGradient id="bzg" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#ff3b4e"/><stop offset="1" stop-color="#ff9a3b"/></linearGradient>
+          <radialGradient id="bzs" cx=".35" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+          <g class="bz-body">
+            <path class="bz-arm" d="M96 78q16-6 18-22" stroke="#ff9a3b" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M24 80q-14 6-14 20" stroke="#ff3b4e" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <circle cx="60" cy="72" r="44" fill="url(#bzg)"/><circle cx="60" cy="72" r="44" fill="url(#bzs)"/>
+            <path d="M38 46l13-6M82 46l-13-6" stroke="#5a0b14" stroke-width="4" stroke-linecap="round"/>
+            <g><ellipse cx="45" cy="64" rx="11" ry="13" fill="#fff"/><circle class="bz-pupil" cx="45" cy="67" r="6" fill="#1a0b10"/><circle cx="47" cy="63" r="2" fill="#fff"/></g>
+            <g><ellipse cx="75" cy="64" rx="11" ry="13" fill="#fff"/><circle class="bz-pupil" cx="75" cy="67" r="6" fill="#1a0b10"/><circle cx="77" cy="63" r="2" fill="#fff"/></g>
+            <path d="M50 92q10-8 20 0" stroke="#1a0b10" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+            <path class="bz-drop" d="M96 46q5 8 0 11q-5-3 0-11z" fill="#9fd8ff"/>
+          </g>
+        </svg>
+        <span class="bz-say" id="bz-say">Бъг! 🐞 Скоро ще се върнем</span>
+      </div>
       <a class="btn main pulse" href="#download">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Изтегли Zenys Home
@@ -651,8 +688,10 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
   <div class="wrap">
     <h2>Изтегли Zenys OS Home</h2>
     <p class="sub" style="margin-left:auto;margin-right:auto">Версия 2.0.2 „Изгрев“ – за всеки ден: интернет, офис, музика, видео и игри. Заедно с SHA-256 сумата за проверка.</p>
+    <div class="paused-note" id="zp-note" role="status" hidden></div>
     <div class="cta">
-      <a class="btn main" href="https://github.com/Nakataz6/zenys-os/releases/latest">
+      <span class="btn main paused zp-off" id="zp-home-off" aria-disabled="true" hidden>⏸ Изтеглянето е временно спряно</span>
+      <a class="btn main" id="zp-home" href="https://github.com/Nakataz6/zenys-os/releases/latest">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         Изтегли Zenys Home 2.0.2
       </a>
@@ -670,11 +709,12 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
           <li>Node.js и Arduino IDE с една отметка от „Zenys Pro Инструменти“</li>
         </ul>
         <div class="pro-walls" aria-label="Тапетите на Pro"><img src="assets/pro/neon.jpg" alt="Неон" loading="lazy"><img src="assets/pro/aurora.jpg" alt="Аврора" loading="lazy"><img src="assets/pro/grid.jpg" alt="Мрежа" loading="lazy"><img src="assets/pro/orbit.jpg" alt="Орбита" loading="lazy"><img src="assets/pro/code.jpg" alt="Код" loading="lazy"></div>
-        <a class="btn pro" href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso">
+        <span class="btn pro paused zp-off" id="zp-pro-off" aria-disabled="true" hidden>⏸ Изтеглянето е временно спряно</span>
+        <a class="btn pro" id="zp-pro" href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           Изтегли Zenys Pro 2.0.2
         </a>
-        <small>ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
+        <small id="zp-pro-info">ISO, около 2 GB · <a href="https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso.sha256">SHA-256 сума</a> · препоръчано 8 GB RAM</small>
       </div>
     </div>
     <div class="pro-shots-h">
@@ -884,7 +924,7 @@ lb.addEventListener('click',e=>{if(e.target!==lb.querySelector('img'))lb.close()
   if(!ok){z.classList.add('on');setTimeout(()=>{act('wave');say('Здрасти! Аз съм Зени 👋 Натисни ме, ако имаш въпрос!',5000);ti=1},900)}},2600));
 
  // ---------- чат със Зени (отговорите са написани предварително, без интернет) ----------
- const KB=[
+ const KB=window.zKB=[
   {k:['здрав','здрасти','хей','привет','добър ден','добро утро','добър вечер','hello','hi'],a:'Здрасти! 👋 Аз съм Зени. Питай ме как се инсталира Zenys, ще върви ли на твоя компютър, за игри, драйвери и каквото още искаш.'},
   {k:['благодар','мерси','10x','супер','яко','браво'],a:'Моля! 💛 Ако имаш още въпроси, тук съм.'},
   {k:['кой си','ти кой','ти какво','зени','човече','бот','ai','изкуствен'],a:'Аз съм Зени, талисманът на Zenys OS 😊 Знам отговорите на най-честите въпроси за системата. Ако не знам нещо, ще те пратя към формата „Проблем?“, където отговаря човек.'},
@@ -978,6 +1018,21 @@ document.querySelectorAll('.faq-chips button').forEach(function(b){b.addEventLis
   document.querySelectorAll('.faq-chips button').forEach(function(x){x.classList.toggle('on',x===b)});
   document.querySelectorAll('.faq-cat').forEach(function(g){g.classList.toggle('hide',c!=='all'&&g.dataset.cat!==c)});
 })});
+</script>
+<script>
+/* Статус на изтеглянето: управлява се от страницата /admin/ (файлът status.json) */
+(function(){
+fetch('status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){
+  if(!st)return;var $=function(i){return document.getElementById(i)};
+  var h=!!st.paused_home,p=!!st.paused_pro,msg=(st.message||'').trim();
+  document.body.classList.toggle('zp-home',h);
+  if(st.bubble)$('bz-say').textContent=st.bubble;
+  $('zp-home').hidden=h;$('zp-home-off').hidden=!h;
+  $('zp-pro').hidden=p;$('zp-pro-off').hidden=!p;$('zp-pro-info').hidden=p;
+  if((h||p)&&msg){$('zp-note').textContent=msg;$('zp-note').hidden=false}
+  if(h&&window.zKB){window.zKB.forEach(function(e){if(e.k[0]==='изтегл')e.a='Изтеглянето е временно спряно ⏸ '+(msg||'Оправяме проблем и скоро ще се върнем.')})}
+}).catch(function(){});
+})();
 </script>
 </body>
 </html>

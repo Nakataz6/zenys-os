@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Zenys OS · Управление на сайта</title>
+<link rel="icon" href="../assets/favicon.png">
+<style>
+:root{--bg:#070d1d;--panel:#0f1830;--line:#22304f;--text:#eaf0ff;--dim:#9aa8c7;--blue:#3b8cff;--orange:#ff8c28;--red:#ff3b4e;--green:#2ecc71}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#16264d,transparent),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h1 b{background:linear-gradient(90deg,var(--blue),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px;margin-bottom:16px}
+.card h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-weight:600;margin:10px 0 6px}
+input[type=text],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0a1226;color:var(--text);font:inherit}
+textarea{min-height:90px;resize:vertical}
+small,.hint{color:var(--dim);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--blue),#5aa2ff)}
+.btn.red{background:linear-gradient(90deg,var(--red),var(--orange))}
+.btn.green{background:linear-gradient(90deg,#1fa65a,var(--green))}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn:disabled{opacity:.5;cursor:wait}
+.ed{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#0a1226}
+.ed b{font-size:17px}
+.state{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px}
+.state.on{background:rgba(46,204,113,.15);color:var(--green)}
+.state.off{background:rgba(255,59,78,.15);color:#ff7b88}
+.sw{position:relative;width:58px;height:32px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--green);transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:24px;height:24px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--red)}
+.sw input:checked+span:before{transform:translateX(26px)}
+#log{margin-top:12px;padding:12px;border-radius:10px;background:#0a1226;border:1px solid var(--line);white-space:pre-wrap;font-size:14px;display:none}
+#log.show{display:block}
+a{color:#7fb3ff}
+ol{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Управление на <b>Zenys OS</b></h1>
+  <p class="sub">Оттук спираш и пускаш изтеглянето на <a href="../" target="_blank" rel="noopener">главния сайт</a>. Когато е спряно, там се показва червеният Зени и твоето съобщение.</p>
+
+  <div class="card">
+    <h2>📡 Сега на сайта</h2>
+    <div class="ed"><b>🏠 Zenys Home</b><span class="state" id="live-home">…</span></div>
+    <div class="ed"><b>💜 Zenys Pro</b><span class="state" id="live-pro">…</span></div>
+    <small id="live-info"></small>
+  </div>
+
+  <div class="card">
+    <h2>🔑 Ключ за достъп</h2>
+    <label for="tok">GitHub ключ (token)</label>
+    <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
+    <div class="row" style="margin-top:8px"><label style="margin:0;font-weight:400"><input type="checkbox" id="remember"> Запомни ключа на това устройство</label></div>
+    <details style="margin-top:10px"><summary class="hint">Как се прави ключ? (веднъж)</summary>
+      <ol class="hint">
+        <li>Влез в GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+        <li>Repository access: <b>Only select repositories</b> → <b>zenys-os</b>.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Нищо друго.</li>
+        <li>Копирай ключа и го постави тук. Никога не го пращай на никого.</li>
+      </ol>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⏸ Изтегляне</h2>
+    <div class="ed"><span><b>🏠 Home</b><br><small>червено = спряно</small></span><label class="sw"><input type="checkbox" id="p-home"><span></span></label></div>
+    <div class="ed"><span><b>💜 Pro</b><br><small>червено = спряно</small></span><label class="sw"><input type="checkbox" id="p-pro"><span></span></label></div>
+    <label for="msg">Съобщение до посетителите</label>
+    <textarea id="msg" placeholder="Напр.: Открихме проблем при инсталиране. Оправяме го и скоро ще пуснем нова версия."></textarea>
+    <label for="bub">Какво казва червеният Зени</label>
+    <input type="text" id="bub" maxlength="40">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="save">💾 Запази</button>
+      <button class="btn red" id="stopall">⏸ Спри всичко</button>
+      <button class="btn green" id="startall">▶ Пусни всичко</button>
+    </div>
+    <div id="log"></div>
+  </div>
+  <p class="hint">Промяната излиза на сайта за около 2–3 минути: толкова отнема публикуването му.</p>
+</div>
+<script>
+(function(){
+var REPO='Nakataz6/zenys-os',PATH='docs/status.json',API='https://api.github.com/repos/'+REPO+'/contents/'+PATH;
+var $=function(i){return document.getElementById(i)};
+var logEl=$('log');
+function log(t){logEl.textContent=t;logEl.classList.add('show')}
+function b64enc(str){var b=new TextEncoder().encode(str),s='';b.forEach(function(c){s+=String.fromCharCode(c)});return btoa(s)}
+function b64dec(b64){var s=atob(b64.replace(/\n/g,'')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new TextDecoder().decode(a)}
+function setLive(id,paused){var e=$(id);e.textContent=paused?'⏸ Спряно':'✅ Може да се тегли';e.className='state '+(paused?'off':'on')}
+var live=null;
+function fill(st){$('p-home').checked=!!st.paused_home;$('p-pro').checked=!!st.paused_pro;$('msg').value=st.message||'';$('bub').value=st.bubble||'Бъг! 🐞 Скоро ще се върнем'}
+function loadLive(first){
+  return fetch('../status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(st){
+    live=st;setLive('live-home',st.paused_home);setLive('live-pro',st.paused_pro);
+    $('live-info').textContent=st.updated?'Последна промяна: '+st.updated:'';
+    if(first)fill(st);return st;
+  }).catch(function(){$('live-info').textContent='Не успях да прочета статуса на сайта.'});
+}
+loadLive(true);
+try{var saved=localStorage.getItem('zadmin-tok');if(saved){$('tok').value=saved;$('remember').checked=true}}catch(e){}
+$('remember').addEventListener('change',function(){try{if(!this.checked)localStorage.removeItem('zadmin-tok')}catch(e){}});
+
+function hdr(){return{'Authorization':'Bearer '+$('tok').value.trim(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+function busy(on){['save','stopall','startall'].forEach(function(i){$(i).disabled=on})}
+function save(){
+  var tok=$('tok').value.trim();
+  if(!tok){log('❌ Постави GitHub ключа (виж „Как се прави ключ?“).');$('tok').focus();return}
+  try{if($('remember').checked)localStorage.setItem('zadmin-tok',tok)}catch(e){}
+  var now=new Date(),st={
+    paused_home:$('p-home').checked,paused_pro:$('p-pro').checked,
+    message:$('msg').value.trim(),bubble:$('bub').value.trim()||'Бъг! 🐞 Скоро ще се върнем',
+    updated:now.toLocaleString('bg-BG')
+  };
+  if((st.paused_home||st.paused_pro)&&!st.message)st.message='Открихме проблем и го оправяме. Скоро изтеглянето ще бъде отново достъпно.';
+  busy(true);log('⏳ Записвам…');
+  fetch(API+'?ref=main',{headers:hdr(),cache:'no-store'}).then(function(r){
+    if(r.status===401)throw new Error('Ключът е грешен или е изтекъл.');
+    if(r.status===403||r.status===404)throw new Error('Ключът няма право да пише в zenys-os (нужно е Contents: Read and write).');
+    if(!r.ok)throw new Error('GitHub отговори с грешка '+r.status+'.');
+    return r.json();
+  }).then(function(cur){
+    var what=(st.paused_home||st.paused_pro)?'спряно изтегляне ('+[st.paused_home?'Home':'',st.paused_pro?'Pro':''].filter(Boolean).join(', ')+')':'изтеглянето е достъпно';
+    return fetch(API,{method:'PUT',headers:hdr(),body:JSON.stringify({
+      message:'Сайт: '+what+' (от страницата за управление)',
+      content:b64enc(JSON.stringify(st,null,2)+'\n'),sha:cur.sha,branch:'main'})});
+  }).then(function(r){
+    if(r.status===409)throw new Error('Някой друг току-що промени статуса. Презареди страницата и опитай пак.');
+    if(r.status===401||r.status===403||r.status===404)throw new Error('Ключът няма право да пише в zenys-os (нужно е Contents: Read and write).');
+    if(!r.ok)throw new Error('GitHub отговори с грешка '+r.status+'.');
+    log('✅ Записано! Сайтът се публикува, след около 2–3 минути промяната ще се вижда.\nЩе обновя „Сега на сайта“ сам.');
+    var tries=0,want=JSON.stringify([st.paused_home,st.paused_pro,st.message,st.bubble]);
+    var t=setInterval(function(){tries++;loadLive(false).then(function(l){
+      if(l&&JSON.stringify([!!l.paused_home,!!l.paused_pro,l.message||'',l.bubble||''])===want){clearInterval(t);log('✅ Готово: промяната вече е на сайта.')}
+      else if(tries>40){clearInterval(t);log('ℹ️ Записано е, но сайтът още не е обновен. Провери след малко.')}
+    })},15000);
+  }).catch(function(e){log('❌ '+(e.message||'Няма връзка с GitHub.'))}).finally(function(){busy(false)});
+}
+$('save').addEventListener('click',save);
+$('stopall').addEventListener('click',function(){$('p-home').checked=true;$('p-pro').checked=true;save()});
+$('startall').addEventListener('click',function(){$('p-home').checked=false;$('p-pro').checked=false;save()});
+})();
+</script>
+</body>
+</html>
