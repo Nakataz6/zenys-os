@@ -35,9 +35,14 @@ set -e
 if [ "$1" = configure ]; then
     /usr/share/zenys/apply.sh || true
 fi
+# plasma-desktop е обновен: само връщаме „Обнови работния плот“ в менюто
+if [ "$1" = triggered ]; then
+    /usr/lib/zenys/desktop-refresh-patch || true
+fi
 exit 0
 POST
 chmod 755 "$stage/DEBIAN/postinst"
+echo "interest-noawait /usr/share/plasma/plasmoids/org.kde.desktopcontainment" > "$stage/DEBIAN/triggers"
 find "$stage" -path "$stage/DEBIAN" -prune -o -type d -exec chmod 755 {} +
 deb="$OUT/zenys-desktop_${ver}_all.deb"
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb" >/dev/null

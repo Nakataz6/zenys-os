@@ -1,0 +1,10 @@
+#!/bin/sh
+# Zenys OS - връща „Обнови работния плот“ в менюто с десен бутон върху работния плот (като в Windows).
+# Plasma 6 има това действие (F5), но не го показва в менюто. Пускат го apply.sh и dpkg тригер,
+# щом plasma-desktop се обнови и върне файла.
+f=/usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml
+[ -f "$f" ] || exit 0
+[ -e /etc/zenys/no-desktop-refresh ] && exit 0
+grep -q '"refresh"' "$f" && exit 0
+sed -i 's/property var sharedActions: \["newMenu", "paste", "undo", "emptyTrash"\]/property var sharedActions: ["newMenu", "paste", "undo", "refresh", "emptyTrash"]/' "$f"
+exit 0

@@ -120,6 +120,8 @@ fi
 
 # ---- Услуги на Zenys
 systemctl enable zenys-flathub.service zenys-drivers.service zenys-boot-sound.service >/dev/null 2>&1 || true
+# „Обнови работния плот“ в менюто с десен бутон
+/usr/lib/zenys/desktop-refresh-patch || true
 # по-бързо стартиране (особено на HDD): тези две услуги не са нужни на работен плот.
 # e2scrub_reap само чисти временни снимки на e2scrub (~20 с при стартиране на HDD),
 # networkd-dispatcher е за systemd-networkd, а Zenys ползва NetworkManager.
