@@ -180,6 +180,24 @@ if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null && [
     fi
 fi
 
+# ---- Без втори екран след входа и в профилите на вече създадени потребители
+# Plasma копира облика в ~/.config/kdedefaults/ksplashrc и той е над /etc/xdg, затова
+# там остава „екран при влизане“. Еднократно: махаме го само ако е наш или Breeze
+# (ако потребителят си е избрал друг, не го пипаме).
+ks_done=/var/lib/zenys/ksplash-off
+if [ "$in_build" != 1 ] && [ ! -e "$ks_done" ]; then
+    getent passwd | while IFS=: read -r name _ uid _ _ home _; do
+        [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home/.config" ] || continue
+        for f in "$home/.config/kdedefaults/ksplashrc" "$home/.config/ksplashrc"; do
+            [ -f "$f" ] || continue
+            th="$(sed -n 's/^Theme=//p' "$f" | tail -1)"
+            case "$th" in ""|org.zenys.*|org.kde.breeze.desktop|None) ;; *) continue ;; esac
+            printf '[KSplash]\nEngine=none\nTheme=None\n' > "$f" && chown "$uid" "$f"
+        done
+    done
+    mkdir -p /var/lib/zenys && touch "$ks_done"
+fi
+
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
     update-initramfs -u >/dev/null 2>&1 || true
