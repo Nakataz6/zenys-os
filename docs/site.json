@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "rev": 4,
-  "updated": "2026-12-09T06:14:50Z",
+  "rev": 5,
+  "updated": "2026-12-09T17:13:26Z",
   "updated_by": "Nakataz6",
   "editions": {
     "home": {
       "status": "available",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-2.0.2-amd64.iso",
-      "iso_size": 2058289152,
-      "sha256": "a87ba49b8ffa44405c4364509d743c5eb769418e0f13dd2946b69e3d85b62046",
+      "iso_size": 2062456832,
+      "sha256": "86857bf2b894eae8c0d0d183e7f7d461e7e7f37a1a118f68acf02c0d62bf6723",
       "date": "2026-12-09",
       "message": "",
       "message_level": "warning"
@@ -18,8 +18,8 @@
       "status": "available",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso",
-      "iso_size": 2119874560,
-      "sha256": "a264fd0e37ef740d5ca6590f4b3d7044b53f6d10cfca95d28f1213cdabbd36a3",
+      "iso_size": 2124036096,
+      "sha256": "4355538e0bffcfe57a8044d1056f471def5e937a00acfd6cf68bfb0ab1a200ae",
       "date": "2026-12-09",
       "message": "",
       "message_level": "warning"
