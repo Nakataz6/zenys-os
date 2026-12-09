@@ -10,7 +10,7 @@ on:
       edition:
         description: 'Кое издание да се сглоби'
         type: choice
-        options: [all, home, pro, lite, lyptto, security]
+        options: [all, home-pro, home, pro, lite, lyptto, security]
         default: all
   push:
     tags: ['v*']
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: ${{ fromJSON((inputs.edition == 'home' && '["home"]') || (inputs.edition == 'pro' && '["pro"]') || (inputs.edition == 'lite' && '["lite"]') || (inputs.edition == 'lyptto' && '["lyptto"]') || (inputs.edition == 'security' && '["security"]') || '["home","pro","lite","lyptto","security"]') }}
+        edition: ${{ fromJSON((inputs.edition == 'home' && '["home"]') || (inputs.edition == 'home-pro' && '["home","pro"]') || (inputs.edition == 'pro' && '["pro"]') || (inputs.edition == 'lite' && '["lite"]') || (inputs.edition == 'lyptto' && '["lyptto"]') || (inputs.edition == 'security' && '["security"]') || '["home","pro","lite","lyptto","security"]') }}
     name: Zenys OS ${{ matrix.edition }}
     env:
       ZENYS_EDITION: ${{ matrix.edition }}
