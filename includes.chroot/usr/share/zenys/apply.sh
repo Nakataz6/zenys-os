@@ -191,11 +191,10 @@ if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null && [
     fi
 fi
 
-# ---- След паролата: тих екран (тапетът + лента) вместо черен, докато се зарежда плотът
+# ---- След паролата: направо работният плот, без екран „Добре дошли“ (по желание)
 # Plasma копира облика в ~/.config/kdedefaults/ksplashrc, който е над /etc/xdg. Еднократно
-# слагаме тихия екран на изданието там, ако е бил наш, на Breeze или изключен от нас.
-ks_done=/var/lib/zenys/ksplash-quiet
-case "$edition" in pro|lite|lyptto|security) ks_theme="org.zenys.$edition.desktop" ;; *) ks_theme=org.zenys.desktop ;; esac
+# изключваме екрана там, ако е бил наш, на Breeze или вече изключен (чужда тема не пипаме).
+ks_done=/var/lib/zenys/ksplash-none
 if [ "$in_build" != 1 ] && [ ! -e "$ks_done" ]; then
     getent passwd | while IFS=: read -r name _ uid _ _ home _; do
         [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home/.config" ] || continue
@@ -203,7 +202,7 @@ if [ "$in_build" != 1 ] && [ ! -e "$ks_done" ]; then
             [ -f "$f" ] || continue
             th="$(sed -n 's/^Theme=//p' "$f" | tail -1)"
             case "$th" in ""|org.zenys.*|org.kde.breeze.desktop|None) ;; *) continue ;; esac
-            printf '[KSplash]\nEngine=KSplashQML\nTheme=%s\n' "$ks_theme" > "$f" && chown "$uid" "$f"
+            printf '[KSplash]\nEngine=none\nTheme=None\n' > "$f" && chown "$uid" "$f"
         done
     done
     mkdir -p /var/lib/zenys && touch "$ks_done"
