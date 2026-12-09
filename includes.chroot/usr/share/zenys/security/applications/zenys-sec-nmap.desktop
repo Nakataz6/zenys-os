@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=nmap
+Comment=Сканиране на мрежи и портове
+Icon=utilities-terminal
+TryExec=nmap
+Exec=konsole -e bash -c "echo '\\$ nmap --help'; nmap --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Recon;
+NoDisplay=false

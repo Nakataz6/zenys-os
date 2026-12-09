@@ -11,7 +11,8 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "includes.chroot/usr/share/plymouth/themes")
 COLORS = {"zenys": ((255, 212, 92), (242, 140, 28)), "zenys-pro": ((167, 139, 250), (34, 211, 238)),
-          "zenys-lite": ((255, 177, 153), (232, 121, 169)), "zenys-lyptto": ((153, 246, 228), (20, 184, 166))}
+          "zenys-lite": ((255, 177, 153), (232, 121, 169)), "zenys-lyptto": ((153, 246, 228), (20, 184, 166)),
+          "zenys-security": ((187, 247, 208), (22, 163, 74))}
 S = 4  # рисуваме 4 пъти по-голямо и смаляваме, за гладки ръбове
 N, R, W = 100, 38, 8
 

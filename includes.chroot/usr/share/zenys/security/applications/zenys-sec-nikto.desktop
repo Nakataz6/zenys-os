@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=nikto
+Comment=Проверка на уеб сървъри за уязвимости
+Icon=utilities-terminal
+TryExec=nikto
+Exec=konsole -e bash -c "echo '\\$ nikto --help'; nikto --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Web;
+NoDisplay=false

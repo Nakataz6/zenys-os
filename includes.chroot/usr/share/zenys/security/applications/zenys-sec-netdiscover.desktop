@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=netdiscover
+Comment=Откриване на устройства в мрежата (ARP)
+Icon=utilities-terminal
+TryExec=netdiscover
+Exec=konsole -e bash -c "echo '\\$ netdiscover --help'; netdiscover --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Recon;
+NoDisplay=false

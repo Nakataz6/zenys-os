@@ -43,6 +43,16 @@
       "date": "2026-12-09",
       "message": "",
       "message_level": "info"
+    },
+    "security": {
+      "status": "development",
+      "version": "2.0.2",
+      "iso_url": "",
+      "iso_size": 0,
+      "sha256": "",
+      "date": "",
+      "message": "",
+      "message_level": "info"
     }
   },
   "messages": {

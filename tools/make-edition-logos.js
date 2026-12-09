@@ -52,6 +52,18 @@ const LOGOS = {
       <path d="M8 54H80C90 54 96 62 94 70C92 78 82 80 76 74C72 70 74 64 78 63" stroke-width="7"/>
       <path d="M20 72H52C60 72 64 78 62 84C60 89 54 90 50 87" stroke-width="5.5" opacity=".8"/></g>
     <circle cx="30" cy="20" r="3" fill="#ccfbf1" opacity=".8"/><circle cx="18" cy="86" r="2.4" fill="#ccfbf1" opacity=".6"/>` },
+  // Lyppo Security: щит с команден ред „>_“ и писти на платка, неоново зелено върху черно (защита и тестване)
+  security: { disc: ['#0a1d13', '#020806', '#22c55e'], theme: 'zenys-security', label: 'SECURITY', labelCol: '#86efac', glow: 'rgba(34,197,94,.8)', icon: 'zenys-security-logo', svg: `
+    <defs><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset=".5" stop-color="#22c55e"/><stop offset="1" stop-color="#14b8a6"/></linearGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1b"/><stop offset="1" stop-color="#03100a"/></linearGradient></defs>
+    <g stroke="#22c55e" stroke-width="2" stroke-linecap="round" fill="none" opacity=".75">
+      <path d="M50 2V8"/><path d="M8 30H16"/><path d="M84 30H92"/><path d="M4 30L8 30"/></g>
+    <circle cx="50" cy="2.5" r="2.4" fill="#86efac"/><circle cx="6" cy="30" r="2.4" fill="#86efac"/><circle cx="94" cy="30" r="2.4" fill="#86efac"/>
+    <path d="M50 9L84 20V46C84 69 69 84 50 92C31 84 16 69 16 46V20Z" fill="url(#f)"/>
+    <path d="M50 9L84 20V46C84 69 69 84 50 92C31 84 16 69 16 46V20Z" fill="none" stroke="url(#n)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M50 17L76 25.5V46C76 63.5 65 75.5 50 82.5" fill="none" stroke="#22c55e" stroke-width="1.4" opacity=".45"/>
+    <path d="M33 37L46 49L33 61" fill="none" stroke="#4ade80" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M51 63H67" stroke="#bbf7d0" stroke-width="6.5" stroke-linecap="round"/>` },
 };
 
 const page = (l) => `<!doctype html><meta charset="utf-8"><style>
@@ -76,6 +88,16 @@ svg{width:310px;height:310px;filter:drop-shadow(0 0 22px ${l.glow}) drop-shadow(
     await p.screenshot({ path: path.join(dir, 'zenys.png'), omitBackground: true });
     await p.screenshot({ path: path.join(site, ed + '.png'), omitBackground: true });
     console.log(ed, '->', path.join(dir, 'zenys.png'));
+    if (l.icon) {
+      const ip = await b.newPage({ viewport: { width: 512, height: 512 } });
+      await ip.setContent(page(l).replace('.box{width:440px;height:340px', '.box{width:512px;height:512px').replace('padding-top:8px', 'padding-top:0;justify-content:center')
+        .replace('svg{width:310px;height:310px;filter:drop-shadow(0 0 22px ' + l.glow + ') drop-shadow(0 10px 18px rgba(0,0,0,.45))}', 'svg{width:496px;height:496px}'));
+      await ip.waitForTimeout(150);
+      const big = path.join(ROOT, 'artwork', l.icon + '-512.png');
+      await ip.screenshot({ path: big, omitBackground: true });
+      await ip.close();
+      console.log('икона ->', big);
+    }
   }
   await b.close();
 })();

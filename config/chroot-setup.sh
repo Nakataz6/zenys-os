@@ -57,6 +57,10 @@ BACKSPACE="guess"
 EOF
 
 step "Пакети"
+# Lyppo Security: Wireshark лови трафик и без root (за потребителите в групата wireshark)
+if [ "$ZENYS_EDITION" = security ]; then
+    echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-set-selections
+fi
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /tmp/zenys/packages.list \
     | grep -vxF -f <(printf '%s\n' ${ZENYS_DROP_PACKAGES:-} __none__) | awk '!seen[$0]++')
 $APT install "${PKGS[@]}" || { dpkg --configure -a; $APT install -f; $APT install "${PKGS[@]}"; }

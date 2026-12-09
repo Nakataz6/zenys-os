@@ -3,9 +3,9 @@
 # актуализация на пакета zenys-desktop. Може да се пуска многократно.
 set -u
 in_build="${ZENYS_BUILD:-0}"
-# Издание: home, pro, lite или lyptto (записва се при сглобяването на ISO-то)
+# Издание: home, pro, lite, lyptto или security (записва се при сглобяването на ISO-то)
 edition="$(cat /etc/zenys/edition 2>/dev/null || echo home)"
-case "$edition" in pro|lite|lyptto) ;; *) edition=home ;; esac
+case "$edition" in pro|lite|lyptto|security) ;; *) edition=home ;; esac
 
 # ---- Без надписи на Ubuntu (Ubuntu си остава отдолу)
 divert_off() {   # махаме файл на друг пакет, без актуализациите да го връщат
@@ -44,6 +44,12 @@ if [ -f /usr/share/color-schemes/BreezeDark.colors ]; then
         -e 's/=49,54,59/=30,29,42/g' -e 's/=42,46,50/=24,23,34/g' -e 's/=27,30,32/=12,12,18/g' \
         -e 's/=61,174,233/=139,92,246/g' \
         /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysProDark.colors
+    # Zenys Security Dark: почти черно с неоново зелен акцент (Lyppo Security)
+    sed -e 's/^Name=.*/Name=Zenys Security Dark/' \
+        -e 's/=41,44,48/=14,20,17/g' -e 's/=32,35,38/=9,14,11/g' -e 's/=20,22,24/=4,8,6/g' \
+        -e 's/=49,54,59/=20,30,25/g' -e 's/=42,46,50/=16,24,20/g' -e 's/=27,30,32/=7,12,9/g' \
+        -e 's/=61,174,233/=34,197,94/g' \
+        /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysSecurityDark.colors
 fi
 
 # ---- Екран при стартиране
@@ -76,10 +82,11 @@ GRUB_THEME="/usr/share/grub/themes/zenys-pro/theme-unifont.txt"
 GRUB
     install -Dm644 /usr/share/zenys/pro/zenys-pro-tools.desktop /usr/local/share/applications/zenys-pro-tools.desktop
     systemctl enable zenys-pro-tools.service >/dev/null 2>&1 || true
-elif [ "$edition" = lite ] || [ "$edition" = lyptto ]; then
-    # Lite (по-леки ефекти, без търсене в съдържанието на файловете) и Lyptto (батерия,
-    # тъчпад): настройките в /etc/xdg/zenys-<издание> са с предимство пред тези на Home
-    name=Lite; [ "$edition" = lyptto ] && name=Lyptto
+elif [ "$edition" = lite ] || [ "$edition" = lyptto ] || [ "$edition" = security ]; then
+    # Lite (по-леки ефекти, без търсене в съдържанието на файловете), Lyptto (батерия,
+    # тъчпад) и Lyppo Security (тъмен облик, инструменти за сигурност):
+    # настройките в /etc/xdg/zenys-<издание> са с предимство пред тези на Home
+    name=Lite; [ "$edition" = lyptto ] && name=Lyptto; [ "$edition" = security ] && name="Lyppo Security"
     mkdir -p /usr/lib/environment.d
     echo "XDG_CONFIG_DIRS=/etc/xdg/zenys-$edition:/etc/xdg" > /usr/lib/environment.d/60-zenys-edition.conf
     echo "export XDG_CONFIG_DIRS=/etc/xdg/zenys-$edition:/etc/xdg" > /etc/profile.d/zenys-edition.sh
@@ -95,6 +102,25 @@ else
           /etc/default/grub.d/95-zenys-edition.cfg /usr/local/share/applications/zenys-pro-tools.desktop
     ln -sfn /usr/share/zenys/login-background.png /var/lib/zenys/login-background
     systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true
+fi
+
+# ---- Lyppo Security: „Lyppo Security Инструменти“, меню „Сигурност“ с подменюта и командите в него
+SEC=/usr/share/zenys/security
+if [ "$edition" = security ] && [ -d "$SEC" ]; then
+    mkdir -p /usr/local/share/applications /etc/xdg/menus/applications-merged
+    install -m644 "$SEC/zenys-security-tools.desktop" /usr/local/share/applications/zenys-security-tools.desktop
+    install -m644 "$SEC/zenys-security.menu" /etc/xdg/menus/applications-merged/zenys-security.menu
+    rm -f /usr/local/share/applications/zenys-sec-*.desktop
+    cp "$SEC"/applications/zenys-sec-*.desktop /usr/local/share/applications/
+    # Wireshark лови трафик без root за потребителите в групата wireshark
+    if [ "$in_build" != 1 ] && getent group wireshark >/dev/null; then
+        getent passwd | while IFS=: read -r name _ uid _; do
+            [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && usermod -aG wireshark "$name" 2>/dev/null || true
+        done
+    fi
+else
+    rm -f /usr/local/share/applications/zenys-security-tools.desktop /usr/local/share/applications/zenys-sec-*.desktop \
+          /etc/xdg/menus/applications-merged/zenys-security.menu
 fi
 
 # ---- Твърд диск (HDD): планировчикът BFQ веднага, без да чака рестарт
@@ -169,7 +195,7 @@ fi
 # Plasma копира облика в ~/.config/kdedefaults/ksplashrc, който е над /etc/xdg. Еднократно
 # слагаме тихия екран на изданието там, ако е бил наш, на Breeze или изключен от нас.
 ks_done=/var/lib/zenys/ksplash-quiet
-case "$edition" in pro|lite|lyptto) ks_theme="org.zenys.$edition.desktop" ;; *) ks_theme=org.zenys.desktop ;; esac
+case "$edition" in pro|lite|lyptto|security) ks_theme="org.zenys.$edition.desktop" ;; *) ks_theme=org.zenys.desktop ;; esac
 if [ "$in_build" != 1 ] && [ ! -e "$ks_done" ]; then
     getent passwd | while IFS=: read -r name _ uid _ _ home _; do
         [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home/.config" ] || continue

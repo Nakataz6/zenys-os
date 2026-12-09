@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=macchanger
+Comment=Смяна на MAC адреса
+Icon=utilities-terminal
+TryExec=macchanger
+Exec=konsole -e bash -c "echo '\\$ macchanger --help'; macchanger --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Wifi;
+NoDisplay=false

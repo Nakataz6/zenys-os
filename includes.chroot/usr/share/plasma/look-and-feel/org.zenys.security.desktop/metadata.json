@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Zenys OS" } ],
+        "Category": "",
+        "Description": "Zenys OS Lyppo Security - „Код“, тъмен облик и инструменти за сигурност",
+        "Description[bg]": "Zenys OS Lyppo Security - „Код“, тъмен облик и инструменти за сигурност",
+        "Id": "org.zenys.security.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Lyppo Security",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=binwalk
+Comment=Анализ и разопаковане на фърмуер
+Icon=utilities-terminal
+TryExec=binwalk
+Exec=konsole -e bash -c "echo '\\$ binwalk --help'; binwalk --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Forensics;
+NoDisplay=false

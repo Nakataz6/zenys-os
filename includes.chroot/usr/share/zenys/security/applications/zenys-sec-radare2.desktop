@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=radare2
+Comment=Обратно инженерство на програми
+Icon=utilities-terminal
+TryExec=r2
+Exec=konsole -e bash -c "echo '\\$ r2 --help'; r2 --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Reverse;
+NoDisplay=false

@@ -5,13 +5,18 @@ set -euo pipefail
 C=/etc/calamares
 M=$C/modules
 
-# Брандинг според изданието (Home, Pro, Lite или Lyptto)
+# Брандинг според изданието (Home, Pro, Lite, Lyptto или Lyppo Security)
 brand=zenys
 ed="$(cat /etc/zenys/edition 2>/dev/null || true)"
 [ -n "$ed" ] && [ -d "/usr/share/zenys/calamares/branding/zenys-$ed" ] && brand="zenys-$ed"
 rm -rf "$C"/branding/zenys "$C"/branding/zenys-*
 cp -r "/usr/share/zenys/calamares/branding/$brand" "$C/branding/$brand"
 sed -i "s/^branding:.*/branding: $brand/" "$C/settings.conf"
+
+# Lyppo Security: потребителят може да лови мрежов трафик с Wireshark без root
+if [ "$ed" = security ] && ! grep -q 'name: wireshark' "$M/users.conf"; then
+    sed -i 's/^    - sudo$/    - sudo\n    - name: wireshark\n      must_exist: false\n      system: true/' "$M/users.conf"
+fi
 
 # Чиста инсталация: без страницата за избор на пакети (snap и др. от Kubuntu)
 sed -i '/^  - pkgselect$/d; /contextualprocess@pkgselect_action/d; /contextualprocess@pkgselect_snap_action/d' \

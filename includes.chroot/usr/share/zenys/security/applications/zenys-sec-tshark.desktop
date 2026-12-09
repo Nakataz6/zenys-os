@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tshark
+Comment=Wireshark в терминала
+Icon=utilities-terminal
+TryExec=tshark
+Exec=konsole -e bash -c "echo '\\$ tshark --help'; tshark --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Sniff;
+NoDisplay=false

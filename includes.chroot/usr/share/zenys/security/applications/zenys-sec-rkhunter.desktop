@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=rkhunter
+Comment=Търсене на руткитове
+Icon=utilities-terminal
+TryExec=rkhunter
+Exec=konsole -e bash -c "echo '\\$ rkhunter --help'; rkhunter --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Defense;
+NoDisplay=false

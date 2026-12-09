@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenys OS Lyppo Security
+Description=Zenys OS Lyppo Security - екран при стартиране
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenys-security
+ScriptFile=/usr/share/plymouth/themes/zenys-security/zenys-security.script

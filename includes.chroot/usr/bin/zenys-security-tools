@@ -1,0 +1,246 @@
+#!/usr/bin/python3
+"""Zenys OS Lyppo Security Инструменти: групите инструменти за сигурност с отметки.
+
+Слагането и махането минава през pkexec /usr/lib/zenys/security-tools-install.
+"""
+import os
+import subprocess
+import sys
+import threading
+
+from PySide6.QtCore import QObject, Property, Signal, Slot
+from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtQml import QQmlApplicationEngine
+
+WORKER = "/usr/lib/zenys/security-tools-install"
+
+GROUPS = [
+    ("net", "Мрежа и разузнаване", "masscan, arp-scan, netdiscover, Ettercap, hping3, bettercap, dnsrecon, recon-ng, Impacket и др."),
+    ("wifi", "Wi-Fi", "Reaver, Pixiewps, Bully, MDK4, Wifite, hcxtools (Aircrack-ng вече е вътре)"),
+    ("passwords", "Пароли и хешове", "Hashcat, Crunch, CeWL, Medusa, Ncrack, Ophcrack, разбиване на ZIP/PDF/RAR (John и Hydra вече са вътре)"),
+    ("web", "Уеб приложения", "ffuf, wfuzz, WhatWeb, DIRB и OWASP ZAP (sqlmap, Nikto и Gobuster вече са вътре)"),
+    ("forensics", "Анализ и форензика", "Binwalk, Foremost, Scalpel, Sleuth Kit и Autopsy, TestDisk, YARA, ExifTool, Steghide"),
+    ("reverse", "Обратно инженерство", "radare2, GDB, ltrace, strace, EDB, Apktool и Ghidra"),
+    ("defense", "Защита и проверка на системата", "rkhunter, chkrootkit, Lynis, ClamAV, AIDE, Fail2ban"),
+    ("anon", "Поверителност и VPN", "OnionShare, MAT2 (чисти метаданни), OpenVPN, WireGuard (Tor вече е вътре)"),
+    ("exploit", "Metasploit и Exploit-DB", "Metasploit Framework (от официалното хранилище на Rapid7) и searchsploit"),
+]
+
+
+def state():
+    """Кои групи са сложени (от security-tools-install list)."""
+    on = {}
+    try:
+        out = subprocess.run([WORKER, "list"], capture_output=True, text=True, timeout=20).stdout
+        for line in out.splitlines():
+            parts = line.split("|")
+            if len(parts) >= 2:
+                on[parts[0]] = parts[1] == "1"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return on
+
+
+class Backend(QObject):
+    changed = Signal()
+    finished = Signal(bool, str)
+
+    def __init__(self):
+        super().__init__()
+        self._busy = False
+        self._status = ""
+        self._items = []
+        self.refresh()
+
+    def refresh(self):
+        on = state()
+        self._items = [{"key": k, "name": n, "desc": d, "installed": on.get(k, False)}
+                       for k, n, d in GROUPS]
+        self.changed.emit()
+
+    @Property("QVariantList", notify=changed)
+    def items(self):
+        return self._items
+
+    @Property(bool, notify=changed)
+    def busy(self):
+        return self._busy
+
+    @Property(str, notify=changed)
+    def status(self):
+        return self._status
+
+    @Slot("QVariantList")
+    def apply(self, wanted):
+        wanted = set(wanted)
+        add = [i["key"] for i in self._items if i["key"] in wanted and not i["installed"]]
+        rem = [i["key"] for i in self._items if i["key"] not in wanted and i["installed"]]
+        if not add and not rem:
+            self._status = "Няма промени."
+            self.changed.emit()
+            return
+        steps = []
+        if add:
+            steps.append(f"{WORKER} install {' '.join(add)}")
+        if rem:
+            steps.append(f"{WORKER} remove {' '.join(rem)}")
+        self._busy = True
+        self._status = "Работя… Това може да отнеме няколко минути."
+        self.changed.emit()
+
+        def run():
+            ok = subprocess.run(["pkexec", "/bin/sh", "-c", " && ".join(steps)]).returncode == 0
+            if ok:
+                msg = "Готово ✅ Инструментите са в менюто → Сигурност, или в Терминала."
+                if "net" in add or "wifi" in add:
+                    msg += " Излез и влез отново, за да важат новите права."
+            else:
+                msg = "Нещо не стана. Провери интернета и опитай пак."
+            self.finished.emit(ok, msg)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    @Slot(bool, str)
+    def _done(self, ok, msg):
+        self._busy = False
+        self._status = msg
+        self.refresh()
+
+
+QML = r'''
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: win
+    visible: true
+    width: 680; height: 680
+    minimumWidth: 520; minimumHeight: 520
+    title: "Lyppo Security Инструменти"
+
+    property var wanted: ({})
+    function syncWanted() {
+        var w = {};
+        for (var i = 0; i < backend.items.length; i++)
+            w[backend.items[i].key] = backend.items[i].installed;
+        wanted = w;
+    }
+    Component.onCompleted: syncWanted()
+    Connections { target: backend; function onChanged() { if (!backend.busy) win.syncWanted() } }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 20
+        spacing: 12
+
+        RowLayout {
+            spacing: 14
+            Image { source: "file:///usr/share/icons/hicolor/128x128/apps/zenys-security-logo.png"; sourceSize.width: 96; sourceSize.height: 96; fillMode: Image.PreserveAspectFit
+                    Layout.preferredWidth: 52; Layout.preferredHeight: 52 }
+            ColumnLayout {
+                spacing: 2
+                Label { text: "Инструменти за сигурност"; font.pixelSize: 20; font.bold: true }
+                Label { text: "Основните (nmap, Wireshark, John, Hydra, Aircrack-ng, sqlmap, Tor...) вече са вътре. Отметни групите, които искаш още. Махнатата отметка ги премахва. Нужен е интернет.";
+                        wrapMode: Text.WordWrap; opacity: 0.75; Layout.fillWidth: true }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            radius: 6
+            color: "#1a22c55e"
+            border.color: "#5522c55e"
+            implicitHeight: warn.implicitHeight + 16
+            Label {
+                id: warn
+                anchors.fill: parent; anchors.margins: 8
+                wrapMode: Text.WordWrap
+                text: "⚠️ Използвай тези инструменти само върху свои системи и мрежи или с писмено разрешение от собственика. Неразрешеното проникване в чужди системи е престъпление."
+            }
+        }
+
+        Frame {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ScrollView {
+                id: scroll
+                anchors.fill: parent
+                clip: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: scroll.availableWidth
+                    spacing: 2
+                    Repeater {
+                        model: backend.items
+                        delegate: ItemDelegate {
+                            Layout.fillWidth: true
+                            enabled: !backend.busy
+                            onClicked: box.toggle()
+                            contentItem: RowLayout {
+                                spacing: 12
+                                CheckBox {
+                                    id: box
+                                    checked: !!win.wanted[modelData.key]
+                                    onToggled: { var w = Object.assign({}, win.wanted); w[modelData.key] = checked; win.wanted = w }
+                                }
+                                ColumnLayout {
+                                    spacing: 0
+                                    Layout.fillWidth: true
+                                    Label { text: modelData.name; font.bold: true }
+                                    Label { text: modelData.desc; opacity: 0.7; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                }
+                                Label {
+                                    visible: modelData.installed
+                                    text: "сложено"
+                                    color: "#22c55e"
+                                    font.pixelSize: 12
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            spacing: 10
+            BusyIndicator { running: backend.busy; visible: backend.busy
+                            Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
+            Label { text: backend.status; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Button {
+                text: "Приложи"
+                icon.name: "dialog-ok-apply"
+                highlighted: true
+                enabled: !backend.busy
+                onClicked: {
+                    var keys = [];
+                    for (var k in win.wanted) if (win.wanted[k]) keys.push(k);
+                    backend.apply(keys);
+                }
+            }
+            Button { text: "Затвори"; icon.name: "window-close"; enabled: !backend.busy; onClicked: Qt.quit() }
+        }
+    }
+}
+'''
+
+
+def main():
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "org.kde.desktop")
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("zenys-security-tools")
+    app.setDesktopFileName("zenys-security-tools")
+    app.setWindowIcon(QIcon.fromTheme("zenys-security-logo"))
+    backend = Backend()
+    backend.finished.connect(backend._done)
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.loadData(QML.encode())
+    if not engine.rootObjects():
+        return 1
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

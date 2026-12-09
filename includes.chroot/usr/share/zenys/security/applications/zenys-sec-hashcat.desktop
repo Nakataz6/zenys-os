@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=hashcat
+Comment=Разбиване на хешове с видеокартата
+Icon=utilities-terminal
+TryExec=hashcat
+Exec=konsole -e bash -c "echo '\\$ hashcat --help'; hashcat --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Passwords;
+NoDisplay=false

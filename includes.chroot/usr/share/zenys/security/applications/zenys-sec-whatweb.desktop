@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=whatweb
+Comment=Разпознаване на технологиите на сайт
+Icon=utilities-terminal
+TryExec=whatweb
+Exec=konsole -e bash -c "echo '\\$ whatweb --help'; whatweb --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Web;
+NoDisplay=false

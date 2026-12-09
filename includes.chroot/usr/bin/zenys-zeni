@@ -345,7 +345,7 @@ def ui(demo=False):
         if os.path.exists(os.path.join(t, "zeni.png")):
             theme = t
             break
-    accent = {"pro": "#f5b740", "lite": "#ff8a65", "lyptto": "#14b8a6"}.get(ed, "#3b82f6")
+    accent = {"pro": "#f5b740", "lite": "#ff8a65", "lyptto": "#14b8a6", "security": "#22c55e"}.get(ed, "#3b82f6")
     lupi_dir = "/usr/share/zenys/lupi"
     is_lupi = ed == "lyptto" and os.path.exists(os.path.join(lupi_dir, "lupi-happy.svg"))
 

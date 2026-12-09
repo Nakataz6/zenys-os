@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=wifite
+Comment=Автоматичен одит на Wi-Fi
+Icon=utilities-terminal
+TryExec=wifite
+Exec=konsole -e bash -c "echo '\\$ wifite --help'; wifite --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Wifi;
+NoDisplay=false

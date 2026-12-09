@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=steghide
+Comment=Скрити данни в снимки и звук
+Icon=utilities-terminal
+TryExec=steghide
+Exec=konsole -e bash -c "echo '\\$ steghide --help'; steghide --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Forensics;
+NoDisplay=false

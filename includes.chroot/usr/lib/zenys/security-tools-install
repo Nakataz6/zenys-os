@@ -1,0 +1,107 @@
+#!/bin/bash
+# Zenys OS Lyppo Security: слага или маха групите инструменти за сигурност (пуска се като root).
+# Употреба: security-tools-install list
+#           security-tools-install install|remove net wifi passwords web forensics reverse defense anon exploit
+set -u
+export DEBIAN_FRONTEND=noninteractive
+APT="apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+log() { echo "Lyppo Security: $*"; }
+
+# групите: пакети от Ubuntu (+ Flatpak и външни източници, където в Ubuntu ги няма)
+pkgs() {
+    case "$1" in
+        net)       echo "masscan arp-scan netdiscover ettercap-graphical hping3 traceroute nbtscan onesixtyone snmp dsniff sslscan testssl.sh dnsenum dnsrecon fierce recon-ng bettercap smbclient python3-impacket" ;;
+        wifi)      echo "reaver pixiewps bully mdk4 wifite hcxtools hcxdumptool" ;;
+        passwords) echo "hashcat crunch cewl medusa ncrack ophcrack fcrackzip pdfcrack rarcrack chntpw" ;;
+        web)       echo "ffuf wfuzz whatweb dirb" ;;
+        forensics) echo "binwalk foremost scalpel sleuthkit autopsy testdisk ghex yara libimage-exiftool-perl steghide stegseek hashdeep ent" ;;
+        reverse)   echo "radare2 gdb ltrace strace edb-debugger apktool" ;;
+        defense)   echo "rkhunter chkrootkit lynis clamav aide fail2ban" ;;
+        anon)      echo "onionshare mat2 openvpn wireguard-tools" ;;
+        exploit)   echo "metasploit-framework" ;;
+        *)         return 1 ;;
+    esac
+}
+flatpaks() {
+    case "$1" in
+        web)     echo "org.zaproxy.ZAP" ;;
+        reverse) echo "org.ghidra_sre.Ghidra" ;;
+    esac
+}
+GROUPS_ALL="net wifi passwords web forensics reverse defense anon exploit"
+# коя група е сложена и кои пакети е сложила тя (при махане се махат само те)
+STATE=/var/lib/zenys/security-groups
+is_installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
+
+user_of_session() { getent passwd 1000 | cut -d: -f1; }
+
+# Metasploit го няма в Ubuntu: официалното хранилище на Rapid7
+msf_repo() {
+    install -d /etc/apt/keyrings
+    curl -fsSL https://apt.metasploit.com/metasploit-framework.gpg.key \
+        | gpg --dearmor --yes -o /etc/apt/keyrings/metasploit-framework.gpg || return 1
+    cat > /etc/apt/sources.list.d/metasploit-framework.sources <<'SRC'
+Types: deb
+URIs: https://downloads.metasploit.com/data/releases/metasploit-framework/apt
+Suites: lucid
+Components: main
+Signed-By: /etc/apt/keyrings/metasploit-framework.gpg
+SRC
+    apt-get update
+}
+# searchsploit (Exploit-DB): от официалното хранилище в GitLab
+exploitdb_install() {
+    $APT install git || return 1
+    if [ -d /opt/exploitdb/.git ]; then git -C /opt/exploitdb pull --ff-only || true
+    else git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git /opt/exploitdb || return 1; fi
+    ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit
+}
+
+install_group() {
+    local g="$1" p new="" x
+    p="$(pkgs "$g")" || { log "непозната група: $g"; return 1; }
+    mkdir -p "$STATE"
+    for x in $p; do is_installed "$x" || new="$new $x"; done
+    if [ "$g" = exploit ]; then
+        msf_repo || { log "не успях да добавя хранилището на Metasploit"; return 1; }
+        $APT install $p || return 1
+        exploitdb_install || log "searchsploit не се сложи (провери интернета)"
+        echo "$new" > "$STATE/$g"
+        return 0
+    fi
+    $APT install $p || return 1
+    echo "$new" > "$STATE/$g"
+    for f in $(flatpaks "$g"); do
+        flatpak install -y --noninteractive flathub "$f" || log "$f не се сложи от Flathub"
+    done
+    if [ "$g" = wifi ] || [ "$g" = net ]; then
+        u="$(user_of_session)"; [ -n "$u" ] && usermod -aG wireshark "$u" 2>/dev/null || true
+    fi
+}
+remove_group() {
+    local g="$1" p
+    pkgs "$g" >/dev/null || return 1
+    # само пакетите, които групата е сложила (не и тези, които системата е имала преди)
+    p="$(cat "$STATE/$g" 2>/dev/null)"
+    [ -n "${p// /}" ] && $APT purge $p
+    rm -f "$STATE/$g"
+    for f in $(flatpaks "$g"); do flatpak uninstall -y --noninteractive "$f" || true; done
+    if [ "$g" = exploit ]; then
+        rm -f /etc/apt/sources.list.d/metasploit-framework.sources /etc/apt/keyrings/metasploit-framework.gpg \
+              /usr/local/bin/searchsploit
+        rm -rf /opt/exploitdb
+    fi
+}
+
+mode="${1:-}"; shift || true
+case "$mode" in
+    list)
+        for g in $GROUPS_ALL; do on=0; [ -e "$STATE/$g" ] && on=1; echo "$g|$on|$(pkgs "$g")|$(flatpaks "$g")"; done ;;
+    install)
+        apt-get update || true
+        rc=0; for g in "$@"; do install_group "$g" || rc=1; done; exit $rc ;;
+    remove)
+        rc=0; for g in "$@"; do remove_group "$g" || rc=1; done
+        $APT autoremove --purge || true; exit $rc ;;
+    *) echo "Употреба: $0 list | install|remove $GROUPS_ALL"; exit 2 ;;
+esac

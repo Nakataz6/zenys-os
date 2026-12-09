@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=gdb
+Comment=Дебъгер
+Icon=utilities-terminal
+TryExec=gdb
+Exec=konsole -e bash -c "echo '\\$ gdb --help'; gdb --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Reverse;
+NoDisplay=false

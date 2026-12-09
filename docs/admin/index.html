@@ -325,12 +325,12 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(36,110,255,.22
 'use strict';
 var REPO='Nakataz6/zenys-os',OWNER='Nakataz6',API='https://api.github.com/repos/'+REPO,RAW='https://raw.githubusercontent.com/'+REPO;
 var $=function(i){return document.getElementById(i)};
-var ED=[['home','Zenys Home','🏠'],['pro','Zenys Pro','💜'],['lite','Zenys Lite','🪶'],['lyptto','Zenys Lyptto','💻']];
+var ED=[['home','Zenys Home','🏠'],['pro','Zenys Pro','💜'],['lite','Zenys Lite','🪶'],['lyptto','Zenys Lyptto','💻'],['security','Zenys Lyppo Security','🛡️']];
 var ST={available:'Налична',paused:'Спряна',development:'В разработка',maintenance:'Поддръжка'};
 var STP={available:'p-ok',paused:'p-bad',development:'p-blue',maintenance:'p-warn'};
 var LV={info:'Информация',success:'Успех',warning:'Предупреждение',danger:'Важно'};
 var ZM={auto:'Автоматично',on:'Винаги',off:'Скрит'};
-var TEXTS=[['hero_tagline','Начало: ред под бутоните',160],['hero_pill','Начало: лентата „Ново“',160],['features_title','„Защо Zenys“: заглавие',80],['features_sub','„Защо Zenys“: описание',300],['updates_title','„Какво ново“: заглавие',80],['updates_sub','„Какво ново“: описание',300],['download_title','Изтегляне: заглавие',80],['download_sub','Изтегляне: описание',300],['pro_desc','Pro: описание',300],['lite_desc','Lite: описание',300],['lyptto_desc','Lyptto: описание',300]];
+var TEXTS=[['hero_tagline','Начало: ред под бутоните',160],['hero_pill','Начало: лентата „Ново“',160],['features_title','„Защо Zenys“: заглавие',80],['features_sub','„Защо Zenys“: описание',300],['updates_title','„Какво ново“: заглавие',80],['updates_sub','„Какво ново“: описание',300],['download_title','Изтегляне: заглавие',80],['download_sub','Изтегляне: описание',300],['pro_desc','Pro: описание',300],['lite_desc','Lite: описание',300],['lyptto_desc','Lyptto: описание',300],['security_desc','Lyppo Security: описание',300]];
 var ISO_RE=/^https:\/\/github\.com\/Nakataz6\/zenys-os\/releases\/download\/[A-Za-z0-9._-]{1,40}\/[A-Za-z0-9._-]{1,120}\.iso$/;
 var LINK_RE=/^(#[A-Za-z0-9_-]{1,40}|https:\/\/github\.com\/Nakataz6\/zenys-os(\/[A-Za-z0-9._\/#?=&-]{0,200})?|https:\/\/nakataz6\.github\.io\/zenys-os\/[A-Za-z0-9._\/#?=&-]{0,200})$/;
 
@@ -476,9 +476,9 @@ function checks(){var out=[],box=$('dChecks');function add(ok,t,s){out.push('<di
   Promise.all([p1,p2,p3]).then(function(){box.classList.remove('skel');box.innerHTML=out.join('');var bad=/❌/.test(box.innerHTML),warn=/⚠️/.test(box.innerHTML);
     var pill=$('sitePill');pill.className='pill '+(bad?'p-bad':warn?'p-warn':'p-ok');pill.textContent=bad?'● Проблем':warn?'● Внимание':'● Всичко работи'})}
 function loadReleases(){if(releases)return Promise.resolve(releases);return gh('/releases?per_page=30').then(function(d){releases=d;fillReleaseLists();downloads();return d})}
-function downloads(){var per={home:0,pro:0,lite:0,lyptto:0},tot=0;releases.forEach(function(r){ED.forEach(function(e){var re=e[0]==='home'?/^zenys-os-\d[\d.]*-amd64\.iso$/:new RegExp('^zenys-os-'+e[0]+'-\\d[\\d.]*-amd64\\.iso$');
+function downloads(){var per={home:0,pro:0,lite:0,lyptto:0,security:0},tot=0;releases.forEach(function(r){ED.forEach(function(e){var re=e[0]==='home'?/^zenys-os-\d[\d.]*-amd64\.iso$/:new RegExp('^zenys-os-'+e[0]+'-\\d[\\d.]*-amd64\\.iso$');
     (r.assets||[]).forEach(function(a){if(re.test(a.name)){per[e[0]]+=a.download_count;tot+=a.download_count}})})});
-  $('dDl').textContent=num(tot);$('dDlS').textContent='Home '+num(per.home)+' · Pro '+num(per.pro)+' · Lite '+num(per.lite)+' · Lyptto '+num(per.lyptto)+' · източник: GitHub Releases';
+  $('dDl').textContent=num(tot);$('dDlS').textContent='Home '+num(per.home)+' · Pro '+num(per.pro)+' · Lite '+num(per.lite)+' · Lyptto '+num(per.lyptto)+' · Security '+num(per.security)+' · източник: GitHub Releases';
   var lr=releases.filter(function(r){return !r.draft&&!r.prerelease})[0];if(lr){$('dRel').textContent=lr.tag_name;$('dRelS').innerHTML=esc(day(lr.published_at))+' · <a href="'+esc(lr.html_url)+'" target="_blank" rel="noopener">в GitHub</a>'}}
 
 // ---- история и връщане

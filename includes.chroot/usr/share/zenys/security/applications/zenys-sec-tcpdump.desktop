@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tcpdump
+Comment=Улавяне на мрежов трафик в терминала
+Icon=utilities-terminal
+TryExec=tcpdump
+Exec=konsole -e bash -c "echo '\\$ tcpdump --help'; tcpdump --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Sniff;
+NoDisplay=false

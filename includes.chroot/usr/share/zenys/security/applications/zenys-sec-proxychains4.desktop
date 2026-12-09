@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=proxychains4
+Comment=Програми през Tor или прокси
+Icon=utilities-terminal
+TryExec=proxychains4
+Exec=konsole -e bash -c "echo '\\$ proxychains4 --help'; proxychains4 --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Anon;
+NoDisplay=false

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=gobuster
+Comment=Търсене на скрити папки, файлове и поддомейни
+Icon=utilities-terminal
+TryExec=gobuster
+Exec=konsole -e bash -c "echo '\\$ gobuster --help'; gobuster --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Web;
+NoDisplay=false

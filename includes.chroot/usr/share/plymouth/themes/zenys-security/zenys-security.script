@@ -1,0 +1,101 @@
+# Zenys - екран при стартиране: логото на изданието в средата и „Добре дошли“,
+# а Зени изскача в долния десен ъгъл и маха, докато системата се зарежда.
+# При изключване и рестарт: „Довиждане!“ и Зени маха за чао.
+sw = Window.GetWidth(); sh = Window.GetHeight();
+Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
+Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
+k = sh / 1080;
+if (k < 0.5) k = 0.5;
+
+bg = Sprite(Image("background.png").Scale(sw, sh));
+bg.SetZ(-100);
+
+body_img = Image("zeni.png");
+zk = k * 0.62;  # Зени в ъгъла е по-малък
+body_img = body_img.Scale(body_img.GetWidth() * zk, body_img.GetHeight() * zk);
+blink_img = Image("zeni-blink.png");
+blink_img = blink_img.Scale(blink_img.GetWidth() * zk, blink_img.GetHeight() * zk);
+arm_img = Image("zeni-arm.png");
+arm_img = arm_img.Scale(arm_img.GetWidth() * zk, arm_img.GetHeight() * zk);
+title_img = Image("zenys.png");
+title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
+bye = 0;
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") bye = 1;
+if (bye) wel_img = Image("bye.png"); else wel_img = Image("welcome.png");
+wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
+
+bw = body_img.GetWidth(); bh = body_img.GetHeight();
+aw = arm_img.GetWidth();
+ty = sh * 0.50 - title_img.GetHeight() / 2;
+# Зени стои в долния десен ъгъл
+zx = sw - bw - 70 * k;
+zy = sh - bh - 40 * k;
+# рамото е в (96,78) от 120x132
+shx = zx + bw * 96 / 120; shy = zy + bh * 78 / 132;
+
+body = Sprite(body_img); body.SetZ(10);
+arm = Sprite(arm_img); arm.SetZ(9);
+title = Sprite(title_img);
+title.SetPosition(sw / 2 - title_img.GetWidth() / 2, ty, 20);
+wel = Sprite(wel_img);
+wel.SetPosition(sw / 2 - wel_img.GetWidth() / 2, ty + title_img.GetHeight() * 0.92, 20);
+wel.SetOpacity(0);
+
+# въртящ се кръг под логото (в цвета на изданието)
+spin_img = Image("spinner.png");
+spin_img = spin_img.Scale(spin_img.GetWidth() * k, spin_img.GetHeight() * k);
+spin = Sprite(spin_img);
+spin.SetPosition(sw / 2 - spin_img.GetWidth() / 2, sh * 0.80, 10);
+
+t = 0;
+fun refresh_cb() {
+    t++;
+    u = t;
+    # 1) Зени изскача отдолу в ъгъла
+    rise = u / 30;
+    if (rise > 1) rise = 1;
+    e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
+    bob = Math.Sin(u / 18) * 4 * k;
+    if (u < 30) bob = 0;
+    oy = (1 - e) * (bh + 60 * k) + bob;
+    body.SetPosition(zx, zy + oy, 10);
+    body.SetOpacity(e);
+    # мига от време на време
+    ph = Math.Int(u / 6) - Math.Int(u / 150) * 25;
+    if (ph == 20) body.SetImage(blink_img); else body.SetImage(body_img);
+    # 2) маха с ръка, после почива и пак маха
+    cyc = u - Math.Int(u / 300) * 300;
+    ang = 0;
+    if (u > 28 && cyc < 130) ang = Math.Sin(u / 5) * 0.55;
+    if (u <= 28) ang = 0;
+    arm.SetImage(arm_img.Rotate(ang - 0.15));
+    arm.SetPosition(shx - aw / 2, shy - aw / 2 + oy, 9);
+    arm.SetOpacity(e);
+    # 3) „Добре дошли“
+    if (u > 40) {
+        wa = (u - 40) / 30;
+        if (wa > 1) wa = 1;
+        wel.SetOpacity(wa);
+        wel.SetY(ty + title_img.GetHeight() * 0.92 + (1 - wa) * 18 * k);
+    }
+    # кръгът се върти (едно завъртане за ~1,2 с при 50 кадъра/с)
+    spin.SetImage(spin_img.Rotate(t * 0.105));
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# Парола за шифрован диск
+fun display_password_cb(prompt, bullets) {
+    pmsg = Image.Text(prompt, 0.8, 0.85, 0.95);
+    pm = Sprite(pmsg);
+    pm.SetPosition(sw / 2 - pmsg.GetWidth() / 2, sh * 0.70, 30);
+    s = "";
+    for (i = 0; i < bullets; i++) s += "● ";
+    bimg = Image.Text(s, 1, 1, 1);
+    global.bsprite = Sprite(bimg);
+    global.bsprite.SetPosition(sw / 2 - bimg.GetWidth() / 2, sh * 0.74, 30);
+    global.psprite = pm;
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+fun display_normal_cb() { global.bsprite = NULL; global.psprite = NULL; }
+Plymouth.SetDisplayNormalFunction(display_normal_cb);

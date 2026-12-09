@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=recon-ng
+Comment=Рамка за разузнаване от отворени източници
+Icon=utilities-terminal
+TryExec=recon-ng
+Exec=konsole -e bash -c "echo '\\$ recon-ng --help'; recon-ng --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Recon;
+NoDisplay=false

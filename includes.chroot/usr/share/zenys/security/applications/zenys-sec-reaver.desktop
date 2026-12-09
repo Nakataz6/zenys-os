@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=reaver
+Comment=Проверка на WPS
+Icon=utilities-terminal
+TryExec=reaver
+Exec=konsole -e bash -c "echo '\\$ reaver --help'; reaver --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Wifi;
+NoDisplay=false

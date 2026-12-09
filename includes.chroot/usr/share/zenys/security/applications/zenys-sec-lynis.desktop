@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=lynis
+Comment=Проверка на сигурността на системата
+Icon=utilities-terminal
+TryExec=lynis
+Exec=konsole -e bash -c "echo '\\$ lynis --help'; lynis --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Defense;
+NoDisplay=false

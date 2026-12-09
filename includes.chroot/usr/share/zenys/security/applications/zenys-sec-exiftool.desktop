@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=exiftool
+Comment=Метаданни на снимки и документи
+Icon=utilities-terminal
+TryExec=exiftool
+Exec=konsole -e bash -c "echo '\\$ exiftool --help'; exiftool --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Forensics;
+NoDisplay=false

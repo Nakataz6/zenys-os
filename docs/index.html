@@ -102,7 +102,7 @@ details p{margin:10px 0 0;color:var(--dim)}
 .download{text-align:center}
 .btn.paused{opacity:.55;cursor:not-allowed;filter:grayscale(.4)}
 .paused-note{max-width:680px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,180,60,.45);background:rgba(255,165,58,.1);color:var(--text,#eaf0ff);font-size:15px;text-align:left}
-.paused-note[hidden],.zp-off[hidden],.zinfo[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-lite[hidden],#zp-lyptto[hidden],#zp-pro-info[hidden]{display:none!important}
+.paused-note[hidden],.zp-off[hidden],.zinfo[hidden],#zp-home[hidden],#zp-pro[hidden],#zp-lite[hidden],#zp-lyptto[hidden],#zp-security[hidden],#zp-pro-info[hidden]{display:none!important}
 .paused-note.lv-info{border-color:rgba(59,140,255,.5);background:rgba(59,140,255,.12)}
 .paused-note.lv-success{border-color:rgba(46,204,113,.5);background:rgba(46,204,113,.12)}
 .paused-note.lv-danger{border-color:rgba(255,59,78,.55);background:rgba(255,59,78,.13)}
@@ -261,13 +261,14 @@ body.zp-home .hero .cta.bugcta{position:relative;margin-top:96px;isolation:isola
 #lightbox::backdrop{background:rgba(3,6,15,.85);backdrop-filter:blur(4px)}
 #lightbox img{display:block;max-width:94vw;max-height:92vh;border-radius:12px}
 #lightbox button{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}
-.soon{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:760px;margin:44px auto 0;text-align:left}
+.soon{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:1080px;margin:44px auto 0;text-align:left}
 .soon-card{position:relative;padding:24px;border-radius:18px;background:var(--panel);border:1px dashed rgba(255,200,80,.45);overflow:hidden;transition:transform .3s}
 .soon-card:hover{transform:translateY(-6px) rotate(-.6deg)}
-.soon-card h3{margin:0 0 6px;font-size:22px}
+.soon-card h3{margin:0 0 6px;font-size:22px;padding-right:92px}
 .soon-card.pro h3 b{color:#ffcf5a}
 .soon-card.lite h3 b{color:#fb923c}
 .soon-card.lyptto h3 b{color:#2dd4bf}
+.soon-card.security h3 b{color:#22c55e}
 .soon-card p{margin:0;color:var(--dim);font-size:15px}
 .soon-card .badge{position:absolute;top:16px;right:16px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#ffe07a,#f2a91c);color:#2a1700;animation:badge 2s ease-in-out infinite}
 @keyframes badge{0%,100%{transform:scale(1)}50%{transform:scale(1.12) rotate(-4deg)}}
@@ -292,6 +293,8 @@ body.zp-home .hero .cta.bugcta{position:relative;margin-top:96px;isolation:isola
 .pro-shots-h.lite-shots h3 b{color:#fb923c}
 .lyptto-gallery button:hover,.lyptto-gallery button:focus-visible{border-color:rgba(45,212,191,.6);box-shadow:0 20px 40px -18px rgba(45,212,191,.55)}
 .pro-shots-h.lyptto-shots h3 b{color:#2dd4bf}
+.security-gallery button:hover,.security-gallery button:focus-visible{border-color:rgba(34,197,94,.6);box-shadow:0 20px 40px -18px rgba(34,197,94,.55)}
+.pro-shots-h.security-shots h3 b{color:#22c55e}
 .pro-shots-h{max-width:980px;margin:48px auto 0;text-align:left}
 .pro-shots-h h3{margin:0 0 6px;font-size:24px}.pro-shots-h h3 b{color:#a78bfa}
 .pro-shots-h p{margin:0;color:var(--dim)}
@@ -758,6 +761,10 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
         <div class="paused-note" id="zn-lyptto" role="status" hidden></div>
         <a class="btn main" id="zp-lyptto" href="#" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> <span id="zp-lyptto-txt">Изтегли Zenys Lyptto</span></a>
         <small class="zinfo" id="zp-lyptto-info" hidden></small></div>
+      <div class="soon-card security" id="zs-card"><span class="badge" id="zs-badge">Скоро</span><h3>Zenys <b>Lyppo Security</b> <span id="zs-ver"></span></h3><p data-zt="security_desc">За тестване на сигурността, като Kali и Parrot: nmap, Wireshark, John, Hydra, Aircrack-ng, sqlmap и Tor са вътре, а още инструменти се слагат по групи с един клик.</p>
+        <div class="paused-note" id="zn-security" role="status" hidden></div>
+        <a class="btn main" id="zp-security" href="#" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> <span id="zp-security-txt">Изтегли Zenys Lyppo Security</span></a>
+        <small class="zinfo" id="zp-security-info" hidden></small></div>
     </div>
     <div class="pro-shots-h lite-shots" id="lite">
       <h3>Първи поглед: Zenys <b>Lite</b></h3>
@@ -779,6 +786,15 @@ addEventListener('keydown',function(e){if(!done&&(e.key==='Escape'||e.key==='Ent
         <button type="button" data-full="assets/lyptto/touchpad.jpg"><img src="assets/lyptto/touchpad-s.jpg" alt="Дизайн на настройките за тъчпада: докосване като щракване, естествено превъртане и жестове с 3 и 4 пръста" loading="lazy" width="640" height="360"><span>Тъчпад и жестове</span></button>
         <button type="button" data-full="assets/lyptto/wallpapers.jpg"><img src="assets/lyptto/wallpapers-s.jpg" alt="Четирите тапета на Lyptto: Бриз, Нощен бриз, Лагуна и Лавандула" loading="lazy" width="640" height="360"><span>4 тапета</span></button>
         <button type="button" data-full="assets/lyptto/lupi.jpg"><img src="assets/lyptto/lupi-s.jpg" alt="Лупи, талисманът на Lyptto: тюркоазено лаптопче с лице на екрана и листенце отгоре, в 4 пози: маха, щастлив, зарежда и спи" loading="lazy" width="640" height="360"><span>Запознай се с Лупи</span></button>
+      </div>
+    </div>
+    <div class="pro-shots-h security-shots" id="security">
+      <h3>Първи поглед: Zenys <b>Lyppo Security</b></h3>
+      <p>Изданието за тестване на сигурността, в тъмен „хакерски“ стил: зелено върху черно. Основните инструменти са вътре, а останалите се слагат по групи. Използвай ги само върху свои системи или с писмено разрешение. Натисни снимка, за да я увеличиш.</p>
+      <div class="gallery pro-gallery security-gallery">
+        <button type="button" data-full="assets/security/splash.jpg"><img src="assets/security/splash-s.jpg" alt="Екранът при стартиране на Lyppo Security: зеленият щит с подкана на терминала, „Добре дошли“, въртящ се кръг и Зени в ъгъла" loading="lazy" width="640" height="360"><span>Стартиране</span></button>
+        <button type="button" data-full="assets/security/tools.jpg"><img src="assets/security/tools-s.jpg" alt="Прозорецът Инструменти за сигурност с отметки за групите: мрежа, Wi-Fi, пароли, уеб, форензика, обратно инженерство, защита, поверителност и Metasploit" loading="lazy" width="640" height="360"><span>Инструменти по групи</span></button>
+        <button type="button" data-full="assets/security/wallpaper.jpg"><img src="assets/security/wallpaper-s.jpg" alt="Тапетът Код: шестоъгълна мрежа, падащ шестнадесетичен код и вериги около зеления щит" loading="lazy" width="640" height="360"><span>Тапетът „Код“</span></button>
       </div>
     </div>
     <p class="sub" style="margin:40px auto 0">Харесва ли ти? Сподели Zenys с приятели:</p>
@@ -1096,8 +1112,8 @@ window.zApplySite=function(c){
   if(p.version&&$('zv-pro'))$('zv-pro').textContent=p.version;
   edition('home',h,'Zenys Home');edition('pro',p,'Zenys Pro');
   // Lite: картата „Скоро“ става карта за изтегляне, когато е налична
-  // Lite и Lyptto: картата „Скоро“ става карта за изтегляне, когато изданието е налично
-  [['lite','zl','Zenys Lite'],['lyptto','zy','Zenys Lyptto']].forEach(function(x){var e=E[x[0]];if(!e)return;edition(x[0],e,x[2]);
+  // Lite, Lyptto и Lyppo Security: картата „Скоро“ става карта за изтегляне, когато изданието е налично
+  [['lite','zl','Zenys Lite'],['lyptto','zy','Zenys Lyptto'],['security','zs','Zenys Lyppo Security']].forEach(function(x){var e=E[x[0]];if(!e)return;edition(x[0],e,x[2]);
     var b=$(x[1]+'-badge');if(b)b.textContent=e.status==='available'?'Ново':e.status==='maintenance'?'Поддръжка':e.status==='paused'?'Спряно':'Скоро';
     var v=$(x[1]+'-ver');if(v)v.textContent=e.status==='available'&&e.version?e.version:''});
   // текстове

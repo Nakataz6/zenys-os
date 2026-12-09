@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=wfuzz
+Comment=Fuzzer за уеб приложения
+Icon=utilities-terminal
+TryExec=wfuzz
+Exec=konsole -e bash -c "echo '\\$ wfuzz --help'; wfuzz --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Web;
+NoDisplay=false

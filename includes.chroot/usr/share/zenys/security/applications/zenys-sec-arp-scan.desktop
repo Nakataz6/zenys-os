@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=arp-scan
+Comment=ARP сканиране на локалната мрежа
+Icon=utilities-terminal
+TryExec=arp-scan
+Exec=konsole -e bash -c "echo '\\$ arp-scan --help'; arp-scan --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Recon;
+NoDisplay=false

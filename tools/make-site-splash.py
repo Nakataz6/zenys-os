@@ -12,6 +12,7 @@ OUT = {  # тема -> (голяма снимка, малка снимка)
     'zenys-pro': ('docs/assets/pro/shots/splash.jpg', 'docs/assets/pro/shots/splash-s.jpg'),
     'zenys-lite': ('docs/assets/lite/splash.jpg', 'docs/assets/lite/splash-s.jpg'),
     'zenys-lyptto': ('docs/assets/lyptto/splash.jpg', 'docs/assets/lyptto/splash-s.jpg'),
+    'zenys-security': ('docs/assets/security/splash.jpg', 'docs/assets/security/splash-s.jpg'),
 }
 SW, SH, K = 1920, 1080, 1.0
 

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=yara
+Comment=Откриване на зловреден код по правила
+Icon=utilities-terminal
+TryExec=yara
+Exec=konsole -e bash -c "echo '\\$ yara --help'; yara --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Forensics;
+NoDisplay=false

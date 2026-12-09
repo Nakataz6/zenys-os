@@ -1,0 +1,31 @@
+# Zenys OS Lyppo Security - основни инструменти в допълнение към packages.list
+# Останалите (Wi-Fi, пароли, уеб, анализ, обратно инженерство, Metasploit...) се слагат
+# по групи от „Lyppo Security Инструменти“.
+## Мрежа и разузнаване
+nmap
+zenmap
+wireshark
+tshark
+tcpdump
+netcat-openbsd
+whois
+bind9-dnsutils
+## Пароли и хешове
+john
+hydra
+hashid
+## Wi-Fi
+aircrack-ng
+macchanger
+## Уеб
+sqlmap
+nikto
+gobuster
+## Анонимност
+tor
+torbrowser-launcher
+proxychains4
+## Защита
+ufw
+gufw
+keepassxc

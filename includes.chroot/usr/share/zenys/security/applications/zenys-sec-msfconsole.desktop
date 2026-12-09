@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=msfconsole
+Comment=Metasploit Framework
+Icon=utilities-terminal
+TryExec=msfconsole
+Exec=konsole -e msfconsole
+Terminal=false
+Categories=X-Zenys-Exploit;
+NoDisplay=false

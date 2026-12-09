@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=medusa
+Comment=Паралелна проверка на пароли
+Icon=utilities-terminal
+TryExec=medusa
+Exec=konsole -e bash -c "echo '\\$ medusa --help'; medusa --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Passwords;
+NoDisplay=false

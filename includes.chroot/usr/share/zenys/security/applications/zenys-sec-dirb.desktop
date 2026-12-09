@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=dirb
+Comment=Търсене на скрити уеб папки
+Icon=utilities-terminal
+TryExec=dirb
+Exec=konsole -e bash -c "echo '\\$ dirb --help'; dirb --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Web;
+NoDisplay=false

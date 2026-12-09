@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lyppo Security Tools
+Name[bg]=Lyppo Security Инструменти
+Comment=Install groups of security tools: Wi-Fi, passwords, web, forensics, Metasploit
+Comment[bg]=Сложи групи инструменти за сигурност: Wi-Fi, пароли, уеб, анализ, Metasploit
+Exec=zenys-security-tools
+Icon=zenys-security-logo
+Categories=System;Security;
+Keywords=security;pentest;kali;metasploit;nmap;wireshark;сигурност;хакване;

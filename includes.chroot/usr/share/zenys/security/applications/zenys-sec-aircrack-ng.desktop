@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=aircrack-ng
+Comment=Одит на Wi-Fi мрежи
+Icon=utilities-terminal
+TryExec=aircrack-ng
+Exec=konsole -e bash -c "echo '\\$ aircrack-ng --help'; aircrack-ng --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Wifi;
+NoDisplay=false

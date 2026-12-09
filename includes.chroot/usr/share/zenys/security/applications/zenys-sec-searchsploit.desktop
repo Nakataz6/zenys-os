@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=searchsploit
+Comment=Търсене в Exploit-DB
+Icon=utilities-terminal
+TryExec=searchsploit
+Exec=konsole -e bash -c "echo '\\$ searchsploit --help'; searchsploit --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Exploit;
+NoDisplay=false

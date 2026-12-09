@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=bettercap
+Comment=Мрежови атаки и наблюдение (MITM)
+Icon=utilities-terminal
+TryExec=bettercap
+Exec=konsole -e bash -c "echo '\\$ bettercap --help'; bettercap --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Recon;
+NoDisplay=false

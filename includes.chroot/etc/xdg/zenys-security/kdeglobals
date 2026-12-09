@@ -1,0 +1,10 @@
+[KDE]
+LookAndFeelPackage=org.zenys.security.desktop
+widgetStyle=Breeze
+
+[General]
+ColorScheme=ZenysSecurityDark
+AccentColor=34,197,94
+
+[Icons]
+Theme=breeze-dark

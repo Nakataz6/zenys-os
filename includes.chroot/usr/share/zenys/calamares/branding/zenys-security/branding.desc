@@ -1,0 +1,42 @@
+# Zenys OS Lyppo Security - брандинг на инсталатора
+---
+componentName:  zenys-security
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Zenys OS Lyppo Security"
+    shortProductName:    "Zenys"
+    version:             "2.0.2"
+    shortVersion:        "2.0"
+    versionedName:       "Zenys OS Lyppo Security 2.0.2 „Изгрев“"
+    shortVersionedName:  "Zenys 2.0"
+    bootloaderEntryName: "Zenys OS Lyppo Security"
+    productUrl:          "https://github.com/Nakataz6/zenys-os"
+    supportUrl:          "https://github.com/Nakataz6/zenys-os/issues"
+    knownIssuesUrl:      "https://github.com/Nakataz6/zenys-os/issues"
+    releaseNotesUrl:     "https://github.com/Nakataz6/zenys-os"
+    donateUrl:           ""
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#070b0a"
+   SidebarText:              "#b7e4c7"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#16a34a"
+
+uploadServer:
+    type:    "none"
+    url:     ""

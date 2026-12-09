@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=airodump-ng
+Comment=Улавяне на Wi-Fi пакети
+Icon=utilities-terminal
+TryExec=airodump-ng
+Exec=konsole -e bash -c "echo '\\$ airodump-ng --help'; airodump-ng --help 2>&1 | head -60; echo; echo 'Lyppo Security: само върху свои системи или с разрешение.'; exec bash"
+Terminal=false
+Categories=X-Zenys-Wifi;
+NoDisplay=false
