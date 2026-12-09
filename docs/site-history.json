@@ -1,5 +1,17 @@
 [
   {
+    "rev": 3,
+    "time": "2026-12-09T02:47:57Z",
+    "user": "Nakataz6",
+    "op": "update",
+    "title": "Промяна на настройките",
+    "changes": [
+      "Zenys Pro: статус: налична → спряна"
+    ],
+    "notes": [],
+    "issue": 2
+  },
+  {
     "rev": 2,
     "time": "2026-12-08T08:32:13Z",
     "user": "Nakataz6",

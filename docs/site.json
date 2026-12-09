@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "rev": 2,
-  "updated": "2026-12-08T08:32:13Z",
+  "rev": 3,
+  "updated": "2026-12-09T02:47:57Z",
   "updated_by": "Nakataz6",
   "editions": {
     "home": {
@@ -15,7 +15,7 @@
       "message_level": "warning"
     },
     "pro": {
-      "status": "available",
+      "status": "paused",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso",
       "iso_size": 2114359296,
