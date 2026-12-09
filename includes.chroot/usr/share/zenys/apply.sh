@@ -145,7 +145,10 @@ if [ -f "$av" ]; then
 fi
 
 # ---- Услуги на Zenys
-systemctl enable zenys-flathub.service zenys-drivers.service zenys-boot-sound.service >/dev/null 2>&1 || true
+systemctl enable zenys-flathub.service zenys-drivers.service >/dev/null 2>&1 || true
+# звукът на Zenys: вече не при стартиране, а щом въведеш паролата и натиснеш „Вход“
+systemctl disable zenys-boot-sound.service >/dev/null 2>&1 || true
+systemctl --global enable zenys-login-sound.service >/dev/null 2>&1 || true
 # „Обнови работния плот“ в менюто с десен бутон
 /usr/lib/zenys/desktop-refresh-patch || true
 # по-бързо стартиране (особено на HDD): тези две услуги не са нужни на работен плот.

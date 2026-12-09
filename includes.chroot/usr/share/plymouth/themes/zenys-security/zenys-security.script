@@ -1,6 +1,7 @@
-# Zenys - екран при стартиране: логото на изданието в средата и „Добре дошли“,
-# а Зени изскача в долния десен ъгъл и маха, докато системата се зарежда.
-# При изключване и рестарт: „Довиждане!“ и Зени маха за чао.
+# Zenys - екран при стартиране: Зени се спуска по въже отгоре в долния десен ъгъл,
+# носи логото на изданието, а като стъпи долу, го хвърля в средата на екрана.
+# После: „Добре дошли“, въртящ се кръг, а Зени мига и маха, докато системата се зарежда.
+# При изключване и рестарт: логото е в средата, „Довиждане!“ и Зени маха за чао.
 sw = Window.GetWidth(); sh = Window.GetHeight();
 Window.SetBackgroundTopColor(0.024, 0.04, 0.08);
 Window.SetBackgroundBottomColor(0.024, 0.04, 0.08);
@@ -19,6 +20,7 @@ arm_img = Image("zeni-arm.png");
 arm_img = arm_img.Scale(arm_img.GetWidth() * zk, arm_img.GetHeight() * zk);
 title_img = Image("zenys.png");
 title_img = title_img.Scale(title_img.GetWidth() * k, title_img.GetHeight() * k);
+tw = title_img.GetWidth(); th = title_img.GetHeight();
 bye = 0;
 mode = Plymouth.GetMode();
 if (mode == "shutdown" || mode == "reboot") bye = 1;
@@ -27,63 +29,136 @@ wel_img = wel_img.Scale(wel_img.GetWidth() * k, wel_img.GetHeight() * k);
 
 bw = body_img.GetWidth(); bh = body_img.GetHeight();
 aw = arm_img.GetWidth();
-ty = sh * 0.50 - title_img.GetHeight() / 2;
+ty = sh * 0.50 - th / 2;
+cx = sw / 2; cy = ty + th / 2;      # центърът на логото в средата
 # Зени стои в долния десен ъгъл
 zx = sw - bw - 70 * k;
 zy = sh - bh - 40 * k;
-# рамото е в (96,78) от 120x132
-shx = zx + bw * 96 / 120; shy = zy + bh * 78 / 132;
 
 body = Sprite(body_img); body.SetZ(10);
 arm = Sprite(arm_img); arm.SetZ(9);
-title = Sprite(title_img);
-title.SetPosition(sw / 2 - title_img.GetWidth() / 2, ty, 20);
+title = Sprite(title_img); title.SetZ(20);
 wel = Sprite(wel_img);
-wel.SetPosition(sw / 2 - wel_img.GetWidth() / 2, ty + title_img.GetHeight() * 0.92, 20);
+wel.SetPosition(sw / 2 - wel_img.GetWidth() / 2, ty + th * 0.92, 20);
 wel.SetOpacity(0);
+
+# въжето (по-дълго от екрана; долният му край е над главата на Зени)
+rope_img = Image("rope.png");
+rope_img = rope_img.Scale(rope_img.GetWidth() * k, sh + 200 * k);
+rw = rope_img.GetWidth(); rh = rope_img.GetHeight();
+rope = Sprite(rope_img); rope.SetZ(8);
 
 # въртящ се кръг под логото (в цвета на изданието)
 spin_img = Image("spinner.png");
 spin_img = spin_img.Scale(spin_img.GetWidth() * k, spin_img.GetHeight() * k);
 spin = Sprite(spin_img);
 spin.SetPosition(sw / 2 - spin_img.GetWidth() / 2, sh * 0.80, 10);
+spin.SetOpacity(0);
+
+# време в кадри (50 в секунда)
+D1 = 80;            # Зени стъпва долу
+W0 = 92;            # засилва се
+T0 = 104; T1 = 142; # логото лети
+E0 = T1 + 40;       # оттук нататък: само мига и маха
+s0 = 0.34;          # колко е голямо логото в ръцете му
+ystart = 0 - bh - 30 * k;
+
+fun clamp01(x) { if (x < 0) return 0; if (x > 1) return 1; return x; }
+fun easeout(x) { x = clamp01(x); y = 1 - x; return 1 - y * y * y; }
+fun easeback(x) {  # спира с малко подскачане, като на въже
+    x = clamp01(x); y = x - 1;
+    return 1 + 2.4 * y * y * y + 1.4 * y * y;
+}
+# логото: център (x,y), размер s спрямо пълния, завъртане a
+fun put_title(x, y, s, a) {
+    img = title_img;
+    if (s != 1) img = title_img.Scale(tw * s, th * s);
+    if (a != 0) img = img.Rotate(a);
+    title.SetImage(img);
+    title.SetPosition(x - tw * s / 2, y - th * s / 2, 20);
+}
 
 t = 0;
 fun refresh_cb() {
     t++;
     u = t;
-    # 1) Зени изскача отдолу в ъгъла
-    rise = u / 30;
-    if (rise > 1) rise = 1;
-    e = 1 - (1 - rise) * (1 - rise) * (1 - rise);
-    bob = Math.Sin(u / 18) * 4 * k;
-    if (u < 30) bob = 0;
-    oy = (1 - e) * (bh + 60 * k) + bob;
-    body.SetPosition(zx, zy + oy, 10);
-    body.SetOpacity(e);
+    if (bye) u = E0 + t;   # при изключване: без спускането, логото е в средата
+
+    # ---- Зени: спуска се по въжето и се люлее, докато стъпи
+    p = u / D1;
+    by = ystart + (zy - ystart) * easeback(p);
+    sway = 0;
+    if (u < D1 + 20) sway = Math.Sin(u / 8) * 16 * k * (1 - clamp01(u / (D1 + 20)));
+    bob = 0;
+    if (u > E0) bob = Math.Sin(u / 18) * 4 * k;
+    bx = zx + sway;
+    if (bye) {
+        rise = easeout(t / 30);
+        by = zy + (1 - rise) * (bh + 60 * k);
+        body.SetOpacity(rise); arm.SetOpacity(rise);
+    }
+    by = by + bob;
+    body.SetPosition(bx, by, 10);
     # мига от време на време
     ph = Math.Int(u / 6) - Math.Int(u / 150) * 25;
     if (ph == 20) body.SetImage(blink_img); else body.SetImage(body_img);
-    # 2) маха с ръка, после почива и пак маха
-    cyc = u - Math.Int(u / 300) * 300;
+
+    # ---- въжето: виси до главата му, после се прибира нагоре
+    hx = bx + bw * 0.50;
+    rb = by + bh * 0.08;                       # долният край на въжето
+    if (u > D1 + 8) rb = rb - (u - D1 - 8) * (u - D1 - 8) * 1.6 * k;
+    if (rb > 0 && !bye) {
+        rope.SetPosition(hx - rw / 2, rb - rh, 8);
+        rope.SetOpacity(1);
+    } else rope.SetOpacity(0);
+
+    # ---- ръката: държи, засилва се, хвърля, после маха
     ang = 0;
-    if (u > 28 && cyc < 130) ang = Math.Sin(u / 5) * 0.55;
-    if (u <= 28) ang = 0;
+    if (u < W0) ang = Math.Sin(u / 7) * 0.12;
+    if (u >= W0 && u < T0) ang = 0 - 1.1 * (u - W0) / (T0 - W0);
+    if (u >= T0 && u < T0 + 8) ang = -1.1 + 2.6 * (u - T0) / 8;
+    if (u >= T0 + 8 && u < T0 + 30) ang = 1.5 * (1 - (u - T0 - 8) / 22);
+    if (u > E0) {
+        cyc = u - Math.Int(u / 300) * 300;
+        if (cyc < 130) ang = Math.Sin(u / 5) * 0.55;
+    }
+    # рамото е в (96,78) от 120x132
+    shx = bx + bw * 96 / 120; shy = by + bh * 78 / 132;
     arm.SetImage(arm_img.Rotate(ang - 0.15));
-    arm.SetPosition(shx - aw / 2, shy - aw / 2 + oy, 9);
-    arm.SetOpacity(e);
-    # 3) „Добре дошли“
-    if (u > 40) {
-        wa = (u - 40) / 30;
-        if (wa > 1) wa = 1;
+    arm.SetPosition(shx - aw / 2, shy - aw / 2, 9);
+
+    # ---- логото: в ръцете му -> лети по дъга -> в средата
+    hlx = bx + bw * 0.10;                      # в ръцете му, откъм средата
+    hly = by + bh * 0.58;
+    if (u < W0) {
+        put_title(hlx, hly, s0, Math.Sin(u / 9) * 0.10);
+    } else if (u < T0) {
+        q = (u - W0) / (T0 - W0);              # засилване: малко назад и нагоре
+        put_title(hlx + q * 22 * k, hly - q * 14 * k, s0, 0 - q * 0.35);
+    } else if (u < T1) {
+        q = (u - T0) / (T1 - T0);
+        e = easeout(q);
+        x = hlx + 22 * k + (cx - hlx - 22 * k) * e;
+        y = hly - 14 * k + (cy - hly + 14 * k) * e - Math.Sin(q * 3.14159) * 190 * k;
+        put_title(x, y, s0 + (1 - s0) * e, 0 - 6.28318 * (1 - e) - 0.35 * (1 - e));
+    } else if (u < T1 + 16) {
+        q = (u - T1) / 16;                     # кацва с леко поклащане
+        put_title(cx, cy, 1 + Math.Sin(q * 3.14159) * 0.08, 0);
+    } else if (u == T1 + 16 || bye) {
+        put_title(cx, cy, 1, 0);
+    }
+
+    # ---- „Добре дошли“ и кръгът
+    if (u > T1 + 6) {
+        wa = clamp01((u - T1 - 6) / 30);
         wel.SetOpacity(wa);
-        wel.SetY(ty + title_img.GetHeight() * 0.92 + (1 - wa) * 18 * k);
+        wel.SetY(ty + th * 0.92 + (1 - wa) * 18 * k);
+        spin.SetOpacity(wa);
     }
     # кръгът се върти (едно завъртане за ~1,2 с при 50 кадъра/с)
     spin.SetImage(spin_img.Rotate(t * 0.105));
 }
 Plymouth.SetRefreshFunction(refresh_cb);
-
 # Парола за шифрован диск
 fun display_password_cb(prompt, bullets) {
     pmsg = Image.Text(prompt, 0.8, 0.85, 0.95);

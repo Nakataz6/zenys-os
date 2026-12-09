@@ -1,0 +1,13 @@
+#!/bin/sh
+# Zenys OS - пуска звука на Zenys при влизане (от zenys-login-sound.service).
+# Изчаква звуковия сървър (PipeWire) най-много 5 с, после свири през него.
+snd=/usr/share/sounds/zenys/startup.wav
+[ -r "$snd" ] || exit 0
+i=0
+while [ "$i" -lt 25 ]; do
+    wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break
+    sleep 0.2; i=$((i + 1))
+done
+if command -v pw-play >/dev/null 2>&1; then pw-play "$snd" && exit 0; fi
+if command -v paplay >/dev/null 2>&1; then paplay "$snd" && exit 0; fi
+exit 0

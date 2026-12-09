@@ -1,0 +1,21 @@
+# Zenys OS - звукът на Zenys се чува, щом въведеш паролата и натиснеш „Вход“
+# (веднъж при всяко влизане в графичната среда; не и при екрана за вход).
+# Изключване за всички: sudo touch /etc/zenys/no-boot-sound
+# Само за мен: mkdir -p ~/.config/zenys && touch ~/.config/zenys/no-login-sound
+[Unit]
+Description=Zenys OS - звук при влизане
+After=pipewire.service pipewire-pulse.service wireplumber.service
+Wants=wireplumber.service
+PartOf=graphical-session.target
+ConditionUser=!@system
+ConditionPathExists=!/etc/zenys/no-boot-sound
+ConditionPathExists=!%h/.config/zenys/no-login-sound
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zenys/login-sound
+TimeoutStartSec=20
+
+[Install]
+WantedBy=graphical-session-pre.target graphical-session.target
