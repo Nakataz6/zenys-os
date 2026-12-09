@@ -1,26 +1,26 @@
 {
   "schema": 1,
-  "rev": 3,
-  "updated": "2026-12-09T02:47:57Z",
+  "rev": 4,
+  "updated": "2026-12-09T06:14:50Z",
   "updated_by": "Nakataz6",
   "editions": {
     "home": {
-      "status": "paused",
+      "status": "available",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-2.0.2-amd64.iso",
-      "iso_size": 2052769792,
-      "sha256": "4a8314a12b5dc721eeb09b9e8be3cc09c49752cbf3f647460a86ee4d50d8afe6",
-      "date": "2026-12-07",
+      "iso_size": 2058289152,
+      "sha256": "a87ba49b8ffa44405c4364509d743c5eb769418e0f13dd2946b69e3d85b62046",
+      "date": "2026-12-09",
       "message": "",
       "message_level": "warning"
     },
     "pro": {
-      "status": "paused",
+      "status": "available",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-pro-2.0.2-amd64.iso",
-      "iso_size": 2114359296,
-      "sha256": "0c68332764ddd286ad013c992a4515db7d830d6342aaa176a0e3e3d0a40ab36b",
-      "date": "2026-12-07",
+      "iso_size": 2119874560,
+      "sha256": "a264fd0e37ef740d5ca6590f4b3d7044b53f6d10cfca95d28f1213cdabbd36a3",
+      "date": "2026-12-09",
       "message": "",
       "message_level": "warning"
     },
@@ -28,19 +28,19 @@
       "status": "development",
       "version": "2.0.2",
       "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-lite-2.0.2-amd64.iso",
-      "iso_size": 2016391168,
-      "sha256": "2968db5dfeb485e26f929067bb91f6e8b7d81cf2e5dfe0b086b99b5702555185",
-      "date": "2026-12-08",
+      "iso_size": 2019133440,
+      "sha256": "842c361240fe1e809ae182ac872558d115317d64db81373b5c28274810dca7d4",
+      "date": "2026-12-09",
       "message": "",
       "message_level": "info"
     },
     "lyptto": {
       "status": "development",
       "version": "2.0.2",
-      "iso_url": "",
-      "iso_size": 0,
-      "sha256": "",
-      "date": "",
+      "iso_url": "https://github.com/Nakataz6/zenys-os/releases/download/v2.0.2/zenys-os-lyptto-2.0.2-amd64.iso",
+      "iso_size": 2042382336,
+      "sha256": "68b7b448ec7f6f34184d84f8e83ee0259ff855cc50cdbb7e5a0355059c76fd8a",
+      "date": "2026-12-09",
       "message": "",
       "message_level": "info"
     }

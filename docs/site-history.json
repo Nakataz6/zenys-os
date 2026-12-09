@@ -1,5 +1,23 @@
 [
   {
+    "rev": 4,
+    "time": "2026-12-09T06:14:50Z",
+    "user": "Nakataz6",
+    "op": "update",
+    "title": "Нови ISO файлове и пускане на Home и Pro",
+    "changes": [
+      "Zenys Home: статус: спряна → налична",
+      "Zenys Home: ново ISO (09.12.2026, размер и SHA-256)",
+      "Zenys Pro: статус: спряна → налична",
+      "Zenys Pro: ново ISO (09.12.2026, размер и SHA-256)",
+      "Zenys Lite: ново ISO (09.12.2026, размер и SHA-256)",
+      "Zenys Lyptto: ново ISO (09.12.2026, размер и SHA-256)"
+    ],
+    "notes": [
+      "Направено от Claude по молба на Nakataz6"
+    ]
+  },
+  {
     "rev": 3,
     "time": "2026-12-09T02:47:57Z",
     "user": "Nakataz6",
