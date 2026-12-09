@@ -1,0 +1,26 @@
+#!/bin/sh
+# Zenys OS - по-малък initramfs, по-кратко чакане в GRUB.
+# apply.sh слага драйвера amdgpu в initramfs (логото да тръгва веднъж), а с него и
+# фърмуера за ВСИЧКИ видеокарти на AMD (~30 MB). GRUB чете файла през BIOS-а и на
+# някои лаптопи това е бавно (HP EliteBook 725 G4: 7,6 с за 112 MB).
+# Тук оставяме само фърмуера на видеокартата в този компютър. Ако не е ясно коя е
+# (напр. по-нова карта без име като CARRIZO в дневника), не пипаме нищо.
+# Изключване: sudo touch /etc/zenys/no-gpu-fw-trim && sudo update-initramfs -u
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+[ -e /etc/zenys/no-gpu-fw-trim ] && exit 0
+[ -d /sys/module/amdgpu ] || exit 0
+asic="$( { dmesg 2>/dev/null; journalctl -k -b --no-pager -q 2>/dev/null; } \
+    | sed -n 's/.*amdgpu.*initializing kernel modesetting (\([A-Z0-9_]*\) .*/\1/p' | head -1 \
+    | tr 'A-Z' 'a-z')"
+case "$asic" in ""|ip*) exit 0 ;; esac
+
+for d in "${DESTDIR}/usr/lib/firmware/amdgpu" "${DESTDIR}/lib/firmware/amdgpu"; do
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
+    ls "$d/${asic}_"* >/dev/null 2>&1 || exit 0   # няма нашите файлове - не пипаме
+    find "$d" -maxdepth 1 \( -type f -o -type l \) ! -name "${asic}_*" -delete
+    break
+done
+exit 0

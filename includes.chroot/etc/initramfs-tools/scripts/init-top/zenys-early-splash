@@ -1,0 +1,30 @@
+#!/bin/sh
+# Zenys OS - логото при стартиране се показва веднага, без черен екран.
+#
+# Причина (измерено на HP EliteBook 725 G4 с ftrace): ядрото зарежда драйвера на
+# видеокартата amdgpu около 15 с, защото за всяка от 18 378-те му функции търси името ѝ
+# едно по едно (kallsyms_lookup). Ubuntu пуска логото (init-premount/plymouth) чак след
+# зареждането на драйверите от /conf/modules, затова до тогава екранът е черен.
+# Екранът обаче работи още от първата секунда (simpledrm), затова тук логото тръгва
+# преди драйверите. Когато amdgpu се зареди, Plymouth минава на него сам.
+# Изключване: махни plymouth.use-simpledrm от реда на ядрото (/etc/default/grub.d/90-zenys.cfg).
+PREREQ="udev framebuffer"
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+[ -x /usr/sbin/plymouthd ] || exit 0
+splash=n
+for a in $(cat /proc/cmdline); do
+    case "$a" in
+        splash*) splash=y ;;
+        nosplash*|plymouth.enable=0) splash=n ;;
+    esac
+done
+[ "$splash" = y ] || exit 0
+grep -qw plymouth.use-simpledrm /proc/cmdline || exit 0
+/usr/bin/plymouth --ping 2>/dev/null && exit 0
+
+mkdir -p -m 0755 /run/plymouth
+/usr/sbin/plymouthd --mode=boot --attach-to-session --pid-file=/run/plymouth/pid
+/usr/bin/plymouth --show-splash
+exit 0

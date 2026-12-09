@@ -1,0 +1,13 @@
+#!/bin/sh
+# Zenys OS - ако логото вече е пуснато от scripts/init-top/zenys-early-splash,
+# стандартният скрипт на Plymouth не пуска второ копие.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+f="${DESTDIR}/scripts/init-premount/plymouth"
+[ -f "$f" ] || exit 0
+grep -q "zenys-early-splash" "$f" && exit 0
+# веднага след „esac“ на prereqs: ако Plymouth вече работи, няма какво да се прави
+sed -i '0,/^esac/s//esac\n\n# zenys-early-splash: логото вече е пуснато\n\/usr\/bin\/plymouth --ping 2>\/dev\/null \&\& exit 0/' "$f"
+exit 0
