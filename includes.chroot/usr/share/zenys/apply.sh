@@ -210,8 +210,7 @@ fi
 
 # ---- На инсталирана система: новото лого при стартиране и в менюто
 if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; then
-    # логото на лаптопа (HP, Lenovo...) от фърмуера: екранът при стартиране го показва първо,
-    # на същото място, и после преминава в логото на Zenys - без черен екран между тях.
+    # логото на лаптопа (HP, Lenovo...) от фърмуера: GRUB го рисува, докато зарежда системата.
     # Изключване: sudo touch /etc/zenys/no-oem-logo
     bgrt=/sys/firmware/acpi/bgrt
     tmpb="$(mktemp --suffix=.bmp)"
@@ -219,16 +218,8 @@ if [ "$in_build" != 1 ] && ! grep -qw boot=casper /proc/cmdline 2>/dev/null; the
     if [ ! -e /etc/zenys/no-oem-logo ] && [ -r "$bgrt/image" ] && cat "$bgrt/image" > "$tmpb" 2>/dev/null && [ -s "$tmpb" ]; then
         has=1; ox="$(cat "$bgrt/xoffset" 2>/dev/null || echo 0)"; oy="$(cat "$bgrt/yoffset" 2>/dev/null || echo 0)"
     fi
-    for th in /usr/share/plymouth/themes/zenys /usr/share/plymouth/themes/zenys-*; do
-        sc="$th/$(basename "$th").script"
-        [ -f "$sc" ] || continue
-        h=$has
-        if [ "$h" = 1 ]; then
-            ffmpeg -loglevel error -y -i "$tmpb" "$th/oem.png" >/dev/null 2>&1 || h=0
-        fi
-        [ "$h" = 1 ] || rm -f "$th/oem.png"
-        sed -i "s/^has_oem = .*/has_oem = $h; oem_x = $ox; oem_y = $oy;/" "$sc"
-    done
+    # (в екрана при стартиране вече не се рисува: той тръгва по-късно и логото застъпваше Zenys)
+    rm -f /usr/share/plymouth/themes/zenys*/oem.png
     # GRUB рисува същото лого на черен фон: при включването си той изчиства екрана (текстов режим),
     # а така логото на лаптопа остава през цялото зареждане, докато се появи логото на Zenys.
     rm -f /etc/default/grub.d/97-zenys-oem.cfg

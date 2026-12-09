@@ -48,37 +48,10 @@ spin_img = spin_img.Scale(spin_img.GetWidth() * k, spin_img.GetHeight() * k);
 spin = Sprite(spin_img);
 spin.SetPosition(sw / 2 - spin_img.GetWidth() / 2, sh * 0.80, 10);
 
-# Логото на лаптопа (HP, Lenovo...), както го показва фърмуерът - като в Windows то остава,
-# после плавно преминава в логото на Zenys. Стойностите ги попълва apply.sh при инсталиране.
-# >>> Zenys OEM
-has_oem = 0; oem_x = 0; oem_y = 0;
-# <<< Zenys OEM
-delay = 0;
-if (has_oem && !bye) {
-    delay = 45;
-    cover = Sprite(Image("black.png").Scale(sw, sh));
-    cover.SetPosition(0, 0, 40);
-    oem_img = Image("oem.png");
-    ox = sw / 2 - oem_img.GetWidth() / 2;
-    oy0 = oem_y;
-    if (oy0 + oem_img.GetHeight() > sh) oy0 = sh / 2 - oem_img.GetHeight() / 2;
-    oem = Sprite(oem_img);
-    oem.SetPosition(ox, oy0, 41);
-}
-
 t = 0;
 fun refresh_cb() {
     t++;
-    # логото на лаптопа стои ~1 с и избледнява за ~0,6 с; после започва анимацията
-    if (has_oem && !bye) {
-        fa = 1 - (t - 50) / 30;
-        if (fa > 1) fa = 1;
-        if (fa < 0) fa = 0;
-        cover.SetOpacity(fa);
-        oem.SetOpacity(fa);
-    }
-    u = t - delay;
-    if (u < 0) u = 0;
+    u = t;
     # 1) Зени изскача отдолу в ъгъла
     rise = u / 30;
     if (rise > 1) rise = 1;
