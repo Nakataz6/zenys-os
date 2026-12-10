@@ -130,6 +130,14 @@ else
     systemctl disable zenys-pro-tools.service >/dev/null 2>&1 || true
 fi
 
+# ---- Zenys Update Center (тестова версия): засега в менюто само на Lite.
+# На другите издания може да се пусне с командата zenys-update.
+if [ "$edition" = lite ]; then
+    install -Dm644 /usr/share/zenys/update/zenys-update.desktop /usr/local/share/applications/zenys-update.desktop
+else
+    rm -f /usr/local/share/applications/zenys-update.desktop
+fi
+
 # ---- Lyppo Security: „Lyppo Security Инструменти“, меню „Сигурност“ с подменюта и командите в него
 SEC=/usr/share/zenys/security
 if [ "$edition" = security ] && [ -d "$SEC" ]; then

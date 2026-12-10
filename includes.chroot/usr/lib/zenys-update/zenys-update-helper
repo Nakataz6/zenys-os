@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+# Zenys Update Center - частта, която работи като администратор (през pkexec).
+#
+# Приема само тези команди (нищо друго не се подава към системата):
+#   apply [--system] [--test]   резервно копие, после актуализация
+#   restore <копие>             връща настройките от резервно копие
+#   backups                     списък с резервните копия
+#
+# Отчита напредъка като JSON редове на stdout:
+#   {"phase": "...", "percent": 0-100, "text": "..."}
+#   {"done": true, "ok": true|false, "msg": "...", "backup": "..."}
+#
+# Правила за безопасност:
+#   * Нищо не се променя, ако резервното копие не е готово и проверено.
+#   * --test (пробен режим) не променя нищо: apt-get само симулира.
+#   * В live сесия (от флашка) не се актуализира нищо.
+#   * Настройките, които потребителят е променил, се пазят (--force-confold).
+import datetime
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import threading
+from pathlib import Path
+
+BACKUP_ROOT = Path("/var/backups/zenys-update")
+KEEP_BACKUPS = 5
+HISTORY = Path("/var/lib/zenys/update-history.json")
+RELEASE_FILE = Path("/usr/share/zenys/release")
+OS_RELEASE = Path("/usr/lib/os-release")
+VERSION_FILES = [OS_RELEASE, Path("/etc/lsb-release"), Path("/etc/issue"), Path("/etc/issue.net")]
+# какво връща „Възстанови“: настройките на Zenys, не целия /etc (паролите и
+# потребителите, добавени след копието, остават непокътнати)
+RESTORE_PATHS = ["etc/zenys", "etc/xdg", "etc/apt", "etc/sddm.conf.d", "etc/default/grub.d",
+                 "etc/lsb-release", "etc/issue", "etc/issue.net"]
+APT_ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C.UTF-8", LANG="C.UTF-8")
+APT_OPTS = ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+ID_RE = re.compile(r"^\d{8}-\d{6}$")
+
+
+def emit(**kw):
+    print(json.dumps(kw, ensure_ascii=False), flush=True)
+
+
+def progress(phase, percent, text):
+    emit(phase=phase, percent=round(max(0, min(100, percent)), 1), text=text)
+
+
+def finish(ok, msg, **extra):
+    emit(done=True, ok=ok, msg=msg, **extra)
+    sys.exit(0 if ok else 1)
+
+
+def is_live():
+    try:
+        if "boot=casper" in Path("/proc/cmdline").read_text():
+            return True
+    except OSError:
+        pass
+    return Path("/run/casper").exists() or Path("/cdrom/casper").exists()
+
+
+def free_mb(path):
+    st = os.statvfs(path)
+    return st.f_bavail * st.f_frsize // (1024 * 1024)
+
+
+def pkg_version(name):
+    r = subprocess.run(["dpkg-query", "-W", "-f=${Version}", name],
+                       capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+# ---------------------------------------------------------------- резервни копия
+
+def make_backup():
+    BACKUP_ROOT.mkdir(parents=True, exist_ok=True)
+    os.chmod(BACKUP_ROOT, 0o700)          # /etc съдържа пароли: само за root
+    if free_mb(BACKUP_ROOT) < 300:
+        raise RuntimeError("Няма достатъчно място за резервно копие (нужни са 300 MB).")
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    dest = BACKUP_ROOT / stamp
+    dest.mkdir(mode=0o700)
+
+    progress("backup", 2, "Резервно копие на настройките (/etc)…")
+    with tarfile.open(dest / "etc.tar.gz", "w:gz") as tar:
+        tar.add("/etc", arcname="etc", recursive=True,
+                filter=lambda ti: None if ti.isdev() or ti.isfifo() else ti)
+
+    progress("backup", 6, "Резервно копие на версията и списъка с програми…")
+    sysdir = dest / "system"
+    sysdir.mkdir()
+    for f in VERSION_FILES:
+        if f.exists():
+            shutil.copy2(f.resolve(), sysdir / f.name)
+    sel = subprocess.run(["dpkg", "--get-selections"], capture_output=True, text=True)
+    (dest / "dpkg-selections.txt").write_text(sel.stdout)
+    manual = subprocess.run(["apt-mark", "showmanual"], capture_output=True, text=True)
+    (dest / "apt-manual.txt").write_text(manual.stdout)
+    info = {
+        "id": stamp,
+        "created": datetime.datetime.now().isoformat(timespec="seconds"),
+        "zenys_desktop": pkg_version("zenys-desktop"),
+        "os_version": read_os_release().get("VERSION_ID", ""),
+    }
+    (dest / "info.json").write_text(json.dumps(info, ensure_ascii=False, indent=1))
+
+    progress("backup", 8, "Проверка на резервното копие…")
+    with tarfile.open(dest / "etc.tar.gz", "r:gz") as tar:   # чете целия архив
+        if "etc/passwd" not in tar.getnames():
+            raise RuntimeError("Резервното копие е празно.")
+    prune_backups()
+    progress("backup", 10, f"Резервното копие е готово: {dest}")
+    return dest, info
+
+
+def prune_backups():
+    items = sorted(p for p in BACKUP_ROOT.iterdir() if p.is_dir() and ID_RE.match(p.name))
+    for old in items[:-KEEP_BACKUPS]:
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def list_backups():
+    out = []
+    if BACKUP_ROOT.is_dir():
+        for p in sorted(BACKUP_ROOT.iterdir(), reverse=True):
+            if p.is_dir() and ID_RE.match(p.name):
+                try:
+                    out.append(json.loads((p / "info.json").read_text()))
+                except (OSError, ValueError):
+                    pass
+    return out
+
+
+# ---------------------------------------------------------------- версия на системата
+
+def read_os_release():
+    data = {}
+    try:
+        for line in OS_RELEASE.read_text().splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                data[k] = v.strip().strip('"')
+    except OSError:
+        pass
+    return data
+
+
+def read_release_file():
+    data = {}
+    try:
+        for line in RELEASE_FILE.read_text().splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                data[k.strip()] = v.strip().strip('"')
+    except OSError:
+        pass
+    return data
+
+
+def sync_version():
+    """След актуализация: новата версия от пакета влиза в os-release и др.
+    Сменя се само номерът (и кодовото име); изданието и всичко друго остават."""
+    rel = read_release_file()
+    new = rel.get("ZENYS_VERSION", "")
+    cur = read_os_release()
+    old = cur.get("VERSION_ID", "")
+    if not new or not old or new == old:
+        return old, old
+    old_code = cur.get("VERSION", "").partition("(")[2].rstrip(")").strip()
+    new_code = rel.get("ZENYS_CODENAME", old_code)
+    for f in VERSION_FILES:
+        if not f.exists():
+            continue
+        real = f.resolve()
+        text = real.read_text()
+        text = text.replace(old, new)
+        if old_code and new_code and old_code != new_code:
+            text = text.replace(f"({old_code})", f"({new_code})")
+        tmp = real.with_name(real.name + ".zenys-new")
+        tmp.write_text(text)
+        shutil.copymode(real, tmp)
+        os.replace(tmp, real)
+    return old, new
+
+
+# ---------------------------------------------------------------- apt
+
+def run_apt(args, phase, start, end, text):
+    """Пуска apt-get и превръща APT::Status-Fd в проценти между start и end."""
+    r, w = os.pipe()
+    cmd = ["apt-get", "-o", f"APT::Status-Fd={w}"] + args
+    proc = subprocess.Popen(cmd, env=APT_ENV, pass_fds=(w,), stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors="replace")
+    os.close(w)
+    progress(phase, start, text)
+    tail = []
+
+    def read_output():          # последните редове трябват само при грешка
+        for line in proc.stdout:
+            tail.append(line.rstrip())
+            del tail[:-15]
+    reader = threading.Thread(target=read_output, daemon=True)
+    reader.start()
+    # dlstatus:1:25.3:Изтегляне …  /  pmstatus:pkg:42.0:Installing pkg
+    # (при инсталиране apt пак отчита „изтегляне“ от кеша: него го пропускаме;
+    # лентата само расте, никога не се връща назад)
+    last = start
+    with os.fdopen(r, "r", errors="replace") as status:
+        for line in status:
+            parts = line.rstrip("\n").split(":", 3)
+            if len(parts) == 4 and parts[0] in ("dlstatus", "pmstatus"):
+                if phase == "install" and parts[0] == "dlstatus":
+                    continue
+                try:
+                    pct = float(parts[2])
+                except ValueError:
+                    continue
+                last = max(last, start + (end - start) * pct / 100)
+                what = "Изтегляне" if parts[0] == "dlstatus" else "Инсталиране"
+                progress(phase, last, f"{what}: {parts[3]}")
+    proc.wait()
+    reader.join(timeout=5)
+    if proc.returncode != 0:
+        raise RuntimeError("apt-get завърши с грешка:\n" + "\n".join(tail))
+    progress(phase, end, text)
+    return tail
+
+
+def plan(with_system):
+    """Какво ще се смени: симулация, без промени."""
+    args = ["-s"] + (["dist-upgrade"] if with_system else ["install", "--only-upgrade", "zenys-desktop"])
+    r = subprocess.run(["apt-get"] + args, env=APT_ENV, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("Проверката на пакетите не успя:\n" + r.stdout[-800:] + r.stderr[-800:])
+    inst = re.findall(r"^Inst (\S+) (?:\[([^\]]+)\] )?\(([^ ]+)", r.stdout, re.M)
+    removed = re.findall(r"^Remv (\S+)", r.stdout, re.M)
+    return [{"name": n, "from": o, "to": v} for n, o, v in inst], removed
+
+
+# ---------------------------------------------------------------- команди
+
+def cmd_apply(with_system, test):
+    if is_live():
+        finish(False, "Това е live сесия (от флашка). Актуализирай след инсталиране на Zenys OS.")
+    if free_mb("/") < (1500 if with_system else 300):
+        finish(False, "Няма достатъчно свободно място на диска (нужни са поне "
+               f"{1500 if with_system else 300} MB).")
+
+    backup = None
+    if not test:
+        try:
+            backup, _ = make_backup()
+        except Exception as e:   # без копие няма промени
+            finish(False, f"Резервното копие не стана, затова нищо не е променено.\n{e}")
+
+    try:
+        run_apt(["update"], "refresh", 10, 25, "Проверка на канала за актуализации…")
+        changes, removed = plan(with_system)
+        if not changes:
+            finish(True, "Системата вече е актуална. Нищо не е променено.",
+                   backup=str(backup or ""), changes=[], test=test)
+        progress("plan", 26, f"Ще се обновят {len(changes)} пакета.")
+        if removed:
+            # пакети да изчезнат при актуализация не е нормално: спираме
+            finish(False, "Актуализацията би премахнала пакети ("
+                   + ", ".join(removed[:8]) + "). Спрях, без да променям нищо.",
+                   backup=str(backup or ""), changes=changes, test=test)
+        if test:
+            finish(True, "Пробен режим: нищо не е променено. Ето какво ще се обнови.",
+                   changes=changes, test=True)
+
+        target = (["dist-upgrade"] if with_system
+                  else ["install", "--only-upgrade", "zenys-desktop"])
+        run_apt(APT_OPTS + ["--download-only"] + target, "download", 26, 60,
+                "Изтегляне на новата версия…")
+        run_apt(APT_OPTS + target, "install", 60, 94, "Инсталиране…")
+        progress("finish", 96, "Записване на новата версия на системата…")
+        old, new = sync_version()
+        record_history(backup, old, new, changes)
+    except SystemExit:
+        raise
+    except Exception as e:
+        msg = str(e)
+        if backup:
+            msg += f"\n\nНастройките от преди това са запазени в {backup}."
+        finish(False, msg, backup=str(backup or ""))
+
+    msg = (f"Zenys OS е обновена до {new}." if new != old else "Актуализацията е инсталирана.")
+    msg += " Рестартирай компютъра, за да важат всички промени."
+    finish(True, msg, backup=str(backup), changes=changes, old=old, new=new,
+           reboot=Path("/run/reboot-required").exists() or new != old)
+
+
+def record_history(backup, old, new, changes):
+    try:
+        hist = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
+    except ValueError:
+        hist = []
+    hist.append({"date": datetime.datetime.now().isoformat(timespec="seconds"),
+                 "from": old, "to": new, "backup": str(backup),
+                 "packages": len(changes),
+                 "zenys_desktop": pkg_version("zenys-desktop")})
+    HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    HISTORY.write_text(json.dumps(hist[-50:], ensure_ascii=False, indent=1))
+
+
+def cmd_restore(ident):
+    if not ID_RE.match(ident or ""):
+        finish(False, "Непознато резервно копие.")
+    src = BACKUP_ROOT / ident
+    if not (src / "etc.tar.gz").is_file():
+        finish(False, "Резервното копие липсва.")
+    info = json.loads((src / "info.json").read_text())
+
+    progress("restore", 10, "Възстановяване на настройките на Zenys…")
+    with tarfile.open(src / "etc.tar.gz", "r:gz") as tar:
+        members = [m for m in tar.getmembers()
+                   if any(m.name == p or m.name.startswith(p + "/") for p in RESTORE_PATHS)]
+        tar.extractall("/", members=members, filter="tar")
+    note = ""
+    pkg_back = True
+    ver = info.get("zenys_desktop", "")
+    if ver and ver != pkg_version("zenys-desktop"):
+        progress("restore", 30, f"Търся пакета zenys-desktop {ver}…")
+        try:
+            run_apt(["update"], "restore", 30, 50, "Проверка на канала за актуализации…")
+            run_apt(APT_OPTS + ["--allow-downgrades", "install", f"zenys-desktop={ver}"],
+                    "restore", 50, 95, "Връщане на предишната версия…")
+        except Exception:
+            pkg_back = False
+            note = (f" Пакетът zenys-desktop {ver} вече го няма в канала, затова "
+                    "новата версия на Zenys остава; настройките са върнати.")
+    # номерът на версията се връща само заедно с пакета, иначе ще лъже
+    if pkg_back:
+        for f in VERSION_FILES:
+            saved = src / "system" / f.name
+            if saved.exists():
+                shutil.copy2(saved, f.resolve())
+    finish(True, "Настройките са върнати от " + info.get("created", ident) + "." + note
+           + " Рестартирай компютъра.", reboot=True)
+
+
+def main():
+    if os.geteuid() != 0:
+        finish(False, "Нужни са права на администратор (пусни през pkexec).")
+    args = sys.argv[1:]
+    if not args:
+        finish(False, "Липсва команда.")
+    lock = open("/run/zenys-update.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        finish(False, "Вече тече друга актуализация.")
+    cmd = args[0]
+    if cmd == "apply" and set(args[1:]) <= {"--system", "--test"}:
+        cmd_apply("--system" in args, "--test" in args)
+    elif cmd == "restore" and len(args) == 2:
+        cmd_restore(args[1])
+    elif cmd == "backups" and len(args) == 1:
+        emit(done=True, ok=True, backups=list_backups())
+    else:
+        finish(False, "Непозната команда.")
+
+
+if __name__ == "__main__":
+    main()

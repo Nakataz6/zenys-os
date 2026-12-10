@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Zenys Update Center
+Name[bg]=Zenys Актуализации
+GenericName=System Update
+GenericName[bg]=Актуализация на системата
+Comment=Check for a new Zenys OS version and install it (test version)
+Comment[bg]=Провери за нова версия на Zenys OS и я инсталирай (тестова версия)
+Exec=zenys-update
+Icon=zenys-logo
+Terminal=false
+StartupNotify=true
+StartupWMClass=zenys-update
+Categories=System;Settings;Qt;
+Keywords=update;upgrade;version;актуализация;обновяване;версия;
