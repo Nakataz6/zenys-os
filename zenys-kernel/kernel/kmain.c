@@ -9,7 +9,7 @@
 static void usb_thread(void *a) {
     (void)a;
     usb_start();
-    for (;;) { usb_poll(); ksleep(10); }
+    for (;;) { usb_poll(); usb_service(); ksleep(10); }
 }
 
 void kmain(uint64_t mbi) {

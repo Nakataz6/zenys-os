@@ -135,8 +135,8 @@ void shell_exec(char *line) {
         pmm_free(buf, pages);
     } else if (!kstrcmp(line, "usb")) {
         if (!usb.controller) { kprintf("No USB controller (xHCI)\n"); return; }
-        kprintf("USB controller: %d ports, %d keyboard(s), %d mouse/mice\n", usb.ports, usb.keyboards, usb.mice);
-        if (fat_usb_mounted()) kprintf("Flash drive: %s, %u MB, FAT32 \"%s\", free %lu MB  (folder /USB)\n", usb.storage_name,
+        kprintf("USB controller: %d ports, %d hub(s), %d keyboard(s), %d mouse/mice\n", usb.ports, usb.hubs, usb.keyboards, usb.mice);
+        if (fat_usb_mounted()) kprintf("Flash drive: %s, %u MB, FAT32 \"%s\", free %lu MB\n  Files: folder /USB\n", usb.storage_name,
                                        usb.storage_sectors / 2048, fat_usb_label(), fat_usb_free_bytes() >> 20);
         else if (usb.storage) kprintf("Flash drive: %s, %u MB (no FAT32 file system)\n", usb.storage_name, usb.storage_sectors / 2048);
         else kprintf("No flash drive\n");

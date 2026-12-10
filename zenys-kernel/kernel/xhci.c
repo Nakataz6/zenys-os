@@ -22,10 +22,15 @@ static struct trb *ev; static int ev_deq, ev_cycle;
 static volatile uint32_t port_changes;
 static int present;
 
-#define MAXDEV 8
-enum { D_NONE, D_KBD, D_MOUSE, D_MSD, D_OTHER };
+#define MAXDEV 16
+enum { D_NONE, D_KBD, D_MOUSE, D_MSD, D_HUB, D_OTHER };
 struct usbdev {
     int used, slot, port, speed, kind, iface;
+    struct usbdev *parent;            /* хъбът, в който е включено (0 = направо в компютъра) */
+    int hport, depth;                 /* порт на хъба; ниво */
+    uint32_t route;                   /* route string за xHCI */
+    int tt_slot, tt_port;             /* Transaction Translator за бавни устройства зад USB 2 хъб */
+    int hub_ports;
     uint8_t *in, *out, *buf;          /* входен/изходен контекст, буфер за данни */
     struct ring ep0, ring_in, ring_out;
     int dci_in, dci_out, mps_in, mps_out;
@@ -312,33 +317,48 @@ static int port_reset(int port) {
     return (r32(op, o) & 2) ? 0 : -1;
 }
 
-static const char *kind_name(int k) { return k == D_KBD ? "keyboard" : k == D_MOUSE ? "mouse" : k == D_MSD ? "storage" : "device"; }
+static const char *kind_name(int k) { return k == D_KBD ? "keyboard" : k == D_MOUSE ? "mouse" : k == D_MSD ? "storage" : k == D_HUB ? "hub" : "device"; }
+
+static void hub_setup(struct usbdev *d, int ep_in, int mps_in, int ival);
+static void attach_dev(int port, struct usbdev *parent, int hport, int speed);
 
 static void attach(int port) {
-    struct usbdev *d = 0;
-    for (int i = 0; i < MAXDEV; i++) if (!devs[i].used) { d = &devs[i]; break; }
-    if (!d) return;
     if (port_reset(port)) { kprintf("[usb] port %d: reset failed\n", port); return; }
     ksleep(20);
-    int speed = port_speed(port);
+    attach_dev(port, 0, 0, port_speed(port));
+}
+
+/* port = порт на компютъра (за устройства зад хъб: портът на първия хъб) */
+static void attach_dev(int port, struct usbdev *parent, int hport, int speed) {
+    struct usbdev *d = 0;
+    for (int i = 0; i < MAXDEV; i++) if (!devs[i].used) { d = &devs[i]; break; }
+    if (!d) { kprintf("[usb] too many devices\n"); return; }
     wait_done = 0;
     if (command(0, 0, 0, TRB_ENABLE_SLOT << 10) != 1) { kprintf("[usb] port %d: no slot\n", port); return; }
     int slot = wait_slot;
     memset(d, 0, sizeof(*d));
+    d->used = 1;                                             /* от тук нататък detach() освобождава всичко */
     d->slot = slot; d->port = port; d->speed = speed;
+    d->parent = parent; d->hport = hport;
+    if (parent) {
+        d->depth = parent->depth + 1;
+        d->route = parent->route | (uint32_t)(hport > 15 ? 15 : hport) << (4 * parent->depth);
+        if (speed <= 2 && parent->speed == 3) { d->tt_slot = parent->slot; d->tt_port = hport; }
+        else { d->tt_slot = parent->tt_slot; d->tt_port = parent->tt_port; }
+    }
     d->in = page(2); d->out = page(2); d->buf = page(3);
     if (!d->in || !d->out || !d->buf || ring_init(&d->ep0)) return;
     dcbaa[slot] = (uint64_t)d->out;
     int mps0 = speed >= 4 ? 512 : speed == 2 ? 8 : 64;
     icc(d)[1] = 3;                                           /* slot + EP0 */
     uint32_t *sl = in_ctx(d, 0);
-    sl[0] = (1u << 27) | ((uint32_t)speed << 20);
+    sl[0] = (1u << 27) | ((uint32_t)speed << 20) | d->route;
     sl[1] = (uint32_t)port << 16;
+    sl[2] = (uint32_t)d->tt_slot | (uint32_t)d->tt_port << 8;
     ep_ctx(d, 1, 4, mps0, 0, &d->ep0);
     if (command((uint32_t)(uint64_t)d->in, 0, 0, (TRB_ADDRESS << 10) | ((uint32_t)slot << 24)) != 1) {
         kprintf("[usb] port %d: address failed\n", port); return;
     }
-    d->used = 1;
     uint8_t desc[18];
     if (control(d, 0x80, 6, 0x100, 0, 8, desc)) { kprintf("[usb] port %d: no descriptor\n", port); goto fail; }
     if (speed < 4 && desc[7] && desc[7] != mps0) {           /* истинският размер на пакета за EP0 */
@@ -365,6 +385,7 @@ static void attach(int port) {
             ep_in = ep_out = 0;
         } else if (x[1] == 5 && !found) {
             int addr = x[2], attr = x[3] & 3, mps = (x[4] | x[5] << 8) & 0x7FF;
+            if (cur_class == 9 && attr == 3 && (addr & 0x80)) { ep_in = addr & 15; mps_in = mps; ival = x[6]; found = D_HUB; }
             if (cur_class == 3 && cur_sub == 1 && (cur_proto == 1 || cur_proto == 2) && attr == 3 && (addr & 0x80)) {
                 ep_in = addr & 15; mps_in = mps; ival = x[6];
                 found = cur_proto == 1 ? D_KBD : D_MOUSE;
@@ -379,6 +400,7 @@ static void attach(int port) {
     d->iface = cur_if;
     if (!found) { d->kind = D_OTHER; kprintf("[usb] port %d: device %04x:%04x (not supported)\n", port, desc[8] | desc[9] << 8, desc[10] | desc[11] << 8); return; }
     d->kind = found;
+    if (found == D_HUB) { hub_setup(d, ep_in, mps_in, ival); return; }
     /* крайните точки */
     memset(d->in, 0, 64 * 34 < 8192 ? 64 * 34 : 8192);
     uint32_t *s2 = in_ctx(d, 0);
@@ -427,6 +449,9 @@ fail:
 }
 
 static void detach(struct usbdev *d) {
+    for (int i = 0; i < MAXDEV; i++)                         /* първо устройствата в хъба */
+        if (devs[i].used && devs[i].parent == d) detach(&devs[i]);
+    if (d->kind == D_HUB) usb.hubs--;
     if (d->kind == D_KBD) usb.keyboards--;
     if (d->kind == D_MOUSE) usb.mice--;
     if (d == msd) { msd = 0; usb.storage = 0; usb.changed = 1; kprintf("[usb] storage removed\n"); }
@@ -442,6 +467,95 @@ static void detach(struct usbdev *d) {
     memset(d, 0, sizeof(*d));
 }
 
+/* ---- USB хъбове ---- */
+enum { F_PORT_RESET = 4, F_PORT_POWER = 8, F_C_CONNECTION = 16, F_C_ENABLE = 17, F_C_SUSPEND = 18,
+       F_C_OVERCURRENT = 19, F_C_RESET = 20, F_C_LINK_STATE = 25, F_C_BH_RESET = 29 };
+
+static int hub_status(struct usbdev *h, int p, uint16_t *st, uint16_t *ch) {
+    uint8_t b[4];
+    if (control(h, 0xA3, 0, 0, p, 4, b)) return -1;          /* GET_STATUS на порта */
+    *st = b[0] | b[1] << 8; *ch = b[2] | b[3] << 8;
+    return 0;
+}
+static void hub_clear(struct usbdev *h, int p, uint16_t ch) {
+    static const struct { uint16_t bit; uint8_t f; } m[] = {
+        { 1, F_C_CONNECTION }, { 2, F_C_ENABLE }, { 4, F_C_SUSPEND }, { 8, F_C_OVERCURRENT }, { 16, F_C_RESET } };
+    static const struct { uint16_t bit; uint8_t f; } m3[] = {
+        { 1, F_C_CONNECTION }, { 8, F_C_OVERCURRENT }, { 16, F_C_RESET }, { 32, F_C_BH_RESET }, { 64, F_C_LINK_STATE } };
+    int ss = h->speed >= 4;
+    for (int i = 0; i < 5; i++) {
+        uint16_t bit = ss ? m3[i].bit : m[i].bit;
+        if (ch & bit) control(h, 0x23, 1, ss ? m3[i].f : m[i].f, p, 0, 0);   /* CLEAR_FEATURE */
+    }
+}
+
+static void hub_port_attach(struct usbdev *h, int p) {
+    uint16_t st, ch;
+    control(h, 0x23, 3, F_PORT_RESET, p, 0, 0);              /* SET_FEATURE: рестарт на порта */
+    for (uint64_t end = now_ms() + 500; ; ) {
+        ksleep(10);
+        if (hub_status(h, p, &st, &ch)) return;
+        if ((ch & 16) || !(st & 16)) break;
+        if (now_ms() > end) { kprintf("[usb] hub port %d: reset timeout\n", p); return; }
+    }
+    hub_clear(h, p, ch);
+    if (!(st & 1) || !(st & 2)) return;                      /* няма устройство или портът не е включен */
+    int speed = h->speed >= 4 ? 4 : (st & (1 << 9)) ? 2 : (st & (1 << 10)) ? 3 : 1;
+    ksleep(10);
+    attach_dev(h->port, h, p, speed);
+}
+
+/* проверява портовете на хъба: нови и извадени устройства */
+static void hub_scan(struct usbdev *h) {
+    for (int p = 1; p <= h->hub_ports; p++) {
+        uint16_t st, ch;
+        if (hub_status(h, p, &st, &ch)) return;
+        if (ch) hub_clear(h, p, ch);
+        struct usbdev *c = 0;
+        for (int i = 0; i < MAXDEV; i++) if (devs[i].used && devs[i].parent == h && devs[i].hport == p) c = &devs[i];
+        if (c && (!(st & 1) || (ch & 1))) { detach(c); c = 0; }
+        if ((st & 1) && !c) hub_port_attach(h, p);
+        if (!h->used) return;                                /* хъбът е изваден междувременно */
+    }
+}
+
+static void hub_setup(struct usbdev *d, int ep_in, int mps_in, int ival) {
+    int ss = d->speed >= 4;
+    uint8_t hd[12];
+    if (d->depth >= 4 || control(d, 0xA0, 6, ss ? 0x2A00 : 0x2900, 0, ss ? 12 : 9, hd)) {
+        kprintf("[usb] hub on port %d: not supported\n", d->port); d->kind = D_OTHER; return;
+    }
+    int nports = hd[2] > 15 ? 15 : hd[2], chars = hd[3] | hd[4] << 8, pwr = hd[5] * 2;
+    /* slot контекстът казва на контролера, че това е хъб */
+    memset(d->in, 0, 8192);
+    uint32_t *s2 = in_ctx(d, 0);
+    memcpy(s2, d->out, csz);
+    s2[0] = (s2[0] & ~(31u << 27)) | (1u << 26);             /* Hub */
+    s2[1] = (s2[1] & 0x00FFFFFF) | (uint32_t)nports << 24;
+    if (d->speed == 3) s2[2] = (s2[2] & ~(3u << 16)) | (uint32_t)((chars >> 5) & 3) << 16;   /* TT think time */
+    s2[3] = 0;
+    int maxdci = 1;
+    icc(d)[1] = 1;
+    if (ep_in && !ring_init(&d->ring_in)) {                  /* крайната точка за промени (не я ползваме) */
+        d->dci_in = ep_in * 2 + 1;
+        int iv = d->speed >= 3 ? (ival ? ival - 1 : 0) : 6;
+        ep_ctx(d, d->dci_in, 7, mps_in ? mps_in : 1, iv, &d->ring_in);
+        icc(d)[1] |= 1u << d->dci_in;
+        maxdci = d->dci_in;
+    }
+    s2[0] |= (uint32_t)maxdci << 27;
+    if (command((uint32_t)(uint64_t)d->in, 0, 0, (TRB_CONFIG_EP << 10) | ((uint32_t)d->slot << 24)) != 1) {
+        kprintf("[usb] hub on port %d: configure failed\n", d->port); d->kind = D_OTHER; return;
+    }
+    if (ss) control(d, 0x20, 12, d->depth, 0, 0, 0);         /* SET_HUB_DEPTH */
+    for (int p = 1; p <= nports; p++) control(d, 0x23, 3, F_PORT_POWER, p, 0, 0);
+    ksleep(pwr + 100);
+    d->hub_ports = nports;
+    usb.hubs++;
+    kprintf("[usb] hub with %d ports on port %d\n", nports, d->port);
+    hub_scan(d);
+}
+
 static void check_ports(void) {
     uint32_t ch = port_changes; port_changes = 0;
     for (int p = 1; p <= max_ports; p++) {
@@ -450,7 +564,7 @@ static void check_ports(void) {
         uint32_t sc = r32(op, o);
         w32(op, o, (sc & 0x0E00C3E0) | (sc & 0x00FE0000));   /* изчистваме промените */
         struct usbdev *d = 0;
-        for (int i = 0; i < MAXDEV; i++) if (devs[i].used && devs[i].port == p) d = &devs[i];
+        for (int i = 0; i < MAXDEV; i++) if (devs[i].used && !devs[i].parent && devs[i].port == p) d = &devs[i];
         if ((sc & 1) && !d) attach(p);
         else if (!(sc & 1) && d) detach(d);
     }
@@ -468,7 +582,20 @@ void usb_poll(void) {
             d->repeat_at = t + 33;
         }
     }
+    unlock();
+}
+
+/* бавната работа (нови устройства, хъбове) – само от задачата "usb" */
+void usb_service(void) {
+    static uint64_t next_hub;
+    if (!present) return;
+    lock();
+    process_events();
     if (port_changes) check_ports();
+    if (now_ms() >= next_hub) {
+        next_hub = now_ms() + 250;
+        for (int i = 0; i < MAXDEV; i++) if (devs[i].used && devs[i].kind == D_HUB) hub_scan(&devs[i]);
+    }
     unlock();
 }
 
