@@ -1,6 +1,7 @@
 /* Прост команден ред */
 #include "kernel.h"
 #include "sched.h"
+#include "fs.h"
 
 size_t kstrlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 int kstrcmp(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return (unsigned char)*a - (unsigned char)*b; }
@@ -27,6 +28,13 @@ void power_off(void) {
     kprintf("Power off is not supported on this machine yet.\n");
 }
 
+void *memmove(void *d, const void *s, size_t n) {
+    uint8_t *a = d; const uint8_t *b = s;
+    if (a < b) while (n--) *a++ = *b++;
+    else { a += n; b += n; while (n--) *--a = *--b; }
+    return d;
+}
+
 void reboot(void) {
     while (inb(0x64) & 2) {}
     outb(0x64, 0xFE);                 /* рестарт чрез клавиатурния контролер */
@@ -37,11 +45,12 @@ void shell_exec(char *line) {
     if (!*line) return;
     if (!kstrcmp(line, "help")) {
         kprintf("Commands: help, clear, info, mem, uptime, date, echo <text>,\n"
-                "  ps, run <program>, kill <pid>, programs, reboot, poweroff, panic\n");
+                "  ls [path], cat <file>, disk, ps, run <program>, kill <pid>,\n"
+                "  programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.3 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys 0.4 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);
@@ -56,9 +65,50 @@ void shell_exec(char *line) {
     } else if (!kstrcmp(line, "date")) {
         struct rtc_time t; rtc_read(&t);
         kprintf("%u.%u.%u  %u:%u%u:%u%u\n", t.day, t.mon, t.year, t.hour, t.min / 10, t.min % 10, t.sec / 10, t.sec % 10);
+    } else if (!kstrcmp(line, "ls") || !kstrncmp(line, "ls ", 3)) {
+        static struct fat_entry *ents;
+        if (!ents) ents = kmalloc(sizeof(struct fat_entry) * 64);
+        const char *path = line[2] ? line + 3 : "/";
+        int n = ents ? fat_list(path, ents, 64) : -1;
+        if (n < 0) kprintf("No such folder: %s\n", path);
+        for (int i = 0; i < n; i++) {
+            if (ents[i].is_dir) kprintf("  <папка>   %s/\n", ents[i].name);
+            else kprintf("  %u B%s%s\n", ents[i].size, ents[i].size < 10 ? "        " : ents[i].size < 100 ? "       " :
+                         ents[i].size < 1000 ? "      " : ents[i].size < 10000 ? "     " : "    ", ents[i].name);
+        }
+    } else if (!kstrncmp(line, "cat ", 4)) {
+        struct fat_entry e;
+        if (fat_stat(line + 4, &e) || e.is_dir) kprintf("No such file: %s\n", line + 4);
+        else {
+            char *buf = kmalloc(4097);
+            int n = buf ? fat_read(&e, buf, 4096) : 0;
+            for (int i = 0; i < n; i++) if (buf[i] != '\r') console_putc(buf[i]);
+            if (n && buf[n - 1] != '\n') kprintf("\n");
+            if (e.size > 4096) kprintf("... (%u bytes total)\n", e.size);
+            kfree(buf);
+        }
+    } else if (!kstrcmp(line, "disk")) {
+        if (!disk.present) kprintf("No ATA disk found\n");
+        else {
+            kprintf("Disk: %s, %u MB\n", disk.model, disk.sectors / 2048);
+            if (fat_mounted()) kprintf("FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);
+            else kprintf("No FAT32 file system\n");
+        }
     } else if (!kstrcmp(line, "programs") || !kstrcmp(line, "run")) {
-        kprintf("Programs:");
+        kprintf("Built-in:");
         for (const struct userprog *p = user_programs; p->name; p++) kprintf(" %s", p->name);
+        static struct fat_entry *ents;
+        if (!ents) ents = kmalloc(sizeof(struct fat_entry) * 64);
+        int n = (ents && fat_mounted()) ? fat_list("/Програми", ents, 64) : -1;
+        if (n > 0) {
+            kprintf("\nOn disk (/Програми):");
+            for (int i = 0; i < n; i++) {
+                char nm[64]; int k = 0;
+                while (ents[i].name[k] && ents[i].name[k] != '.' && k < 63) { nm[k] = ents[i].name[k]; k++; }
+                nm[k] = 0;
+                kprintf(" %s", nm);
+            }
+        }
         kprintf("\nStart one with: run <program>\n");
     } else if (!kstrncmp(line, "run ", 4)) {
         int pid = process_spawn(line + 4);

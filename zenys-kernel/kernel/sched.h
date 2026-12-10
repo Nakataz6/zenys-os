@@ -21,6 +21,7 @@ enum { T_UNUSED, T_READY, T_RUNNING, T_SLEEP, T_ZOMBIE };
 #define MAXTASK 32
 
 struct task {
+    uint8_t fpu[512] __attribute__((aligned(16)));   /* FPU/SSE регистри (fxsave) */
     int pid, state, user, exit_code;
     char name[24];
     uint64_t rsp;            /* запазени регистри (struct regs *) */
@@ -43,7 +44,8 @@ void sched_init(void);
 struct regs *schedule(struct regs *r);
 struct regs *syscall_handler(struct regs *r);
 struct regs *task_crashed(struct regs *r, const char *why);
-int  process_spawn(const char *name);         /* връща PID или -1 */
+int  process_spawn(const char *name);         /* от диска (/Програми/<име>.elf) или вградена; PID или -1 */
+int  process_spawn_path(const char *path);    /* ELF файл от диска */
 int  process_kill(int pid);
 void sched_reap(void);
 int  sched_others_ready(void);

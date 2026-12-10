@@ -213,6 +213,10 @@ void gfx_line(struct surface *s, int x0, int y0, int x1, int y1, int thick, uint
 }
 
 /* ---- текст (UTF-8, изгладен) ---- */
+static int cx0 = 0, cy0 = 0, cx1 = 1 << 30, cy1 = 1 << 30;
+void gfx_clip(int x, int y, int w, int h) { cx0 = x; cy0 = y; cx1 = x + w; cy1 = y + h; }
+void gfx_noclip(void) { cx0 = cy0 = 0; cx1 = cy1 = 1 << 30; }
+
 static uint32_t utf8_next(const char **p) {
     const uint8_t *s = (const uint8_t *)*p;
     uint32_t c = *s++;
@@ -248,11 +252,11 @@ int gfx_text(struct surface *s, const struct font *f, int x, int y, const char *
         const uint8_t *bits = f->bits + g->off;
         for (int j = 0; j < f->h; j++) {
             int py = y + j;
-            if ((unsigned)py >= (unsigned)s->h) continue;
+            if ((unsigned)py >= (unsigned)s->h || py < cy0 || py >= cy1) continue;
             for (int i = 0; i < g->w; i++) {
                 int px = x + g->xoff + i;
                 uint32_t a = bits[j * g->w + i];
-                if (!a || (unsigned)px >= (unsigned)s->w) continue;
+                if (!a || (unsigned)px >= (unsigned)s->w || px < cx0 || px >= cx1) continue;
                 uint32_t *d = &s->px[py * s->w + px];
                 *d = mix(*d, c, a * ca / 255);
             }

@@ -4,6 +4,9 @@
  *  - таймерът (100 Hz) редува процесите (round-robin, с изместване)
  *  - програмите работят в ring 3 и говорят с ядрото през int 0x80 */
 #include "sched.h"
+#include "fs.h"
+
+static uint8_t fpu_template[512] __attribute__((aligned(16)));
 
 struct task tasks[MAXTASK];
 static int current, next_pid = 1;
@@ -14,9 +17,11 @@ static inline void irq_restore(uint64_t f) { __asm__ volatile("push %0; popfq" :
 
 void sched_init(void) {
     __asm__ volatile("mov %%cr3, %0" : "=r"(kernel_cr3));
+    __asm__ volatile("fninit; fxsave %0" : "=m"(fpu_template));   /* чисто начално състояние */
     /* задача 0 е самото ядро (десктопът), което вече работи */
     tasks[0] = (struct task){ .pid = next_pid++, .state = T_RUNNING, .cr3 = kernel_cr3 };
     memcpy(tasks[0].name, "desktop", 8);
+    memcpy(tasks[0].fpu, fpu_template, 512);
     current = 0;
 }
 
@@ -39,8 +44,10 @@ struct regs *schedule(struct regs *r) {
     }
     if (next < 0) next = 0;                      /* ядрото винаги може да работи */
 
+    __asm__ volatile("fxsave %0" : "=m"(cur->fpu));
     current = next;
     struct task *n = &tasks[next];
+    __asm__ volatile("fxrstor %0" : : "m"(n->fpu));
     n->state = T_RUNNING;
     if (n->kstack_top) tss_set_rsp0(n->kstack_top);
     uint64_t cr3; __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
@@ -65,12 +72,60 @@ static void *page_zeroed(void) {
     return p;
 }
 
-int process_spawn(const char *name) {
-    const struct userprog *prog = 0;
-    for (const struct userprog *p = user_programs; p->name; p++)
-        if (!kstrcmp(p->name, name)) prog = p;
-    if (!prog || prog->size > USER_CODE) return -1;
+static uint64_t rd64(const uint8_t *p) { uint64_t v = 0; for (int i = 7; i >= 0; i--) v = v << 8 | p[i]; return v; }
 
+/* Зарежда програма в паметта на процеса: ELF64 (от диска) или плосък образ (вграден).
+   Връща началния адрес или 0 при грешка. */
+static uint64_t load_image(uint8_t *code, const uint8_t *data, uint64_t size) {
+    if (size >= 64 && data[0] == 0x7F && data[1] == 'E' && data[2] == 'L' && data[3] == 'F') {
+        if (data[4] != 2) return 0;                               /* само 64-битови */
+        uint64_t phoff = rd64(data + 32);
+        uint16_t phentsize = data[54] | data[55] << 8, phnum = data[56] | data[57] << 8;
+        for (int i = 0; i < phnum; i++) {
+            const uint8_t *ph = data + phoff + (uint64_t)i * phentsize;
+            if (ph + 56 > data + size) return 0;
+            if ((ph[0] | ph[1] << 8) != 1) continue;              /* само PT_LOAD */
+            uint64_t off = rd64(ph + 8), va = rd64(ph + 16), fsz = rd64(ph + 32), msz = rd64(ph + 40);
+            if (va < USER_BASE || va + msz > USER_BASE + USER_CODE || off + fsz > size || fsz > msz) return 0;
+            memcpy(code + (va - USER_BASE), data + off, fsz);
+        }
+        uint64_t entry = rd64(data + 24);
+        return entry >= USER_BASE && entry < USER_BASE + USER_CODE ? entry : 0;
+    }
+    if (size > USER_CODE) return 0;
+    memcpy(code, data, size);
+    return USER_BASE;
+}
+
+static int spawn_image(const char *name, const uint8_t *data, uint64_t size);
+
+int process_spawn_path(const char *path) {
+    struct fat_entry e;
+    if (fat_stat(path, &e) || e.is_dir || e.size == 0 || e.size > USER_CODE) return -1;
+    uint8_t *buf = kmalloc(e.size);
+    if (!buf) return -1;
+    int pid = -1;
+    if (fat_read(&e, buf, e.size) == (int)e.size) {
+        const char *n = path; for (const char *p = path; *p; p++) if (*p == '/') n = p + 1;
+        char name[24]; int k = 0;
+        while (n[k] && n[k] != '.' && k < 23) { name[k] = n[k]; k++; }
+        name[k] = 0;
+        pid = spawn_image(name, buf, e.size);
+    }
+    kfree(buf);
+    return pid;
+}
+
+int process_spawn(const char *name) {
+    char path[96];
+    ksprintf(path, "/Програми/%s.elf", name);
+    if (fat_mounted()) { int pid = process_spawn_path(path); if (pid >= 0) return pid; }
+    for (const struct userprog *p = user_programs; p->name; p++)
+        if (!kstrcmp(p->name, name)) return spawn_image(name, p->data, p->size);
+    return -1;
+}
+
+static int spawn_image(const char *name, const uint8_t *data, uint64_t size) {
     int slot = -1;
     for (int i = 1; i < MAXTASK; i++) if (tasks[i].state == T_UNUSED) { slot = i; break; }
     if (slot < 0) return -1;
@@ -90,7 +145,13 @@ int process_spawn(const char *name) {
     }
     memset(code, 0, USER_CODE);
     memset(stack, 0, USER_STACK);
-    memcpy(code, prog->data, prog->size);
+    uint64_t entry = load_image(code, data, size);
+    if (!entry) {
+        pmm_free(code, 512); pmm_free(stack, 512);
+        pmm_free(pml4, 1); pmm_free(p3, 1); pmm_free(p2, 1);
+        kfree(kstack);
+        return -1;
+    }
 
     /* таблица на страниците: първите 4 GiB = ядрото (само за ring 0),
        USER_BASE = собствената памет на процеса (достъпна от ring 3) */
@@ -105,7 +166,7 @@ int process_spawn(const char *name) {
     uint64_t top = ((uint64_t)kstack + 16384) & ~15ULL;
     struct regs *r = (struct regs *)(top - sizeof(struct regs));
     memset(r, 0, sizeof(*r));
-    r->rip = USER_BASE;
+    r->rip = entry;
     r->cs = SEL_UCODE;
     r->rflags = 0x202;                                /* прекъсванията са разрешени */
     r->rsp = USER_END;
@@ -118,6 +179,7 @@ int process_spawn(const char *name) {
                         .pages = { (uint64_t)code, (uint64_t)stack, (uint64_t)pml4, (uint64_t)p3, (uint64_t)p2 } };
     size_t n = kstrlen(name); if (n > 23) n = 23;
     memcpy(t->name, name, n); t->name[n] = 0;
+    memcpy(t->fpu, fpu_template, 512);
     int pid = t->pid;
     irq_restore(f);
     return pid;

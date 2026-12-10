@@ -50,11 +50,24 @@ uint64_t timer_ticks(void);
 void keyboard_init(void);
 int keyboard_getchar(void);   /* -1 ако няма натиснат клавиш */
 void keyboard_irq(void);
-#define KEY_WIN   0x100
-#define KEY_ESC   27
+#define KEY_WIN    0x100
+#define KEY_UP     0x101
+#define KEY_DOWN   0x102
+#define KEY_LEFT   0x103
+#define KEY_RIGHT  0x104
+#define KEY_HOME   0x105
+#define KEY_END    0x106
+#define KEY_DEL    0x107
+#define KEY_PGUP   0x108
+#define KEY_PGDN   0x109
+#define KEY_CTRL_S 0x110
+#define KEY_ESC    27
+/* кодове >= 0x400 са Unicode символи (кирилица от българската подредба) */
+int keyboard_layout_bg(void);
+void keyboard_toggle_layout(void);
 void mouse_init(void);
 void mouse_irq(void);
-int mouse_poll(int *dx, int *dy, int *buttons);   /* 1 ако има ново движение */
+int mouse_poll(int *dx, int *dy, int *wheel, int *buttons);   /* 1 ако има ново движение */
 struct rtc_time { int sec, min, hour, day, mon, year; };
 void rtc_read(struct rtc_time *t);
 
@@ -64,6 +77,7 @@ int kstrcmp(const char *a, const char *b);
 int kstrncmp(const char *a, const char *b, size_t n);
 void *memset(void *d, int c, size_t n);
 void *memcpy(void *d, const void *s, size_t n);
+void *memmove(void *d, const void *s, size_t n);
 void ksprintf(char *buf, const char *fmt, ...);
 
 void shell_run(void);

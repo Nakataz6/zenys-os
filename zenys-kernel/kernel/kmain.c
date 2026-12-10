@@ -2,13 +2,14 @@
 #include "kernel.h"
 #include "gfx.h"
 #include "sched.h"
+#include "fs.h"
 
 void kmain(uint64_t mbi) {
     console_init();
     multiboot_parse(mbi);
 
     console_set_color(WHITE, BLUE);
-    kprintf("                    Zenys Kernel 0.3 - written from scratch                     ");
+    kprintf("                    Zenys Kernel 0.4 - written from scratch                     ");
     console_set_color(LGRAY, BLACK);
     kprintf("\n");
 
@@ -18,7 +19,19 @@ void kmain(uint64_t mbi) {
     timer_init(100);     kprintf("[ OK ] Timer 100 Hz\n");
     keyboard_init();     kprintf("[ OK ] Keyboard\n");
     mouse_init();        kprintf("[ OK ] Mouse\n");
+    /* FPU/SSE: разрешаваме, за да могат програмите да смятат с дробни числа */
+    uint64_t cr0, cr4;
+    __asm__ volatile("mov %%cr0, %0; mov %%cr4, %1" : "=r"(cr0), "=r"(cr4));
+    cr0 = (cr0 & ~(1ULL << 2)) | (1ULL << 1);              /* без емулация, с наблюдение */
+    cr4 |= (1ULL << 9) | (1ULL << 10);                     /* OSFXSR, OSXMMEXCPT */
+    __asm__ volatile("mov %0, %%cr0; mov %1, %%cr4" : : "r"(cr0), "r"(cr4));
+    kprintf("[ OK ] FPU/SSE\n");
     sched_init();        kprintf("[ OK ] Scheduler\n");
+    if (ata_init()) {
+        kprintf("[ OK ] Disk: %s, %u MB\n", disk.model, disk.sectors / 2048);
+        if (fat_mount()) kprintf("[ OK ] FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);
+        else kprintf("[INFO] Disk has no FAT32 file system\n");
+    } else kprintf("[INFO] No ATA disk\n");
     __asm__ volatile("sti");
 
     if (gfx_init()) {

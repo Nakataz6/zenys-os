@@ -12,7 +12,7 @@ const ICONS = [ // име, символ, градиент
   ['monitor','chart','#61d68a,#22985a'],['zeni','chat','#4d8dff,#2459d6'],     ['settings','gear','#2b3550,#141a2c'],
   ['bell','bell','#5ad1c5,#1f8f9e'],
 ];
-const GLYPHS = ['search','wifi','vol','bat','power','lock','home','note','img','music','video','down','trash','drive'];
+const GLYPHS = ['search','term','folder','back','wifi','vol','bat','power','lock','home','note','img','music','video','down','trash','drive'];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
   for (const size of [52, 38, 26]) for (const [name, sym, g] of ICONS) {

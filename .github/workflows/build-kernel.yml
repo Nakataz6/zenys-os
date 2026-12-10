@@ -16,7 +16,7 @@ jobs:
       - name: Инструменти
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm grub-pc-bin grub-common xorriso mtools python3-pil
+          sudo apt-get install -y nasm grub-pc-bin grub-common xorriso mtools dosfstools python3-pil
 
       - name: Компилиране
         run: make -C zenys-kernel
@@ -25,4 +25,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: zenys-kernel-iso
-          path: zenys-kernel/build/zenys-kernel.iso
+          path: |
+            zenys-kernel/build/zenys-kernel.iso
+            zenys-kernel/build/disk.img

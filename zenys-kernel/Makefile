@@ -11,14 +11,15 @@ ASM_SRC := $(wildcard boot/*.asm)
 OBJS    := $(patsubst %.asm,$(BUILD)/%.o,$(ASM_SRC)) $(patsubst %.c,$(BUILD)/%.o,$(C_SRC))
 KERNEL  := $(BUILD)/kernel.elf
 ISO     := $(BUILD)/zenys-kernel.iso
+DISK    := $(BUILD)/disk.img
 
-.PHONY: all iso run clean
-all: $(ISO)
+.PHONY: all iso run clean disk
+all: $(ISO) $(DISK)
 
 # Потребителски програми (ring 3), линкнати на адрес 0x8000000000
-USER_PROGS := hello counter spin primes crash
+USER_PROGS := hello counter spin primes crash mandel
 UCFLAGS := -std=gnu11 -O2 -Wall -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mcmodel=large \
-           -mgeneral-regs-only -fno-asynchronous-unwind-tables -fno-builtin -Iuser
+           -fno-asynchronous-unwind-tables -fno-builtin -Iuser
 USER_BINS := $(patsubst %,$(BUILD)/user/%.bin,$(USER_PROGS))
 
 $(BUILD)/user/crt0.o: user/crt0.asm
@@ -29,9 +30,21 @@ $(BUILD)/user/%.o: user/%.c user/zenys.h
 	@mkdir -p $(dir $@)
 	$(CC) $(UCFLAGS) -c $< -o $@
 
-$(BUILD)/user/%.bin: $(BUILD)/user/%.o $(BUILD)/user/crt0.o user/user.ld
-	$(LD) -nostdlib -T user/user.ld -z noexecstack --no-warn-rwx-segments -o $(BUILD)/user/$*.elf $(BUILD)/user/crt0.o $<
-	objcopy -O binary $(BUILD)/user/$*.elf $@
+$(BUILD)/user/%.elf: $(BUILD)/user/%.o $(BUILD)/user/crt0.o user/user.ld
+	$(LD) -nostdlib -T user/user.ld -z noexecstack --no-warn-rwx-segments -o $@ $(BUILD)/user/crt0.o $<
+
+$(BUILD)/user/%.bin: $(BUILD)/user/%.elf
+	objcopy -O binary $< $@
+
+USER_ELFS := $(patsubst %,$(BUILD)/user/%.elf,$(USER_PROGS))
+
+# Диск с FAT32: съдържанието на disk/ + програмите в /Програми
+# (пресъздава се при промяна на програмите – записаното в него се губи)
+$(DISK): tools/make_disk.sh $(USER_ELFS)
+	tools/make_disk.sh $@ $(USER_ELFS)
+
+disk: $(USER_ELFS)
+	tools/make_disk.sh $(DISK) $(USER_ELFS)
 
 $(BUILD)/boot/userprogs.o: boot/userprogs.asm $(USER_BINS)
 	@mkdir -p $(dir $@)
@@ -63,8 +76,12 @@ $(ISO): $(KERNEL) iso/boot/grub/grub.cfg
 	grub-mkrescue -o $@ $(BUILD)/iso 2>/dev/null
 
 # Стартиране във виртуална машина (QEMU)
-run: $(ISO)
-	qemu-system-x86_64 -cdrom $(ISO) -m 512M -serial stdio -rtc base=localtime
+run: $(ISO) $(DISK)
+	qemu-system-x86_64 -drive file=$(DISK),format=raw,if=ide,index=0 -cdrom $(ISO) -boot d \
+	    -m 512M -serial stdio -rtc base=localtime
 
 clean:
 	rm -rf $(BUILD)
+.SECONDARY:
+
+$(BUILD)/kernel/fonts.o: kernel/font_data.h

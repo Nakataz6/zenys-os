@@ -1,0 +1,26 @@
+#pragma once
+#include <stdint.h>
+
+/* Диск */
+struct disk_info { int present; uint32_t sectors; char model[41]; };
+extern struct disk_info disk;
+int ata_init(void);
+int ata_read(uint32_t lba, uint32_t count, void *buf);
+int ata_write(uint32_t lba, uint32_t count, const void *buf);
+
+/* Файлова система FAT32 (с дълги имена на кирилица) */
+struct fat_entry {
+    char name[128];          /* UTF-8 */
+    uint32_t cluster, size;
+    int is_dir;
+    uint32_t dirent_lba;     /* къде е записът в директорията (за промяна на размера) */
+    uint16_t dirent_off;
+};
+int fat_mount(void);
+int fat_mounted(void);
+const char *fat_label(void);
+int fat_list(const char *path, struct fat_entry *out, int max);   /* брой записи или -1 */
+int fat_stat(const char *path, struct fat_entry *e);              /* 0 = намерен */
+int fat_read(const struct fat_entry *e, void *buf, uint32_t max);  /* прочетени байтове */
+int fat_write(const char *path, const void *data, uint32_t len);   /* презаписва съществуващ файл */
+uint64_t fat_free_bytes(void);
