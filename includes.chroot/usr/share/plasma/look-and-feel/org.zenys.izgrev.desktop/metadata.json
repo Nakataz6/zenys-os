@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zenys OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Тъмно синьо стъкло с оранжев акцент, плаващ док в средата и голям часовник на работния плот",
+        "Description[bg]": "Тъмно синьо стъкло с оранжев акцент, плаващ док в средата и голям часовник на работния плот",
+        "Id": "org.zenys.izgrev.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Изгрев",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zenys OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Черно и зелено, лента по цялата ширина и монитор на системата на работния плот",
+        "Description[bg]": "Черно и зелено, лента по цялата ширина и монитор на системата на работния плот",
+        "Id": "org.zenys.kod.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Код",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

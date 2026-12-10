@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zenys OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Черно стъкло с лилав акцент и вертикален док отляво",
+        "Description[bg]": "Черно стъкло с лилав акцент и вертикален док отляво",
+        "Id": "org.zenys.neon.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Неон",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

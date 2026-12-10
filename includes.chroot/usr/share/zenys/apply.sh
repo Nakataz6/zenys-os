@@ -50,6 +50,32 @@ if [ -f /usr/share/color-schemes/BreezeDark.colors ]; then
         -e 's/=49,54,59/=20,30,25/g' -e 's/=42,46,50/=16,24,20/g' -e 's/=27,30,32/=7,12,9/g' \
         -e 's/=61,174,233/=34,197,94/g' \
         /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysSecurityDark.colors
+    # Глобални теми за избор (Настройки → Облик → Глобална тема)
+    # Zenys Изгрев: нощно синьо с оранжев акцент
+    sed -e 's/^Name=.*/Name=Zenys Изгрев/' \
+        -e 's/=41,44,48/=20,26,48/g' -e 's/=32,35,38/=14,20,40/g' -e 's/=20,22,24/=8,12,26/g' \
+        -e 's/=49,54,59/=28,36,62/g' -e 's/=42,46,50/=22,30,54/g' -e 's/=27,30,32/=11,16,32/g' \
+        -e 's/=61,174,233/=245,158,11/g' \
+        /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysIzgrev.colors
+    # Zenys Неон: почти черно с лилав акцент
+    sed -e 's/^Name=.*/Name=Zenys Неон/' \
+        -e 's/=41,44,48/=20,14,32/g' -e 's/=32,35,38/=13,9,23/g' -e 's/=20,22,24/=7,4,14/g' \
+        -e 's/=49,54,59/=30,22,48/g' -e 's/=42,46,50/=24,17,40/g' -e 's/=27,30,32/=10,6,20/g' \
+        -e 's/=61,174,233/=168,85,247/g' \
+        /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysNeon.colors
+    # Zenys Бриз: тъмно тюркоазено
+    sed -e 's/^Name=.*/Name=Zenys Бриз/' \
+        -e 's/=41,44,48/=14,38,44/g' -e 's/=32,35,38/=10,30,36/g' -e 's/=20,22,24/=5,18,22/g' \
+        -e 's/=49,54,59/=20,50,58/g' -e 's/=42,46,50/=16,42,50/g' -e 's/=27,30,32/=8,24,28/g' \
+        -e 's/=61,174,233/=20,184,166/g' \
+        /usr/share/color-schemes/BreezeDark.colors > /usr/share/color-schemes/ZenysBriz.colors
+fi
+# Zenys Утро: светла, с розов акцент
+if [ -f /usr/share/color-schemes/BreezeLight.colors ]; then
+    sed -e 's/^Name=.*/Name=Zenys Утро/' \
+        -e 's/=239,240,241/=246,244,250/g' -e 's/=227,229,231/=236,233,243/g' \
+        -e 's/=61,174,233/=240,86,122/g' -e 's/=163,212,250/=250,190,205/g' \
+        /usr/share/color-schemes/BreezeLight.colors > /usr/share/color-schemes/ZenysUtro.colors
 fi
 
 # ---- Екран при стартиране

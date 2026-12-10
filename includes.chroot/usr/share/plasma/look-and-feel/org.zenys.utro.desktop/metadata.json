@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zenys OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Светла тема с розов акцент, горна лента с меню и док отдолу",
+        "Description[bg]": "Светла тема с розов акцент, горна лента с меню и док отдолу",
+        "Id": "org.zenys.utro.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Утро",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}

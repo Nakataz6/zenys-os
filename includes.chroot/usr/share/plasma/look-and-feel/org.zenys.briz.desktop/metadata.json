@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zenys OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Тюркоазено стъкло, док-хапче в средата и времето на работния плот",
+        "Description[bg]": "Тюркоазено стъкло, док-хапче в средата и времето на работния плот",
+        "Id": "org.zenys.briz.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Zenys Бриз",
+        "Version": "2.0.2"
+    },
+    "X-Plasma-APIVersion": "2"
+}
