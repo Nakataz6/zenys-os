@@ -60,6 +60,20 @@ $(BUILD)/boot/assets.o: boot/assets.asm $(ASSETS)
 	@mkdir -p $(dir $@)
 	$(AS) -f elf64 -i $(BUILD)/ $< -o $@
 
+# Коренни сертификати за HTTPS (EXTRA_CA=файл.pem добавя още, напр. за тестове)
+EXTRA_CA ?=
+$(BUILD)/roots.bin: assets/ca-roots.pem tools/make_roots.py $(EXTRA_CA) FORCE_ROOTS
+	@mkdir -p $(BUILD)
+	python3 tools/make_roots.py $@.new assets/ca-roots.pem $(EXTRA_CA)
+	@cmp -s $@.new $@ && rm $@.new || mv $@.new $@
+
+.PHONY: FORCE_ROOTS
+FORCE_ROOTS:
+
+$(BUILD)/boot/roots.o: boot/roots.asm $(BUILD)/roots.bin
+	@mkdir -p $(dir $@)
+	$(AS) -f elf64 -i $(BUILD)/ $< -o $@
+
 $(BUILD)/%.o: %.asm
 	@mkdir -p $(dir $@)
 	$(AS) -f elf64 $< -o $@

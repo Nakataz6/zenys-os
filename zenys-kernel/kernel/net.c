@@ -4,6 +4,7 @@
 #include "net.h"
 #include "sched.h"
 #include "fs.h"
+#include "tls.h"
 
 struct netcfg net;
 
@@ -288,7 +289,7 @@ static struct {
     volatile int state, fin, rst;
     uint32_t rip; uint16_t rport, lport;
     uint32_t snd_nxt, snd_una, rcv_nxt;
-    uint8_t *buf; volatile uint32_t len; uint32_t cap;
+    uint8_t *buf; volatile uint32_t len; uint32_t cap, rd;
 } tcp;
 
 static int seq_lt(uint32_t a, uint32_t b) { return (int32_t)(a - b) < 0; }
@@ -341,7 +342,7 @@ static void tcp_rx(uint32_t src, const uint8_t *s, int len) {
 static int tcp_connect(uint32_t ip, uint16_t port, uint32_t cap) {
     if (!tcp.buf || tcp.cap != cap) { kfree(tcp.buf); tcp.buf = kmalloc(cap); tcp.cap = tcp.buf ? cap : 0; }
     if (!tcp.buf) return -1;
-    tcp.len = 0; tcp.fin = tcp.rst = 0;
+    tcp.len = tcp.rd = 0; tcp.fin = tcp.rst = 0;
     tcp.rip = ip; tcp.rport = port; tcp.lport = 49152 + (timer_ticks() * 7919) % 16000;
     tcp.snd_una = (uint32_t)(timer_ticks() * 2654435761u);
     tcp.snd_nxt = tcp.snd_una + 1;
@@ -411,6 +412,7 @@ void net_poll(void) {
         if (n == 0) break;
         if (n < 14) continue;
         net.rx_packets++;
+        rng_seed(rxf, 16);                                   /* времето на пристигане носи случайност */
         if (memcmp(rxf, net.mac, 6) && memcmp(rxf, BCAST, 6)) continue;
         uint16_t type = rd16(rxf + 12);
         if (type == 0x0806) arp_rx(rxf + 14, n - 14);
@@ -465,63 +467,167 @@ static void cmd_host(const char *name) {
 }
 
 /* http адрес[:порт][/път] [файл] */
+/* чете приетото по TCP (по части); 0 = връзката е затворена, -1 = грешка или изтекло време */
+static int tcp_read(uint8_t *d, int max, int timeout_ms) {
+    if (!max) return 0;
+    for (uint64_t end = now_ms() + timeout_ms;;) {
+        uint64_t f = irq_save();
+        uint32_t avail = tcp.len - tcp.rd;
+        if (avail) {
+            uint32_t win_before = tcp.cap - tcp.len;
+            int n = avail < (uint32_t)max ? (int)avail : max;
+            memcpy(d, tcp.buf + tcp.rd, n);
+            tcp.rd += n;
+            if (tcp.rd == tcp.len) tcp.rd = tcp.len = 0;
+            else if (tcp.rd > tcp.cap / 2) { memmove(tcp.buf, tcp.buf + tcp.rd, tcp.len - tcp.rd); tcp.len -= tcp.rd; tcp.rd = 0; }
+            int open = win_before < 32768 && tcp.cap - tcp.len >= 32768;
+            irq_restore(f);
+            if (open && tcp.state == TCP_EST) tcp_send(0x10, tcp.snd_nxt, 0, 0, 0);   /* прозорецът се отвори */
+            return n;
+        }
+        int fin = tcp.fin, rst = tcp.rst;
+        irq_restore(f);
+        if (fin) { tcp.rd = 0; return 0; }
+        if (rst || now_ms() > end) { tcp.rd = 0; return -1; }
+        net_poll();
+        ksleep(10);
+    }
+}
+static int tls_tcp_send(void *ctx, const uint8_t *d, int n) { (void)ctx; return tcp_write(d, n); }
+static int tls_tcp_recv(void *ctx, uint8_t *d, int n) { (void)ctx; return tcp_read(d, n, 15000); }
+
+static struct tls *tls_conn;
+
+/* текущото време за проверка на сертификатите (часовникът на компютъра) */
+static void now_str(char *o) {
+    struct rtc_time t; rtc_read(&t);
+    ksprintf(o, "%04u%02u%02u%02u%02u%02u", t.year, t.mon, t.day, t.hour, t.min, t.sec);
+}
+
+/* разделя адреса: [http[s]://]хост[:порт][/път] */
+static int parse_url(const char *u, int *https, char *host, uint16_t *port, char *path) {
+    *https = 0;
+    if (!kstrncmp(u, "https://", 8)) { *https = 1; u += 8; }
+    else if (!kstrncmp(u, "http://", 7)) u += 7;
+    int h = 0;
+    while (*u && *u != '/' && *u != ':' && *u != '?' && h < 127) host[h++] = *u++;
+    host[h] = 0;
+    *port = *https ? 443 : 80;
+    if (*u == ':') { *port = 0; u++; while (*u >= '0' && *u <= '9') *port = *port * 10 + *u++ - '0'; }
+    int k = 0;
+    if (*u != '/') path[k++] = '/';
+    while (*u && k < 399) path[k++] = *u++;
+    path[k] = 0;
+    return host[0] ? 0 : -1;
+}
+
+/* изтегля адреса в buf; връща броя байтове (със заглавките) или -1 */
+static int fetch(int https, const char *host, uint16_t port, const char *path, uint8_t *buf, uint32_t cap, int *complete) {
+    uint32_t ip; char a[16];
+    if (!dns_resolve(host, &ip)) { kprintf("http: cannot resolve %s\n", host); return -1; }
+    ip_to_str(ip, a);
+    kprintf("Connecting to %s (%s) port %u%s...\n", host, a, port, https ? ", secure (HTTPS)" : "");
+    if (tcp_connect(ip, port, 256 * 1024)) { kprintf("http: connection failed\n"); return -1; }
+    char req[640];
+    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/0.9\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
+    uint32_t n = 0;
+    int r;
+    *complete = 0;
+    if (https) {
+        if (!tls_conn) tls_conn = kmalloc(sizeof(struct tls));
+        if (!tls_conn) { kprintf("http: out of memory\n"); tcp_close(); return -1; }
+        tls_conn->io.ctx = 0; tls_conn->io.send = tls_tcp_send; tls_conn->io.recv = tls_tcp_recv;
+        char now[20]; now_str(now);
+        uint64_t t0 = now_ms();
+        if (tls_connect(tls_conn, host, now)) {
+            kprintf("https: %s\n", tls_conn->err ? tls_conn->err : "handshake failed");
+            tcp_close(); return -1;
+        }
+        kprintf("Secure connection: %s (%lu ms)\n", tls_conn->cipher, now_ms() - t0);
+        if (tls_write(tls_conn, req, kstrlen(req))) { kprintf("https: send failed\n"); tcp_close(); return -1; }
+        while (n < cap && (r = tls_read(tls_conn, buf + n, cap - n)) > 0) n += r;
+        *complete = n < cap && r == 0;
+        if (r < 0 && tls_conn->err) kprintf("https: %s\n", tls_conn->err);
+        tls_close(tls_conn);
+    } else {
+        if (tcp_write((const uint8_t *)req, kstrlen(req))) { kprintf("http: send failed\n"); tcp_close(); return -1; }
+        while (n < cap && (r = tcp_read(buf + n, cap - n, 8000)) > 0) n += r;
+        *complete = n < cap && r == 0;
+    }
+    tcp_close();
+    return (int)n;
+}
+
+static int header(const char *b, uint32_t hl, const char *name, char *out, int max) {
+    int nl = kstrlen(name);
+    for (uint32_t k = 0; k + nl < hl; k++) {
+        if (k && b[k - 1] != '\n') continue;
+        int m = 1;
+        for (int i = 0; i < nl && m; i++) { char c = b[k + i]; if (c >= 'A' && c <= 'Z') c += 32; if (c != name[i]) m = 0; }
+        if (!m || b[k + nl] != ':') continue;
+        uint32_t v = k + nl + 1; while (v < hl && b[v] == ' ') v++;
+        int o = 0; while (v < hl && b[v] != '\r' && b[v] != '\n' && o < max - 1) out[o++] = b[v++];
+        out[o] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+#define HTTP_MAX (8u << 20)                                 /* до 8 MB */
 static void cmd_http(const char *args) {
-    char url[200], file[160] = "", host[128], path[200] = "/";
+    char url[400], file[160] = "", host[128], path[400];
     int i = 0;
     while (*args == ' ') args++;
-    if (!kstrncmp(args, "http://", 7)) args += 7;
-    while (*args && *args != ' ' && i < 199) url[i++] = *args++;
+    while (*args && *args != ' ' && i < 399) url[i++] = *args++;
     url[i] = 0;
     while (*args == ' ') args++;
     for (i = 0; *args && i < 159; i++) file[i] = *args++;
     file[i] = 0;
-    uint16_t port = 80; int h = 0;
-    const char *u = url;
-    while (*u && *u != '/' && *u != ':' && h < 127) host[h++] = *u++;
-    host[h] = 0;
-    if (*u == ':') { port = 0; u++; while (*u >= '0' && *u <= '9') port = port * 10 + *u++ - '0'; }
-    if (*u == '/') { int k = 0; while (*u && k < 199) path[k++] = *u++; path[k] = 0; }
-    if (!host[0]) { kprintf("Usage: http <host[:port]/path> [file to save]\n"); return; }
+    int https; uint16_t port;
+    if (parse_url(url, &https, host, &port, path)) { kprintf("Usage: http <[https://]host[:port]/path> [file to save]\n"); return; }
     if (!need_net()) return;
-    uint32_t ip; char a[16];
-    if (!dns_resolve(host, &ip)) { kprintf("http: cannot resolve %s\n", host); return; }
-    ip_to_str(ip, a);
-    kprintf("Connecting to %s (%s) port %u...\n", host, a, port);
-    if (tcp_connect(ip, port, 512 * 1024)) { kprintf("http: connection failed\n"); return; }
-    char req[512];
-    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/0.9\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
-    if (tcp_write((const uint8_t *)req, kstrlen(req))) { kprintf("http: send failed\n"); tcp_close(); return; }
-    uint32_t last_len = 0; uint64_t last = now_ms();
-    while (!tcp.fin && !tcp.rst && now_ms() - last < 8000 && tcp.len < tcp.cap) {
-        net_poll();
-        if (tcp.len != last_len) { last_len = tcp.len; last = now_ms(); }
-        ksleep(10);
-    }
-    tcp_close();
-    uint32_t n = tcp.len;
-    char *b = (char *)tcp.buf;
+    uint8_t *buf = pmm_alloc_aligned(HTTP_MAX / 4096, 1);
+    if (!buf) { kprintf("http: out of memory\n"); return; }
+    int n = -1, complete = 0;
     uint32_t body = 0;
-    for (uint32_t k = 0; k + 3 < n; k++) if (b[k] == '\r' && b[k + 1] == '\n' && b[k + 2] == '\r' && b[k + 3] == '\n') { body = k + 4; break; }
-    if (!n) { kprintf("http: no answer\n"); return; }
-    uint32_t e = 0; while (e < n && b[e] != '\r' && b[e] != '\n' && e < 100) e++;
+    for (int hop = 0; hop < 5; hop++) {
+        n = fetch(https, host, port, path, buf, HTTP_MAX, &complete);
+        if (n <= 0) break;
+        body = 0;
+        for (int k = 0; k + 3 < n; k++) if (buf[k] == '\r' && buf[k + 1] == '\n' && buf[k + 2] == '\r' && buf[k + 3] == '\n') { body = k + 4; break; }
+        char loc[400];
+        int code = n > 12 ? (buf[9] - '0') * 100 + (buf[10] - '0') * 10 + (buf[11] - '0') : 0;
+        if ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && header((char *)buf, body, "location", loc, sizeof(loc))) {
+            if (loc[0] == '/') { int k = kstrlen(loc); if (k < 399) memcpy(path, loc, k + 1); }
+            else if (parse_url(loc, &https, host, &port, path)) break;
+            kprintf("Redirect (%d) to %s%s%s\n", code, loc[0] == '/' ? host : "", loc[0] == '/' ? "" : "", loc);
+            continue;
+        }
+        break;
+    }
+    if (n == 0) kprintf("http: no answer\n");
+    if (n <= 0) { pmm_free(buf, HTTP_MAX / 4096); return; }
+    char *b = (char *)buf;
+    uint32_t e = 0; while (e < (uint32_t)n && b[e] != '\r' && b[e] != '\n' && e < 100) e++;
     char status[104]; memcpy(status, b, e); status[e] = 0;
-    kprintf("%s (%u bytes%s)\n", status, n - body, tcp.fin ? "" : ", incomplete");
+    kprintf("%s (%u bytes%s)\n", status, n - body, complete ? "" : ", incomplete");
     if (file[0]) {
-        if (fat_stat(file, &(struct fat_entry){0}) && fat_create(file, 0)) { kprintf("http: cannot create %s\n", file); return; }
-        if (fat_write(file, b + body, n - body) < 0) kprintf("http: cannot write %s\n", file);
+        if (fat_stat(file, &(struct fat_entry){0}) && fat_create(file, 0)) kprintf("http: cannot create %s\n", file);
+        else if (fat_write(file, b + body, n - body) < 0) kprintf("http: cannot write %s\n", file);
         else kprintf("Saved to %s\n", file);
-        return;
+    } else {
+        uint32_t shown = 0;
+        for (uint32_t k = body; k < (uint32_t)n && shown < 1500; k++, shown++) {
+            char c = b[k];
+            if (c == '\r') continue;
+            if (c == '\t') c = ' ';
+            if ((unsigned char)c < 32 && c != '\n') c = '.';
+            console_putc(c);
+        }
+        if (n - body > 1500) kprintf("\n... (%u more bytes; add a file name to save all)\n", n - body - 1500);
+        else kprintf("\n");
     }
-    uint32_t shown = 0;
-    for (uint32_t k = body; k < n && shown < 1500; k++, shown++) {
-        char c = b[k];
-        if (c == '\r') continue;
-        if (c == '\t') c = ' ';
-        if ((unsigned char)c < 32 && c != '\n') c = '.';
-        console_putc(c);
-    }
-    if (n - body > 1500) kprintf("\n... (%u more bytes; add a file name to save all)\n", n - body - 1500);
-    else kprintf("\n");
+    pmm_free(buf, HTTP_MAX / 4096);
 }
 
 static void cmd_thread(void *arg) {
@@ -568,8 +674,28 @@ static void boot_dhcp(void *arg) {
     busy = 0;
 }
 
+extern const uint8_t ca_roots[], ca_roots_end[];
+/* начална случайност за HTTPS: RDRAND/RDSEED (ако ги има), броячът на тактовете, часовникът */
+static void entropy_init(void) {
+    uint32_t a, b, c, d;
+    __asm__ volatile("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(1), "c"(0));
+    int rdrand = (c >> 30) & 1, got = 0;
+    for (int i = 0; rdrand && i < 32; i++) {
+        uint64_t v; uint8_t ok;
+        __asm__ volatile("rdrand %0; setc %1" : "=r"(v), "=qm"(ok));
+        if (ok) { rng_seed(&v, 8); got++; }
+    }
+    struct rtc_time t; rtc_read(&t);
+    rng_seed(&t, sizeof(t));
+    for (int i = 0; i < 64; i++) { uint64_t x = timer_ticks(); for (volatile int k = 0; k < 1000 + i; k++) {} rng_seed(&x, 8); }
+    x509_set_roots(ca_roots, ca_roots_end - ca_roots);
+    if (!got) kprintf("[INFO] CPU has no RDRAND; HTTPS keys use timing entropy only\n");
+}
+
 void net_init(void) {
+    entropy_init();
     if (!e1000_init()) { kprintf("[INFO] No network card\n"); return; }
+    rng_seed(net.mac, 6);
     kprintf("[ OK ] Network: %s, MAC %02x:%02x:%02x:%02x:%02x:%02x\n", net.nic,
             net.mac[0], net.mac[1], net.mac[2], net.mac[3], net.mac[4], net.mac[5]);
     busy = 1;
