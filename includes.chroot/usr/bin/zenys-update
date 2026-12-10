@@ -1,0 +1,3 @@
+#!/bin/sh
+# Zenys Update Center - проверка и инсталиране на нова версия на Zenys OS (тестова версия)
+exec python3 /usr/lib/zenys-update/zenys_update.py "$@"

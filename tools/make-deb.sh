@@ -27,6 +27,15 @@ Description: Zenys OS – визия и настройки
  Тапет, лого, лента като в Windows 11, екран при стартиране и за вход,
  инсталатор, драйвери при първото включване и канал за актуализации.
 CTRL
+# версията на системата в пакета: Zenys Update Center я записва в os-release след
+# актуализация, за да се обнови системата без преинсталиране от ISO
+mkdir -p "$stage/usr/share/zenys"
+cat > "$stage/usr/share/zenys/release" <<REL
+# Zenys OS: версия, която носи този пакет zenys-desktop (прави се от tools/make-deb.sh)
+ZENYS_VERSION="${ZENYS_VERSION}"
+ZENYS_CODENAME="${ZENYS_CODENAME}"
+ZENYS_PACKAGE_VERSION="${ver}"
+REL
 # всичко под /etc е конфигурация: промените на потребителя се пазят
 ( cd "$stage" && find etc -type f | sed 's#^#/#' ) > "$stage/DEBIAN/conffiles"
 cat > "$stage/DEBIAN/postinst" <<'POST'
