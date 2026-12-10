@@ -78,7 +78,7 @@ $(ISO): $(KERNEL) iso/boot/grub/grub.cfg
 # Стартиране във виртуална машина (QEMU)
 run: $(ISO) $(DISK)
 	qemu-system-x86_64 -drive file=$(DISK),format=raw,if=ide,index=0 -cdrom $(ISO) -boot d \
-	    -m 512M -serial stdio -rtc base=localtime
+	    -m 512M -serial stdio -rtc base=localtime -nic user,model=e1000
 
 clean:
 	rm -rf $(BUILD)
