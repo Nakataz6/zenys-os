@@ -39,7 +39,6 @@ static struct rxd *rx;
 static struct txd *tx;
 static uint8_t *rxbuf, *txbuf;
 static int rx_cur, tx_cur;
-extern uint64_t p2_tables[];
 
 static uint32_t rd(int r) { return *(volatile uint32_t *)(mmio + r); }
 static void wr(int r, uint32_t v) { *(volatile uint32_t *)(mmio + r) = v; }
@@ -67,10 +66,8 @@ int e1000_init(void) {
     if (bar0 & 1) return 0;                                                 /* искаме MMIO */
     uint64_t base = bar0 & ~0xFULL;
     if (((bar0 >> 1) & 3) == 2) base |= (uint64_t)pci_read(bus, dev, fn, 0x14) << 32;
-    if (!base || base >= (4ULL << 30)) return 0;
-    p2_tables[base >> 21] |= 0x18;                                         /* без кеш */
-    __asm__ volatile("invlpg (%0)" : : "r"(base) : "memory");
-    mmio = (volatile uint8_t *)base;
+    mmio = mmio_map(base, 0x20000);                                        /* без кеш */
+    if (!mmio) return 0;
 
     wr(IMC, 0xFFFFFFFF);
     wr(CTRL, rd(CTRL) | (1u << 26));                                       /* рестарт */

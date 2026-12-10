@@ -14,6 +14,7 @@ static void mouse_cmd(uint8_t c) {
 }
 
 void mouse_init(void) {
+    if (inb(0x64) == 0xFF) return;                 /* няма PS/2 контролер */
     wait_write(); outb(0x64, 0xA8);                /* включваме втория PS/2 порт */
     wait_write(); outb(0x64, 0x20);                /* четем конфигурацията */
     wait_read();  uint8_t st = inb(0x60) | 2;      /* разрешаваме IRQ12 */
@@ -29,7 +30,7 @@ void mouse_init(void) {
     wait_read();
     if (inb(0x60) == 3) psize = 4;
     mouse_cmd(0xF4);                               /* започни да изпращаш данни */
-    while (inb(0x64) & 1) inb(0x60);               /* изчистваме останали байтове */
+    for (int i = 0; i < 64 && (inb(0x64) & 1); i++) inb(0x60);   /* изчистваме останали байтове */
     idx = 0;
 }
 
@@ -58,4 +59,11 @@ int mouse_poll(int *dx, int *dy, int *wheel, int *buttons) {
     acc_dx = acc_dy = acc_dz = 0; moved = 0;
     __asm__ volatile("sti");
     return 1;
+}
+
+/* движение от USB мишка (Y вече е надолу = положително) */
+void mouse_inject(int dx, int dy, int wheel, int buttons) {
+    uint64_t f = irq_save();
+    acc_dx += dx; acc_dy += dy; acc_dz += wheel; btn = buttons & 7; moved = 1;
+    irq_restore(f);
 }

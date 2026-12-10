@@ -26,6 +26,7 @@ struct fat_entry {
     int is_dir;
     uint32_t dirent_lba;     /* къде е записът в директорията (за промяна на размера) */
     uint16_t dirent_off;
+    int vol;                 /* 0 = диск, 1 = USB флашка */
 };
 int fat_mount(void);
 int fat_mounted(void);
@@ -38,4 +39,8 @@ int fat_create(const char *path, int is_dir);                     /* 0, -1 гр�
 int fat_delete(const char *path);                                 /* папките се трият с цялото съдържание */
 int fat_rename(const char *path, const char *newname);
 uint64_t fat_free_bytes(void);
+int fat_usb_mounted(void);                                         /* има ли флашка (/USB) */
+const char *fat_usb_label(void);
+uint64_t fat_usb_free_bytes(void);
+uint64_t fat_usb_total_bytes(void);
 int fat_format(uint32_t lba, uint32_t nsect, const char *label, void (*progress)(int pct));

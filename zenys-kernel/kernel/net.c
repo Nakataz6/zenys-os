@@ -489,7 +489,7 @@ static void cmd_http(const char *args) {
     kprintf("Connecting to %s (%s) port %u...\n", host, a, port);
     if (tcp_connect(ip, port, 512 * 1024)) { kprintf("http: connection failed\n"); return; }
     char req[512];
-    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/0.8\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
+    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/0.9\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
     if (tcp_write((const uint8_t *)req, kstrlen(req))) { kprintf("http: send failed\n"); tcp_close(); return; }
     uint32_t last_len = 0; uint64_t last = now_ms();
     while (!tcp.fin && !tcp.rst && now_ms() - last < 8000 && tcp.len < tcp.cap) {

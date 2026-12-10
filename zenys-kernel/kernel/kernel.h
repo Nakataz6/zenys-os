@@ -50,9 +50,11 @@ void serial_putc(char c);
 void idt_init(void);
 void timer_init(uint32_t hz);
 uint64_t timer_ticks(void);
+void *mmio_map(uint64_t phys, uint64_t size);      /* регистри на устройство, без кеш */
 void keyboard_init(void);
 int keyboard_getchar(void);   /* -1 ако няма натиснат клавиш */
 void keyboard_irq(void);
+void keyboard_scancode(uint8_t sc);
 #define KEY_WIN    0x100
 #define KEY_UP     0x101
 #define KEY_DOWN   0x102
@@ -70,6 +72,7 @@ int keyboard_layout_bg(void);
 void keyboard_toggle_layout(void);
 void mouse_init(void);
 void mouse_irq(void);
+void mouse_inject(int dx, int dy, int wheel, int buttons);
 int mouse_poll(int *dx, int *dy, int *wheel, int *buttons);   /* 1 ако има ново движение */
 struct rtc_time { int sec, min, hour, day, mon, year; };
 void rtc_read(struct rtc_time *t);

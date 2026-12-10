@@ -2,20 +2,42 @@
 #include "kernel.h"
 #include "fs.h"
 
-static int mounted;
-static uint32_t fsinfo_lba;
-static uint32_t part_lba, fat_lba, data_lba, root_cluster, spc, fat_size, nfats, nclusters;
-static uint64_t free_clusters;
-static char label[12];
+#include "sched.h"
+#include "usb.h"
+
+/* Два тома: 0 = вътрешният диск, 1 = USB флашка (вижда се като /USB) */
+struct fatvol {
+    int mounted, fat_dirty, dev, dev_tried;
+    uint32_t fsinfo_lba, part_lba, fat_lba, data_lba, root_cluster, spc, fat_size, nfats, nclusters;
+    uint64_t free_clusters;
+    char label[12];
+    uint8_t fatbuf[512];
+    uint32_t fatbuf_lba;
+};
+static struct fatvol vols[2] = { { .dev = 0, .fatbuf_lba = 0xFFFFFFFF }, { .dev = 1, .fatbuf_lba = 0xFFFFFFFF } };
+static struct fatvol *V = &vols[0];
+#define mounted       (V->mounted)
+#define fat_dirty     (V->fat_dirty)
+#define fsinfo_lba    (V->fsinfo_lba)
+#define part_lba      (V->part_lba)
+#define fat_lba       (V->fat_lba)
+#define data_lba      (V->data_lba)
+#define root_cluster  (V->root_cluster)
+#define spc           (V->spc)
+#define fat_size      (V->fat_size)
+#define nfats         (V->nfats)
+#define nclusters     (V->nclusters)
+#define free_clusters (V->free_clusters)
+#define label         (V->label)
+#define fatbuf        (V->fatbuf)
+#define fatbuf_lba    (V->fatbuf_lba)
 static uint8_t sec[512];
-static uint8_t fatbuf[512];
-static uint32_t fatbuf_lba = 0xFFFFFFFF;
+
+static int vread(uint32_t lba, uint32_t n, void *b) { return V->dev ? usb_msd_read(lba, n, b) : disk_read(lba, n, b); }
+static int vwrite(uint32_t lba, uint32_t n, const void *b) { return V->dev ? usb_msd_write(lba, n, b) : disk_write(lba, n, b); }
 
 #define EOC 0x0FFFFFF8
 
-int fat_mounted(void) { return mounted; }
-const char *fat_label(void) { return label; }
-uint64_t fat_free_bytes(void) { return free_clusters * spc * 512; }
 
 static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint16_t rd16(const uint8_t *p) { return p[0] | p[1] << 8; }
@@ -27,23 +49,22 @@ static int is_fat32(const uint8_t *b) {
     return b[510] == 0x55 && b[511] == 0xAA && !kstrncmp((const char *)b + 82, "FAT32", 5) && rd16(b + 11) == 512;
 }
 
-static int fat_dirty;
 /* записва променения сектор от FAT (във всички копия) */
 static void fat_flush(void) {
     if (!fat_dirty) return;
-    for (uint32_t k = 0; k < nfats; k++) disk_write(fatbuf_lba + k * fat_size, 1, fatbuf);
+    for (uint32_t k = 0; k < nfats; k++) vwrite(fatbuf_lba + k * fat_size, 1, fatbuf);
     fat_dirty = 0;
 }
 
 static uint32_t fat_get(uint32_t c) {
     uint32_t lba = fat_lba + c * 4 / 512;
-    if (lba != fatbuf_lba) { fat_flush(); if (disk_read(lba, 1, fatbuf)) { fatbuf_lba = 0xFFFFFFFF; return EOC; } fatbuf_lba = lba; }
+    if (lba != fatbuf_lba) { fat_flush(); if (vread(lba, 1, fatbuf)) { fatbuf_lba = 0xFFFFFFFF; return EOC; } fatbuf_lba = lba; }
     return rd32(fatbuf + (c * 4) % 512) & 0x0FFFFFFF;
 }
 
 static void fat_set(uint32_t c, uint32_t v) {
     uint32_t lba = fat_lba + c * 4 / 512;
-    if (lba != fatbuf_lba) { fat_flush(); disk_read(lba, 1, fatbuf); fatbuf_lba = lba; }
+    if (lba != fatbuf_lba) { fat_flush(); vread(lba, 1, fatbuf); fatbuf_lba = lba; }
     uint8_t *p = fatbuf + (c * 4) % 512;
     uint32_t old = rd32(p);
     wr32(p, (old & 0xF0000000) | (v & 0x0FFFFFFF));
@@ -55,26 +76,26 @@ static void fat_set(uint32_t c, uint32_t v) {
 /* GPT: първият дял с FAT32 */
 static uint32_t gpt_find_fat(void) {
     uint8_t h[512];
-    if (disk_read(1, 1, h) || memcmp(h, "EFI PART", 8)) return 0;
+    if (vread(1, 1, h) || memcmp(h, "EFI PART", 8)) return 0;
     uint32_t elba = rd32(h + 72), n = rd32(h + 80), esz = rd32(h + 84);
     if (esz < 128 || esz > 512 || n > 256) return 0;
     for (uint32_t i = 0; i < n; i++) {
         uint32_t off = i * esz, lba = elba + off / 512;
-        if (disk_read(lba, 1, h)) return 0;
+        if (vread(lba, 1, h)) return 0;
         uint8_t *e = h + off % 512;
         int empty = 1;
         for (int k = 0; k < 16; k++) if (e[k]) empty = 0;
         if (empty) continue;
         uint32_t first = rd32(e + 32);
-        if (!disk_read(first, 1, sec) && is_fat32(sec)) return first;
+        if (!vread(first, 1, sec) && is_fat32(sec)) return first;
     }
     return 0;
 }
 
-int fat_mount(void) {
+static int x_mount(void) {
     mounted = 0;
     fatbuf_lba = 0xFFFFFFFF; fat_dirty = 0;
-    if (!disk.present || disk_read(0, 1, sec)) return 0;
+    if (!(V->dev ? usb.storage : disk.present) || vread(0, 1, sec)) return 0;
     part_lba = 0;
     if (!is_fat32(sec)) {                       /* таблица на дяловете (MBR или GPT) */
         if (sec[510] != 0x55 || sec[511] != 0xAA) return 0;
@@ -85,7 +106,7 @@ int fat_mount(void) {
             if (e[4] == 0x0B || e[4] == 0x0C) { part_lba = rd32(e + 8); break; }
         }
         if (!part_lba && gpt) part_lba = gpt_find_fat();
-        if (!part_lba || disk_read(part_lba, 1, sec) || !is_fat32(sec)) return 0;
+        if (!part_lba || vread(part_lba, 1, sec) || !is_fat32(sec)) return 0;
     }
     fsinfo_lba = rd16(sec + 48) ? part_lba + rd16(sec + 48) : 0;
     spc = sec[13];
@@ -107,11 +128,11 @@ int fat_mount(void) {
 /* обновява брояча на свободните клъстери в сектора FSInfo */
 static void fsinfo_sync(void) {
     fat_flush();
-    if (!fsinfo_lba || disk_read(fsinfo_lba, 1, sec)) return;
+    if (!fsinfo_lba || vread(fsinfo_lba, 1, sec)) return;
     if (rd32(sec) != 0x41615252 || rd32(sec + 484) != 0x61417272) return;
     wr32(sec + 488, (uint32_t)free_clusters);
     wr32(sec + 492, 0xFFFFFFFF);
-    disk_write(fsinfo_lba, 1, sec);
+    vwrite(fsinfo_lba, 1, sec);
 }
 
 /* ---- директории ---- */
@@ -135,7 +156,7 @@ static void dir_iter(uint32_t cluster, dir_cb cb, void *ctx) {
         for (uint32_t s = 0; s < spc; s++) {
             uint32_t lba = clus_lba(c) + s;
             uint8_t buf[512];
-            if (disk_read(lba, 1, buf)) return;
+            if (vread(lba, 1, buf)) return;
             for (int i = 0; i < 512; i += 32) {
                 uint8_t *d = buf + i;
                 if (d[0] == 0) return;                          /* край на директорията */
@@ -189,9 +210,9 @@ static int find_cb(struct fat_entry *e, void *p) {
     return 0;
 }
 
-int fat_stat(const char *path, struct fat_entry *e) {
+static int x_stat(const char *path, struct fat_entry *e) {
     if (!mounted) return -1;
-    struct fat_entry cur = { "/", root_cluster, 0, 1, 0, 0 };
+    struct fat_entry cur = { "/", root_cluster, 0, 1, 0, 0, 0 };
     while (*path) {
         while (*path == '/') path++;
         if (!*path) break;
@@ -214,9 +235,9 @@ static int list_cb(struct fat_entry *e, void *p) {
     return c->n >= c->max;
 }
 
-int fat_list(const char *path, struct fat_entry *out, int max) {
+static int x_list(const char *path, struct fat_entry *out, int max) {
     struct fat_entry d;
-    if (fat_stat(path, &d) || !d.is_dir) return -1;
+    if (x_stat(path, &d) || !d.is_dir) return -1;
     struct list_ctx c = { out, 0, max };
     dir_iter(d.cluster, list_cb, &c);
     /* папките първо, после по име */
@@ -230,21 +251,21 @@ int fat_list(const char *path, struct fat_entry *out, int max) {
     return c.n;
 }
 
-int fat_read(const struct fat_entry *e, void *buf, uint32_t max) {
+static int x_read(const struct fat_entry *e, void *buf, uint32_t max) {
     uint32_t left = e->size < max ? e->size : max, done = 0;
     uint8_t *out = buf;
     for (uint32_t c = e->cluster; left && c >= 2 && c < EOC; c = fat_get(c))
         for (uint32_t s = 0; s < spc && left; s++) {
-            if (left >= 512) { if (disk_read(clus_lba(c) + s, 1, out + done)) return done; done += 512; left -= 512; }
-            else { if (disk_read(clus_lba(c) + s, 1, sec)) return done; memcpy(out + done, sec, left); done += left; left = 0; }
+            if (left >= 512) { if (vread(clus_lba(c) + s, 1, out + done)) return done; done += 512; left -= 512; }
+            else { if (vread(clus_lba(c) + s, 1, sec)) return done; memcpy(out + done, sec, left); done += left; left = 0; }
         }
     return done;
 }
 
 /* Презаписва съдържанието на съществуващ файл */
-int fat_write(const char *path, const void *data, uint32_t len) {
+static int x_write(const char *path, const void *data, uint32_t len) {
     struct fat_entry e;
-    if (fat_stat(path, &e) || e.is_dir) return -1;
+    if (x_stat(path, &e) || e.is_dir) return -1;
     uint32_t csize = spc * 512, need = (len + csize - 1) / csize;
     if (need > free_clusters + (e.size + csize - 1) / csize) return -1;   /* няма място */
     /* освобождаваме старите клъстери */
@@ -278,23 +299,23 @@ int fat_write(const char *path, const void *data, uint32_t len) {
                         memset(sec, 0, 512);
                         uint32_t o2 = off + s2 * 512;
                         if (o2 < len) memcpy(sec, src + o2, len - o2 < 512 ? len - o2 : 512);
-                        disk_write(clus_lba(run_start + j) + s2, 1, sec);
+                        vwrite(clus_lba(run_start + j) + s2, 1, sec);
                     }
                 }
             }
-            if (chunk) disk_write(clus_lba(run_start), run_n * spc, chunk);
+            if (chunk) vwrite(clus_lba(run_start), run_n * spc, chunk);
             run_n = 0;
         }
         if (k < need) { if (!run_n) { run_start = c; run_k = k; } run_n++; }
     }
     kfree(chunk);
     /* обновяваме записа в директорията: първи клъстер и размер */
-    if (disk_read(e.dirent_lba, 1, sec)) return -1;
+    if (vread(e.dirent_lba, 1, sec)) return -1;
     uint8_t *d = sec + e.dirent_off;
     wr16(d + 20, first >> 16);
     wr16(d + 26, first & 0xFFFF);
     wr32(d + 28, len);
-    int r = disk_write(e.dirent_lba, 1, sec) ? -1 : (int)len;
+    int r = vwrite(e.dirent_lba, 1, sec) ? -1 : (int)len;
     fsinfo_sync();
     return r;
 }
@@ -308,7 +329,7 @@ static uint32_t alloc_cluster(void) {
         if (fat_get(c) == 0) {
             fat_set(c, 0x0FFFFFFF);
             memset(sec, 0, 512);
-            for (uint32_t s = 0; s < spc; s++) disk_write(clus_lba(c) + s, 1, sec);
+            for (uint32_t s = 0; s < spc; s++) vwrite(clus_lba(c) + s, 1, sec);
             return c;
         }
     return 0;
@@ -326,7 +347,7 @@ static int find_free_slots(uint32_t dir, int n, struct slot *out) {
     while (c >= 2 && c < EOC) {
         for (uint32_t s = 0; s < spc; s++) {
             uint32_t lba = clus_lba(c) + s;
-            if (disk_read(lba, 1, buf)) return -1;
+            if (vread(lba, 1, buf)) return -1;
             for (int i = 0; i < 512; i += 32) {
                 if (buf[i] == 0 || buf[i] == 0xE5) {
                     out[run].lba = lba; out[run].off = i;
@@ -349,9 +370,9 @@ static int find_free_slots(uint32_t dir, int n, struct slot *out) {
 }
 
 static void slot_write(struct slot sl, const uint8_t *ent) {
-    disk_read(sl.lba, 1, sec);
+    vread(sl.lba, 1, sec);
     memcpy(sec + sl.off, ent, 32);
-    disk_write(sl.lba, 1, sec);
+    vwrite(sl.lba, 1, sec);
 }
 
 /* има ли вече такова кратко име 8.3 в директорията */
@@ -359,7 +380,7 @@ static int short_exists(uint32_t dir, const uint8_t *sn) {
     uint8_t buf[512];
     for (uint32_t c = dir; c >= 2 && c < EOC; c = fat_get(c))
         for (uint32_t s = 0; s < spc; s++) {
-            if (disk_read(clus_lba(c) + s, 1, buf)) return 1;
+            if (vread(clus_lba(c) + s, 1, buf)) return 1;
             for (int i = 0; i < 512; i += 32) {
                 if (buf[i] == 0) return 0;
                 if (buf[i] != 0xE5 && buf[i + 11] != 0x0F && !memcmp(buf + i, sn, 11)) return 1;
@@ -484,16 +505,16 @@ static void dir_remove(uint32_t dir, uint32_t lba, uint16_t off) {
     for (uint32_t c = dir; c >= 2 && c < EOC; c = fat_get(c))
         for (uint32_t s = 0; s < spc; s++) {
             uint32_t l = clus_lba(c) + s;
-            if (disk_read(l, 1, buf)) return;
+            if (vread(l, 1, buf)) return;
             for (int i = 0; i < 512; i += 32) {
                 if (buf[i] == 0) return;
                 if (buf[i] != 0xE5 && buf[i + 11] == 0x0F) { if (rn < 24) { run[rn].lba = l; run[rn].off = i; rn++; } continue; }
                 if (l == lba && i == off) {
                     if (rn < 24) { run[rn].lba = l; run[rn].off = i; rn++; }
                     for (int k = 0; k < rn; k++) {
-                        disk_read(run[k].lba, 1, sec);
+                        vread(run[k].lba, 1, sec);
                         sec[run[k].off] = 0xE5;
-                        disk_write(run[k].lba, 1, sec);
+                        vwrite(run[k].lba, 1, sec);
                     }
                     return;
                 }
@@ -520,12 +541,12 @@ static int valid_name(const char *n) {
     return 1;
 }
 
-int fat_create(const char *path, int is_dir) {
+static int x_create(const char *path, int is_dir) {
     char parent[256]; const char *name;
     struct fat_entry p, e;
     if (!mounted || split(path, parent, &name) || !valid_name(name)) return -1;
-    if (fat_stat(parent, &p) || !p.is_dir) return -1;
-    if (!fat_stat(path, &e)) return -2;                  /* вече съществува */
+    if (x_stat(parent, &p) || !p.is_dir) return -1;
+    if (!x_stat(path, &e)) return -2;                  /* вече съществува */
     uint32_t pc = p.cluster ? p.cluster : root_cluster;
     uint32_t c = 0;
     uint16_t date, time; fat_now(&date, &time);
@@ -541,9 +562,9 @@ int fat_create(const char *path, int is_dir) {
             wr16(x + 14, time); wr16(x + 16, date); wr16(x + 18, date); wr16(x + 22, time); wr16(x + 24, date);
             wr16(x + 20, cl >> 16); wr16(x + 26, cl & 0xFFFF);
         }
-        disk_read(clus_lba(c), 1, sec);
+        vread(clus_lba(c), 1, sec);
         memcpy(sec, d, 64);
-        disk_write(clus_lba(c), 1, sec);
+        vwrite(clus_lba(c), 1, sec);
     }
     uint8_t ent[32]; memset(ent, 0, 32);
     ent[11] = is_dir ? 0x10 : 0x20;
@@ -555,21 +576,21 @@ int fat_create(const char *path, int is_dir) {
     return r;
 }
 
-int fat_delete(const char *path) {
+static int x_delete(const char *path) {
     char parent[256]; const char *name;
     struct fat_entry p, e;
     if (!mounted || split(path, parent, &name)) return -1;
-    if (fat_stat(parent, &p) || fat_stat(path, &e)) return -1;
+    if (x_stat(parent, &p) || x_stat(path, &e)) return -1;
     if (e.is_dir) {                                      /* първо съдържанието */
         struct fat_entry *kids = kmalloc(sizeof(struct fat_entry) * 16);
         char *sub = kmalloc(512);
         if (!kids || !sub) { kfree(kids); kfree(sub); return -1; }
         int n;
-        while ((n = fat_list(path, kids, 16)) > 0) {
+        while ((n = x_list(path, kids, 16)) > 0) {
             int ok = 0;
             for (int i = 0; i < n; i++) {
                 ksprintf(sub, "%s/%s", path, kids[i].name);
-                if (!fat_delete(sub)) ok = 1;
+                if (!x_delete(sub)) ok = 1;
             }
             if (!ok) break;
         }
@@ -581,16 +602,16 @@ int fat_delete(const char *path) {
     return 0;
 }
 
-int fat_rename(const char *path, const char *newname) {
+static int x_rename(const char *path, const char *newname) {
     char parent[256], np[512]; const char *name;
     struct fat_entry p, e, t;
     if (!mounted || split(path, parent, &name) || !valid_name(newname)) return -1;
-    if (fat_stat(parent, &p) || fat_stat(path, &e)) return -1;
+    if (x_stat(parent, &p) || x_stat(path, &e)) return -1;
     ksprintf(np, "%s/%s", kstrcmp(parent, "/") ? parent : "", newname);
-    if (!fat_stat(np, &t) && !(t.dirent_lba == e.dirent_lba && t.dirent_off == e.dirent_off)) return -2;
+    if (!x_stat(np, &t) && !(t.dirent_lba == e.dirent_lba && t.dirent_off == e.dirent_off)) return -2;
     uint32_t pc = p.cluster ? p.cluster : root_cluster;
     uint8_t ent[32];
-    disk_read(e.dirent_lba, 1, sec);
+    vread(e.dirent_lba, 1, sec);
     memcpy(ent, sec + e.dirent_off, 32);                 /* пазим атрибути, дати, клъстер, размер */
     dir_remove(pc, e.dirent_lba, e.dirent_off);
     int r = dir_add(pc, newname, ent);
@@ -600,7 +621,7 @@ int fat_rename(const char *path, const char *newname) {
 
 
 /* ===== форматиране: нова FAT32 файлова система в дял от lba с дадения брой сектори ===== */
-int fat_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(int pct)) {
+static int x_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(int pct)) {
     if (nsect < 70000) return -1;                         /* FAT32 иска поне 65525 клъстера */
     uint32_t spc_ = nsect <= 532480 ? 1 : nsect <= 16777216 ? 8 : nsect <= 33554432 ? 16 : nsect <= 67108864 ? 32 : 64;
     uint32_t rsvd = 32, nf = 2;
@@ -616,11 +637,11 @@ int fat_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(i
     uint32_t total = data, done = 0;
     while (done < total) {
         uint32_t n = total - done > 128 ? 128 : total - done;
-        if (disk_write(lba + done, n, z)) { kfree(z); return -1; }
+        if (vwrite(lba + done, n, z)) { kfree(z); return -1; }
         done += n;
         if (progress && (done & 0x3FFF) < 128) progress((int)((uint64_t)done * 100 / total));
     }
-    for (uint32_t s2 = 0; s2 < spc_; s2++) disk_write(lba + data + s2, 1, z);   /* коренната папка */
+    for (uint32_t s2 = 0; s2 < spc_; s2++) vwrite(lba + data + s2, 1, z);   /* коренната папка */
     /* boot сектор */
     uint8_t *b = z;
     memset(b, 0, 512);
@@ -633,23 +654,124 @@ int fat_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(i
     for (int i = 0; i < 11 && lbl[i]; i++) b[71 + i] = lbl[i];
     memcpy(b + 82, "FAT32   ", 8);
     b[510] = 0x55; b[511] = 0xAA;
-    disk_write(lba, 1, b); disk_write(lba + 6, 1, b);
+    vwrite(lba, 1, b); vwrite(lba + 6, 1, b);
     /* FSInfo */
     memset(b, 0, 512);
     wr32(b, 0x41615252); wr32(b + 484, 0x61417272); wr32(b + 488, ncl - 1); wr32(b + 492, 3);
     wr32(b + 508, 0xAA550000);
-    disk_write(lba + 1, 1, b); disk_write(lba + 7, 1, b);
+    vwrite(lba + 1, 1, b); vwrite(lba + 7, 1, b);
     /* началото на FAT: запазените записи и коренната папка (клъстер 2) */
     memset(b, 0, 512);
     wr32(b, 0x0FFFFFF8); wr32(b + 4, 0x0FFFFFFF); wr32(b + 8, 0x0FFFFFFF);
-    disk_write(lba + rsvd, 1, b); disk_write(lba + rsvd + fsz, 1, b);
+    vwrite(lba + rsvd, 1, b); vwrite(lba + rsvd + fsz, 1, b);
     /* етикет на диска в коренната папка */
     memset(b, 0, 512);
     memset(b, ' ', 11);
     for (int i = 0; i < 11 && lbl[i]; i++) b[i] = lbl[i];
     b[11] = 0x08;
-    disk_write(lba + data, 1, b);
+    vwrite(lba + data, 1, b);
     kfree(z);
     if (progress) progress(100);
     return 0;
+}
+
+#undef mounted
+#undef fat_dirty
+#undef fsinfo_lba
+#undef part_lba
+#undef fat_lba
+#undef data_lba
+#undef root_cluster
+#undef spc
+#undef fat_size
+#undef nfats
+#undef nclusters
+#undef free_clusters
+#undef label
+#undef fatbuf
+#undef fatbuf_lba
+static void kstrcpy(char *d, const char *s) { while ((*d++ = *s++)) {} }
+
+/* ---- общ достъп: заключване и избор на том по пътя ---- */
+static volatile int fs_lockv;
+static void fs_lock(void) { while (__sync_lock_test_and_set(&fs_lockv, 1)) sched_yield(); }
+static void fs_unlock(void) { __sync_lock_release(&fs_lockv); }
+
+/* флашката е монтирана, докато е свързана */
+static void usb_sync(void) {
+    V = &vols[1];
+    if (usb.storage && !V->mounted && !V->dev_tried) { V->dev_tried = 1; x_mount(); }
+    if (!usb.storage) { V->mounted = 0; V->dev_tried = 0; }
+    V = &vols[0];
+}
+
+/* "/USB/..." -> том 1 и останалата част от пътя */
+static const char *pick(const char *path) {
+    usb_sync();
+    if (path[0] == '/' && (path[1] == 'U' || path[1] == 'u') && (path[2] == 'S' || path[2] == 's') &&
+        (path[3] == 'B' || path[3] == 'b') && (path[4] == 0 || path[4] == '/')) {
+        V = &vols[1];
+        return path[4] ? path + 4 : "/";
+    }
+    V = &vols[0];
+    return path;
+}
+static int is_usb_root(const char *p) { return pick(p) != p && V == &vols[1] && p[4] == 0 ? (V = &vols[0], 1) : 0; }
+
+int fat_mount(void) { fs_lock(); V = &vols[0]; int r = x_mount(); fs_unlock(); return r; }
+int fat_mounted(void) { return vols[0].mounted; }
+const char *fat_label(void) { return vols[0].label; }
+uint64_t fat_free_bytes(void) { return vols[0].free_clusters * vols[0].spc * 512; }
+int fat_usb_mounted(void) { fs_lock(); usb_sync(); int r = vols[1].mounted; fs_unlock(); return r; }
+const char *fat_usb_label(void) { return vols[1].label; }
+uint64_t fat_usb_free_bytes(void) { return vols[1].free_clusters * vols[1].spc * 512; }
+uint64_t fat_usb_total_bytes(void) { return (uint64_t)vols[1].nclusters * vols[1].spc * 512; }
+
+int fat_stat(const char *path, struct fat_entry *e) {
+    fs_lock();
+    const char *p = pick(path);
+    int r = x_stat(p, e);
+    if (!r) { e->vol = V - vols; if (V == &vols[1] && !kstrcmp(p, "/")) kstrcpy(e->name, "USB"); }
+    fs_unlock();
+    return r;
+}
+
+int fat_list(const char *path, struct fat_entry *out, int max) {
+    fs_lock();
+    const char *p = pick(path);
+    int vol = V - vols;
+    int n = x_list(p, out, max);
+    if (vol == 0 && n < 0 && !vols[0].mounted && !kstrcmp(p, "/") && vols[1].mounted) n = 0;
+    for (int i = 0; i < n; i++) out[i].vol = vol;
+    /* в корена на диска се вижда и флашката */
+    if (vol == 0 && n >= 0 && !kstrcmp(p, "/") && vols[1].mounted) {
+        int at = n < max ? n : max - 1;
+        if (at >= 0) {
+            for (int i = at; i > 0; i--) out[i] = out[i - 1];
+            memset(&out[0], 0, sizeof(out[0]));
+            kstrcpy(out[0].name, "USB"); out[0].is_dir = 1; out[0].vol = 1; out[0].cluster = vols[1].root_cluster;
+            if (n < max) n++;
+        }
+    }
+    fs_unlock();
+    return n;
+}
+
+int fat_read(const struct fat_entry *e, void *buf, uint32_t max) {
+    fs_lock();
+    usb_sync();
+    V = &vols[e->vol ? 1 : 0];
+    int r = V->mounted ? x_read(e, buf, max) : -1;
+    V = &vols[0];
+    fs_unlock();
+    return r;
+}
+
+#define WRAP(call) do { fs_lock(); const char *p = pick(path); (void)p; int r = (call); V = &vols[0]; fs_unlock(); return r; } while (0)
+int fat_write(const char *path, const void *data, uint32_t len) { WRAP(x_write(p, data, len)); }
+int fat_create(const char *path, int is_dir) { WRAP(x_create(p, is_dir)); }
+int fat_delete(const char *path) { fs_lock(); if (is_usb_root(path)) { fs_unlock(); return -1; } fs_unlock(); WRAP(x_delete(p)); }
+int fat_rename(const char *path, const char *newname) { fs_lock(); if (is_usb_root(path)) { fs_unlock(); return -1; } fs_unlock(); WRAP(x_rename(p, newname)); }
+int fat_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(int pct)) {
+    fs_lock(); V = &vols[0]; int r = x_format(lba, nsect, lbl, progress); fs_unlock(); return r;
 }

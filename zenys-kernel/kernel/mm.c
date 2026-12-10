@@ -122,3 +122,34 @@ void kfree(void *p) {
 
 uint64_t mm_free_kb(void) { return free_pages * 4 + (heap_size - heap_used) / 1024; }
 uint64_t mm_heap_used(void) { return heap_used; }
+
+/* Регистри на устройство (MMIO), без кеш. Под 4 GiB адресът се ползва 1:1.
+ * По-високите (UEFI често слага устройствата на стотици GiB) се картират в
+ * прозорец от 64 GiB нагоре в общата таблица p3, която виждат и програмите. */
+extern uint64_t p2_tables[], p3_table[];
+static uint64_t mmio_next = 64ULL << 30;
+void *mmio_map(uint64_t phys, uint64_t size) {
+    if (!phys) return 0;
+    if (phys + size <= (4ULL << 30)) {
+        for (uint64_t a = phys & ~0x1FFFFFULL; a < phys + size; a += 0x200000) p2_tables[a >> 21] |= 0x18;
+        __asm__ volatile("mov %%cr3, %%rax; mov %%rax, %%cr3" ::: "rax", "memory");
+        return (void *)phys;
+    }
+    uint64_t start = phys & ~0x1FFFFFULL, end = (phys + size + 0x1FFFFF) & ~0x1FFFFFULL;
+    if (mmio_next + (end - start) > (512ULL << 30)) return 0;
+    uint64_t virt = mmio_next;
+    mmio_next += end - start;
+    for (uint64_t a = start, v = virt; a < end; a += 0x200000, v += 0x200000) {
+        uint64_t i3 = v >> 30;
+        if (!(p3_table[i3] & 1)) {
+            uint64_t *t = pmm_alloc_aligned(1, 1);
+            if (!t) return 0;
+            memset(t, 0, 4096);
+            p3_table[i3] = (uint64_t)t | 3;
+        }
+        uint64_t *p2 = (uint64_t *)(p3_table[i3] & ~0xFFFULL);
+        p2[(v >> 21) & 511] = a | 0x83 | 0x18;           /* present, writable, 2 MiB, без кеш */
+    }
+    __asm__ volatile("mov %%cr3, %%rax; mov %%rax, %%cr3" ::: "rax", "memory");
+    return (void *)(virt + (phys - start));
+}

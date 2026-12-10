@@ -5,6 +5,7 @@
 #include "sched.h"
 #include "uwin.h"
 #include "net.h"
+#include "usb.h"
 #include "install.h"
 #include "fs.h"
 
@@ -401,9 +402,12 @@ static int fdlg, fdlen;
 static char fdin[128], fderr[64];
 static const char *tb_labels[] = { "Нова папка", "Нов файл", "Преименувай", "Изтрий" };
 
+static int is_usb_path(const char *p) {
+    return p[0] == '/' && p[1] == 'U' && p[2] == 'S' && p[3] == 'B' && (p[4] == 0 || p[4] == '/');
+}
 static void files_load(void) {
     if (!fents) fents = kmalloc(sizeof(struct fat_entry) * FMAX);
-    fcount = (fents && fat_mounted()) ? fat_list(fpath, fents, FMAX) : -1;
+    fcount = (fents && (fat_mounted() || fat_usb_mounted())) ? fat_list(fpath, fents, FMAX) : -1;
     fscroll = 0; fsel = -1; fclick_i = -1;
 }
 static void files_go(const char *p) { int n = kstrlen(p); if (n < (int)sizeof(fpath)) { memcpy(fpath, p, n + 1); files_load(); } }
@@ -554,6 +558,23 @@ static void draw_files(struct win *w) {
         if (bw < 6) bw = 6;
         gfx_rrect_grad(&screen, x + 18, sy + 20, bw, 6, 3, C_BLUE, C_ORANGE);
     }
+    sy += 40;
+    if (fat_usb_mounted()) {                           /* USB флашка */
+        int on = is_usb_path(fpath);
+        if (on) gfx_rrect_grad(&screen, x + 10, sy, SIDE_W - 20, 32, 9, HEXA(0x2f7bff, 110), HEXA(0x2f7bff, 30));
+        else if (inside(mx, my, x + 10, sy, SIDE_W - 20, 32)) gfx_rrect(&screen, x + 10, sy, SIDE_W - 20, 32, 9, C_HOVER, 0);
+        gfx_mask(&screen, x + 20, sy + 6, 20, 20, ICON_G_DRIVE, on ? HEX(0x9cc2ff) : C_MUTED);
+        gfx_clip(x + 50, sy, SIDE_W - 64, 32);
+        gfx_text(&screen, &font_ui, x + 50, sy + 7, fat_usb_label()[0] ? fat_usb_label() : "USB флашка", on ? HEX(0xffffff) : HEX(0xcfd8f3));
+        gfx_noclip();
+        char s[48]; uint64_t total = fat_usb_total_bytes(), fr = fat_usb_free_bytes();
+        ksprintf(s, "USB · %lu MB свободни", fr >> 20);
+        gfx_text(&screen, &font_small, x + 18, sy + 40, s, C_MUTED);
+        gfx_rrect(&screen, x + 18, sy + 60, SIDE_W - 36, 6, 3, HEXA(0xffffff, 22), 0);
+        int bw = total ? (int)((SIDE_W - 36) * (total - fr) / total) : 0;
+        if (bw < 6) bw = 6;
+        gfx_rrect_grad(&screen, x + 18, sy + 60, bw, 6, 3, C_BLUE, C_ORANGE);
+    }
     /* лента с пътя */
     int cx = x + SIDE_W, ty = y + 10, pw = w->w - SIDE_W - 72;
     gfx_rrect(&screen, cx + 14, ty, 34, 32, 9, inside(mx, my, cx + 14, ty, 34, 32) ? HEXA(0xffffff, 32) : HEXA(0xffffff, 14), 0);
@@ -561,9 +582,10 @@ static void draw_files(struct win *w) {
     gfx_rrect(&screen, cx + 58, ty, pw, 32, 9, HEXA(0x000000, 60), C_LINE);
     gfx_mask(&screen, cx + 68, ty + 6, 20, 20, ICON_G_HOME, C_MUTED);
     char crumb[300]; int o = 0;
-    const char *root = "Диск";
+    int usbp = is_usb_path(fpath);
+    const char *root = usbp ? "USB флашка" : "Диск";
     memcpy(crumb, root, kstrlen(root)); o = kstrlen(root);
-    for (const char *p = fpath; *p && o < 280; p++) {
+    for (const char *p = fpath + (usbp ? 4 : 0); *p && o < 280; p++) {
         if (*p == '/') { if (p[1]) { memcpy(crumb + o, "  ›  ", 7); o += 7; } }
         else crumb[o++] = *p;
     }
@@ -571,13 +593,13 @@ static void draw_files(struct win *w) {
     gfx_clip(cx + 96, ty, pw - 44, 32);
     gfx_text(&screen, &font_ui, cx + 96, ty + 7, crumb, C_TEXT);
     gfx_noclip();
-    gfx_text(&screen, &font_title, cx + 20, ty + 48, fpath[1] ? base_name(fpath) : "Начало", C_TEXT);
+    gfx_text(&screen, &font_title, cx + 20, ty + 48, !kstrcmp(fpath, "/USB") ? "USB флашка" : fpath[1] ? base_name(fpath) : "Начало", C_TEXT);
     char sub[64];
     if (fcount >= 0) ksprintf(sub, "%d елемента", fcount); else ksprintf(sub, "Не е намерен диск с FAT32");
     gfx_text(&screen, &font_small, cx + 21, ty + 77, sub, C_MUTED);
     for (int i = 0; i < 4; i++) {
         int bx, by, bw; files_tb(w, i, &bx, &by, &bw);
-        int on = fat_mounted() && (i < 2 || (fsel >= 0 && fsel < fcount));
+        int on = fcount >= 0 && (is_usb_path(fpath) ? fat_usb_mounted() : fat_mounted()) && (i < 2 || (fsel >= 0 && fsel < fcount));
         uint32_t bg = !on ? HEXA(0xffffff, 8) : inside(mx, my, bx, by, bw, 30) ? HEXA(0xffffff, 40) : HEXA(0xffffff, 18);
         if (on && i == 3 && inside(mx, my, bx, by, bw, 30)) bg = HEXA(0xe5484d, 200);
         gfx_rrect(&screen, bx, by, bw, 30, 9, bg, on ? C_LINE : 0);
@@ -624,6 +646,7 @@ static void files_click(struct win *w) {
     int x = w->x, y = w->y + TITLE_H + 1, sy = y + 36;
     for (int i = 0; i < 3; i++, sy += 36)
         if (inside(mx, my, x + 10, sy, SIDE_W - 20, 32)) { files_go(places[i].path); return; }
+    if (fat_usb_mounted() && inside(mx, my, x + 10, sy + 12 + 22 + 80, SIDE_W - 20, 32)) { files_go("/USB"); return; }
     if (inside(mx, my, x + SIDE_W + 14, y + 10, 34, 32)) { files_up(); return; }
     int gx, gy, cols, rows;
     files_geom(w, &gx, &gy, &cols, &rows);
@@ -943,7 +966,7 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.8", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.9", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
         const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск", "Мрежа" };
@@ -1182,7 +1205,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.8 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.9 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;
@@ -1242,6 +1265,13 @@ void desktop_run(void) {
             if (t.min != last_min || nwin) { last_min = t.min; dirty = 1; }
         }
         net_poll();
+        usb_poll();
+        if (usb.changed) {                             /* флашка е свързана или извадена */
+            usb.changed = 0;
+            if (!usb.storage && is_usb_path(fpath)) memcpy(fpath, "/", 2);
+            if (find_app_win_kind(K_FILES) >= 0) files_load();
+            dirty = 1;
+        }
         sched_reap();
         uwin_sync();
         if (uwin_dirty) { uwin_dirty = 0; dirty = 1; }

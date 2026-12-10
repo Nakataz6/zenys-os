@@ -23,6 +23,7 @@ header_end:
 section .bss
 align 4096
 p4_table:   resb 4096
+global p3_table
 p3_table:   resb 4096
 global p2_tables
 p2_tables:  resb 4096*4               ; 4 таблици = 4 GiB

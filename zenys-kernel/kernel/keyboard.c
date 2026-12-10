@@ -37,10 +37,15 @@ static void push(uint16_t c) {
     if (next != tail) { buf[head] = c; head = next; }
 }
 
-void keyboard_init(void) { while (inb(0x64) & 1) inb(0x60); }
+void keyboard_init(void) { for (int i = 0; i < 64 && inb(0x64) != 0xFF && (inb(0x64) & 1); i++) inb(0x60); }
 
-void keyboard_irq(void) {
-    uint8_t sc = inb(0x60);
+static void scancode(uint8_t sc);
+void keyboard_irq(void) { scancode(inb(0x60)); }
+
+/* кодове от USB клавиатура (преведени към същите scan codes) */
+void keyboard_scancode(uint8_t sc) { uint64_t f = irq_save(); scancode(sc); irq_restore(f); }
+
+static void scancode(uint8_t sc) {
     if (sc == 0xE0) { ext = 1; return; }
     if (ext) {                                    /* разширени клавиши */
         ext = 0;

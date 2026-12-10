@@ -3,6 +3,7 @@
 #include "net.h"
 #include "sched.h"
 #include "fs.h"
+#include "usb.h"
 
 size_t kstrlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 int kstrcmp(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return (unsigned char)*a - (unsigned char)*b; }
@@ -53,13 +54,14 @@ void shell_exec(char *line) {
     if (!kstrcmp(line, "help")) {
         kprintf("Commands: help, clear, info, mem, uptime, date, echo <text>,\n"
                 "  ls [path], cat <file>, mkdir <dir>, touch <file>, rm <path>,\n"
-                "  mv <path> <new name>, disk, ps, run <program>, kill <pid>,\n"
-                "  ifconfig, dhcp, dns <ip>, ping <host>, host <name>, http <url> [file],\n"
+                "  mv <path> <new name>, cp <file> <dest>, disk, usb, ps,\n"
+                "  run <program>, kill <pid>, ifconfig, dhcp, dns <ip>,\n"
+                "  ping <host>, host <name>, http <url> [file],\n"
                 "  programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.8 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys 0.9 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);
@@ -106,6 +108,38 @@ void shell_exec(char *line) {
         while (*b && *b != ' ') b++;
         if (!*b) kprintf("Usage: mv <path> <new name>\n");
         else { *b++ = 0; if (fat_rename(a, b)) kprintf("Cannot rename: %s\n", a); }
+    } else if (!kstrncmp(line, "cp ", 3)) {
+        char *a = line + 3, *b = a;
+        while (*b && *b != ' ') b++;
+        if (!*b) { kprintf("Usage: cp <file> <destination>\n"); return; }
+        *b++ = 0;
+        struct fat_entry e, d;
+        if (fat_stat(a, &e) || e.is_dir) { kprintf("No such file: %s\n", a); return; }
+        char dst[256];
+        int bl = kstrlen(b);
+        if (bl > 200) { kprintf("Path too long\n"); return; }
+        memcpy(dst, b, bl + 1);
+        if (!fat_stat(b, &d) && d.is_dir) {                 /* в папка: със същото име */
+            const char *nm = a + kstrlen(a);
+            while (nm > a && nm[-1] != '/') nm--;
+            if (bl + 1 + kstrlen(nm) > 250) { kprintf("Path too long\n"); return; }
+            ksprintf(dst, "%s%s%s", b, (bl && b[bl - 1] == '/') ? "" : "/", nm);
+        }
+        uint64_t pages = (e.size + 4095) / 4096; if (!pages) pages = 1;
+        uint8_t *buf = pmm_alloc_aligned(pages, 1);
+        if (!buf) { kprintf("Not enough memory\n"); return; }
+        int n = fat_read(&e, buf, e.size);
+        int c = fat_create(dst, 0);
+        if (n != (int)e.size || (c && c != -2) || fat_write(dst, buf, e.size) != (int)e.size) kprintf("Cannot copy to %s\n", dst);
+        else kprintf("Copied %u bytes to %s\n", e.size, dst);
+        pmm_free(buf, pages);
+    } else if (!kstrcmp(line, "usb")) {
+        if (!usb.controller) { kprintf("No USB controller (xHCI)\n"); return; }
+        kprintf("USB controller: %d ports, %d keyboard(s), %d mouse/mice\n", usb.ports, usb.keyboards, usb.mice);
+        if (fat_usb_mounted()) kprintf("Flash drive: %s, %u MB, FAT32 \"%s\", free %lu MB  (folder /USB)\n", usb.storage_name,
+                                       usb.storage_sectors / 2048, fat_usb_label(), fat_usb_free_bytes() >> 20);
+        else if (usb.storage) kprintf("Flash drive: %s, %u MB (no FAT32 file system)\n", usb.storage_name, usb.storage_sectors / 2048);
+        else kprintf("No flash drive\n");
     } else if (!kstrcmp(line, "disk")) {
         if (!disk.present) kprintf("No ATA disk found\n");
         else {
