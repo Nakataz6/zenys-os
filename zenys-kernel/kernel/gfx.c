@@ -27,7 +27,10 @@ struct surface gfx_new_surface(int w, int h) {
 
 int gfx_init(void) {
     if (!boot.fb_addr || boot.fb_bpp != 32 || boot.fb_type != 1) return 0;
-    fb = (uint32_t *)boot.fb_addr;
+    uint64_t size = (uint64_t)boot.fb_pitch * boot.fb_h;
+    if (boot.fb_addr + size > (4ULL << 30)) fb = mmio_map(boot.fb_addr, size);   /* екранът е над 4 GiB */
+    else fb = (uint32_t *)boot.fb_addr;
+    if (!fb) return 0;
     fb_pitch = boot.fb_pitch;
     screen = gfx_new_surface(boot.fb_w, boot.fb_h);
     return screen.px != 0;
@@ -266,4 +269,15 @@ int gfx_text(struct surface *s, const struct font *f, int x, int y, const char *
         x += g->adv;
     }
     return x - start;
+}
+
+void gfx_fade(const struct surface *from, const struct surface *to, int a) {
+    size_t n = (size_t)screen.w * screen.h;
+    uint32_t b = 255 - a;
+    for (size_t i = 0; i < n; i++) {
+        uint32_t x = from->px[i], y = to->px[i];
+        uint32_t rb = (((x & 0xFF00FF) * b + (y & 0xFF00FF) * a) >> 8) & 0xFF00FF;
+        uint32_t g = (((x & 0x00FF00) * b + (y & 0x00FF00) * a) >> 8) & 0x00FF00;
+        screen.px[i] = 0xFF000000u | rb | g;
+    }
 }

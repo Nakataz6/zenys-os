@@ -8,6 +8,7 @@
 #include "usb.h"
 #include "install.h"
 #include "fs.h"
+#include "user.h"
 
 /* ---------- цветове от дизайна ---------- */
 #define C_TEXT    HEX(0xe9eefc)
@@ -1037,7 +1038,7 @@ static void draw_cursor(void) {
         }
 }
 
-static void compose(void) {
+static void compose_draw(void) {
     struct rtc_time t; rtc_read(&t);
     gfx_copy(&screen, &wall);
     draw_widget(&t);
@@ -1047,7 +1048,131 @@ static void compose(void) {
     if (menu_open) draw_menu();
     draw_dock();
     draw_cursor();
-    gfx_present();
+}
+static void compose(void) { compose_draw(); gfx_present(); }
+
+/* ---------- екран за вход ---------- */
+static char lpw[64]; static int lpw_n, lerr;
+
+static void login_button(int x, int y, int w, const uint32_t *icon, const char *s, int hover) {
+    gfx_glass(&screen, &blur, x, y, w, 40, 20, hover ? HEXA(0xffffff, 60) : HEXA(0x0a1230, 90), HEXA(0xffffff, 60));
+    int tw = gfx_text_width(&font_ui, s), tx = x + (w - tw - (icon ? 26 : 0)) / 2;
+    if (icon) { gfx_mask(&screen, tx, y + 10, 20, 20, icon, HEX(0xffffff)); tx += 26; }
+    gfx_text(&screen, &font_ui, tx, y + 11, s, HEX(0xffffff));
+}
+
+/* разположение: общо за рисуването и за щракането */
+#define L_AY   (H * 46 / 100)
+#define L_FY   (L_AY + 118)
+#define L_BY   (H - 64)
+
+static void login_draw(void) {
+    struct rtc_time t; rtc_read(&t);
+    char s[64];
+    gfx_copy(&screen, &blur);
+    gfx_rect(&screen, 0, 0, W, H, HEXA(0x040a1e, 110));
+    int cx = W / 2;
+    ksprintf(s, "%02u:%02u", t.hour, t.min);
+    text_c(&font_big, cx, H * 13 / 100, s, HEX(0xffffff));
+    ksprintf(s, "%s, %u %s", wdays[weekday(t.day, t.mon, t.year)], t.day, months[t.mon - 1]);
+    text_c(&font_title, cx, H * 13 / 100 + 88, s, HEXA(0xffffff, 220));
+    int ay = L_AY;                                     /* аватар */
+    gfx_circle(&screen, cx, ay, 56, HEXA(0xffffff, 50));
+    gfx_circle(&screen, cx, ay, 52, HEX(0x3d6fd6));
+    gfx_circle(&screen, cx, ay - 12, 17, HEX(0xe8f0ff));
+    gfx_rrect(&screen, cx - 28, ay + 10, 56, 30, 15, HEX(0xe8f0ff), 0);
+    text_c(&font_title, cx, ay + 66, user.name, HEX(0xffffff));
+    int fx = cx - 150, fy = L_FY;
+    if (user.has_pw) {
+        gfx_glass(&screen, &blur, fx, fy, 300, 42, 21, HEXA(0x0a1230, 120), HEXA(0xffffff, 90));
+        if (!lpw_n) gfx_text(&screen, &font_ui, fx + 20, fy + 12, "Парола", HEXA(0xffffff, 120));
+        for (int i = 0; i < lpw_n && i < 20; i++) gfx_circle(&screen, fx + 24 + i * 12, fy + 21, 4, HEX(0xffffff));
+        if (lpw_n < 20 && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, fx + 20 + lpw_n * 12 + (lpw_n ? 4 : 0), fy + 11, 2, 20, HEX(0xffffff));
+        gfx_circle(&screen, fx + 279, fy + 21, 16, inside(mx, my, fx + 263, fy + 5, 32, 32) ? HEX(0x5b8cf0) : HEX(0x3d6fd6));
+        gfx_line(&screen, fx + 272, fy + 21, fx + 286, fy + 21, 2, HEX(0xffffff));
+        gfx_line(&screen, fx + 281, fy + 15, fx + 287, fy + 21, 2, HEX(0xffffff));
+        gfx_line(&screen, fx + 281, fy + 27, fx + 287, fy + 21, 2, HEX(0xffffff));
+        if (lerr) text_c(&font_ui, cx, fy + 56, "Грешна парола. Опитайте отново.", HEX(0xffb4b4));
+        else text_c(&font_small, cx, fy + 58, keyboard_layout_bg() ? "Клавиатура: БГ (Alt+Shift)" : "Клавиатура: EN (Alt+Shift)", HEXA(0xffffff, 150));
+    } else login_button(cx - 80, fy, 160, 0, "Влизане", inside(mx, my, cx - 80, fy, 160, 40));
+    login_button(24, L_BY, 70, 0, keyboard_layout_bg() ? "БГ" : "EN", inside(mx, my, 24, L_BY, 70, 40));
+    login_button(W - 380, L_BY, 180, 0, "Рестартиране", inside(mx, my, W - 380, L_BY, 180, 40));
+    login_button(W - 190, L_BY, 166, ICON_G_POWER, "Изключване", inside(mx, my, W - 190, L_BY, 166, 40));
+    draw_cursor();
+}
+
+/* плавен преход между два кадъра за ~0,4 с */
+static void fade_to(struct surface *from, struct surface *to) {
+    uint64_t t0 = timer_ticks();
+    for (;;) {
+        int a = (int)((timer_ticks() - t0) * 255 / 40);
+        if (a > 255) a = 255;
+        gfx_fade(from, to, a);
+        gfx_present();
+        if (a == 255) return;
+        __asm__ volatile("hlt");
+    }
+}
+
+static int login_try(void) {
+    lpw[lpw_n] = 0;
+    int ok = user_check(lpw);
+    memset(lpw, 0, sizeof(lpw)); lpw_n = 0;
+    lerr = !ok;
+    return ok;
+}
+
+static void login_run(void) {
+    user_load();
+    my = H * 80 / 100;                                /* мишката – под полето, не върху аватара */
+    struct surface a = gfx_new_surface(W, H), b = gfx_new_surface(W, H);
+    splash_hold(2200);
+    if (a.px && b.px && splash_surface()) {           /* от логото към екрана за вход */
+        login_draw(); gfx_copy(&b, &screen);
+        gfx_copy(&a, splash_surface());
+        fade_to(&a, &b);
+    }
+    int mb = 0, dirty = 1;
+    uint64_t last = 0;
+    for (;;) {
+        int dx, dy, dz, bt, c, go = 0;
+        if (mouse_poll(&dx, &dy, &dz, &bt)) {
+            mx += dx; my += dy;
+            mx = mx < 0 ? 0 : mx >= W ? W - 1 : mx;
+            my = my < 0 ? 0 : my >= H ? H - 1 : my;
+            if ((bt & 1) && !(mb & 1)) {
+                int cx = W / 2, fx = cx - 150;
+                if (user.has_pw ? inside(mx, my, fx + 263, L_FY + 5, 32, 32) : inside(mx, my, cx - 80, L_FY, 160, 40)) go = 1;
+                else if (inside(mx, my, 24, L_BY, 70, 40)) keyboard_toggle_layout();
+                else if (inside(mx, my, W - 380, L_BY, 180, 40)) reboot();
+                else if (inside(mx, my, W - 190, L_BY, 166, 40)) power_off();
+            }
+            mb = bt; dirty = 1;
+        }
+        while ((c = keyboard_getchar()) >= 0) {
+            dirty = 1;
+            if (c == '\n') go = 1;
+            else if (!user.has_pw) continue;
+            else if (c == '\b') { if (lpw_n) lpw_n--; }
+            else if (c == KEY_ESC) lpw_n = 0;
+            else if (c >= 32 && c < 256 && lpw_n < 63) { lpw[lpw_n++] = (char)c; lerr = 0; }
+        }
+        if (go) {
+            if (login_try()) break;
+            dirty = 1;
+        }
+        usb_poll(); net_poll();
+        uint64_t now = timer_ticks();
+        if (now - last >= 50) dirty = 1;              /* часовник и мигащ курсор */
+        if (dirty) { login_draw(); gfx_present(); dirty = 0; last = now; }
+        __asm__ volatile("hlt");
+    }
+    if (a.px && b.px) {                                /* от екрана за вход към работния плот */
+        login_draw(); gfx_copy(&a, &screen);
+        compose_draw(); gfx_copy(&b, &screen);
+        fade_to(&a, &b);
+    }
+    kfree(a.px); kfree(b.px);
 }
 
 /* ---------- екран при грешка в ядрото ---------- */
@@ -1207,6 +1332,7 @@ void desktop_run(void) {
     panic_hook = panic_screen;
     kprintf("Zenys Kernel 0.9 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
+    login_run();
 
     uint64_t last_frame = 0, last_check = 0;
     for (;;) {

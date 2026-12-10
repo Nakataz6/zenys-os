@@ -8,3 +8,6 @@ logo_data:      incbin "logo.raw"
 align 16
 global icons_data
 icons_data:     incbin "icons.raw"
+align 16
+global splash_logo_data
+splash_logo_data:  incbin "splash_logo.raw"

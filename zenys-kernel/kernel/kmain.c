@@ -24,6 +24,9 @@ void kmain(uint64_t mbi) {
     gdt_init();          kprintf("[ OK ] GDT + TSS (ring 0 / ring 3)\n");
     idt_init();          kprintf("[ OK ] Interrupts (IDT + PIC)\n");
     mm_init(mbi);        kprintf("[ OK ] Memory: %lu MiB, free %lu MiB\n", boot.mem_kb / 1024, mm_free_kb() / 1024);
+    /* логото на Zenys – веднага, още преди драйверите (GRUB вече показва същата картина) */
+    int gfx = gfx_init();
+    if (gfx) splash_start();
     timer_init(100);     kprintf("[ OK ] Timer 100 Hz\n");
     keyboard_init();     kprintf("[ OK ] Keyboard\n");
     mouse_init();        kprintf("[ OK ] Mouse\n");
@@ -45,7 +48,7 @@ void kmain(uint64_t mbi) {
     __asm__ volatile("sti");
     if (usb.controller) kthread_spawn("usb", usb_thread, 0);
 
-    if (gfx_init()) {
+    if (gfx) {
         kprintf("[ OK ] Graphics %ux%u\n", boot.fb_w, boot.fb_h);
         console_disable_vga();
         desktop_run();

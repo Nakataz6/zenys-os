@@ -50,10 +50,11 @@ $(BUILD)/boot/userprogs.o: boot/userprogs.asm $(USER_BINS)
 	@mkdir -p $(dir $@)
 	$(AS) -f elf64 -i $(BUILD)/user/ $< -o $@
 
-ASSETS  := $(BUILD)/wallpaper.raw $(BUILD)/logo.raw $(BUILD)/icons.raw $(BUILD)/assets.h
+ASSETS  := $(BUILD)/wallpaper.raw $(BUILD)/logo.raw $(BUILD)/icons.raw $(BUILD)/assets.h \
+           $(BUILD)/splash_logo.raw $(BUILD)/splash.png
 
 # Картинки от artwork/ и assets/icons (нужен е python3-pil)
-$(ASSETS) &: tools/gen_assets.py $(wildcard assets/icons/*.png) ../artwork/wallpaper-source.png ../artwork/zenys-logo-1024.png
+$(ASSETS) &: tools/gen_assets.py $(wildcard assets/icons/*.png) assets/splash-logo.png ../artwork/wallpaper-source.png ../artwork/zenys-logo-1024.png
 	python3 tools/gen_assets.py $(BUILD)
 
 $(BUILD)/boot/assets.o: boot/assets.asm $(ASSETS)
@@ -88,14 +89,14 @@ $(KERNEL): $(OBJS) linker.ld
 # Зареждаща програма за инсталираната система (UEFI) и инсталационният пакет
 EFI_BOOT := $(BUILD)/BOOTX64.EFI
 PAK      := $(BUILD)/install.pak
-$(EFI_BOOT): tools/grub-installed.cfg
-	grub-mkstandalone -O x86_64-efi --compress=xz -o $@ "boot/grub/grub.cfg=tools/grub-installed.cfg"
+$(EFI_BOOT): tools/grub-installed.cfg $(BUILD)/splash.png
+	grub-mkstandalone -O x86_64-efi --compress=xz -o $@ "boot/grub/grub.cfg=tools/grub-installed.cfg" "boot/grub/splash.png=$(BUILD)/splash.png"
 
 $(PAK): tools/make_install.py $(EFI_BOOT) $(KERNEL) $(USER_ELFS) $(shell find disk -type f | sed 's/ /\\ /g')
 	python3 tools/make_install.py $@ $(EFI_BOOT) $(KERNEL) disk $(USER_ELFS)
 
-$(ISO): $(KERNEL) $(PAK) iso/boot/grub/grub.cfg
-	rm -rf $(BUILD)/iso && cp -r iso $(BUILD)/iso && cp $(KERNEL) $(PAK) $(BUILD)/iso/boot/
+$(ISO): $(KERNEL) $(PAK) iso/boot/grub/grub.cfg $(BUILD)/splash.png
+	rm -rf $(BUILD)/iso && cp -r iso $(BUILD)/iso && cp $(KERNEL) $(PAK) $(BUILD)/iso/boot/ && cp $(BUILD)/splash.png $(BUILD)/iso/boot/grub/
 	grub-mkrescue -o $@ $(BUILD)/iso 2>/dev/null
 
 # Стартиране във виртуална машина (QEMU)

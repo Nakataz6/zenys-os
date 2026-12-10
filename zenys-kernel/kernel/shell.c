@@ -4,6 +4,7 @@
 #include "sched.h"
 #include "fs.h"
 #include "usb.h"
+#include "user.h"
 
 size_t kstrlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 int kstrcmp(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return (unsigned char)*a - (unsigned char)*b; }
@@ -57,7 +58,7 @@ void shell_exec(char *line) {
                 "  mv <path> <new name>, cp <file> <dest>, disk, usb, ps,\n"
                 "  run <program>, kill <pid>, ifconfig, dhcp, dns <ip>,\n"
                 "  ping <host>, host <name>, http <url> [file],\n"
-                "  programs, reboot, poweroff, panic\n");
+                "  user [name], passwd [new password], programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
@@ -182,6 +183,15 @@ void shell_exec(char *line) {
             kprintf("%s", st[t->state]); for (int k = kstrlen(st[t->state]); k < 11; k++) kprintf(" ");
             kprintf("%lu.%lu s%s\n", t->ticks / 100, (t->ticks / 10) % 10, t->user ? "" : "  (kernel)");
         }
+    } else if (!kstrcmp(line, "user") || !kstrncmp(line, "user ", 5)) {
+        if (!line[4]) kprintf("User: %s, password: %s\n", user.name, user.has_pw ? "yes" : "no");
+        else if (!fat_mounted()) kprintf("No disk: settings cannot be saved\n");
+        else if (user_set_name(line + 5)) kprintf("Cannot save the name\n");
+        else kprintf("User name: %s\n", user.name);
+    } else if (!kstrcmp(line, "passwd") || !kstrncmp(line, "passwd ", 7)) {
+        if (!fat_mounted()) kprintf("No disk: settings cannot be saved\n");
+        else if (user_set_password(line[6] ? line + 7 : 0)) kprintf("Cannot save the password\n");
+        else { if (console_hook) console_clear(); kprintf(user.has_pw ? "Password set. It is asked on the login screen.\n" : "Password removed.\n"); }
     } else if (!kstrcmp(line, "poweroff")) {
         power_off();
     } else if (!kstrcmp(line, "reboot")) {

@@ -37,4 +37,12 @@ void gfx_clip(int x, int y, int w, int h);   /* ограничава текст�
 void gfx_noclip(void);
 void gfx_get_clip(int c[4]);
 void gfx_set_clip(const int c[4]);
+/* screen = from * (1 - a/255) + to * a/255 */
+void gfx_fade(const struct surface *from, const struct surface *to, int a);
+/* екранът при стартиране (splash.c) */
+void splash_start(void);
+void splash_frame(void);
+void splash_hold(int ms);
+int  splash_active(void);
+const struct surface *splash_surface(void);
 void gfx_line(struct surface *s, int x0, int y0, int x1, int y1, int thick, uint32_t c);
