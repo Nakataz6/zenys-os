@@ -184,6 +184,49 @@ static int spawn_image(const char *name, const uint8_t *data, uint64_t size) {
     return pid;
 }
 
+/* ---- задачи в ядрото (ring 0): напр. мрежови команди, за да не блокират десктопа ---- */
+static void kthread_start(void (*fn)(void *), void *arg) {
+    fn(arg);
+    __asm__ volatile("int $0x80" : : "a"((uint64_t)SYS_EXIT), "D"(0ULL) : "memory");
+    for (;;) __asm__ volatile("hlt");
+}
+
+int kthread_spawn(const char *name, void (*fn)(void *), void *arg) {
+    int slot = -1;
+    uint64_t f = irq_save();
+    for (int i = 1; i < MAXTASK; i++) if (tasks[i].state == T_UNUSED) { slot = i; break; }
+    if (slot >= 0) tasks[slot].state = T_ZOMBIE;              /* запазваме мястото */
+    irq_restore(f);
+    if (slot < 0) return -1;
+    void *kstack = kmalloc(32768);
+    if (!kstack) { tasks[slot].state = T_UNUSED; return -1; }
+    uint64_t top = ((uint64_t)kstack + 32768) & ~15ULL;
+    struct regs *r = (struct regs *)(top - sizeof(struct regs) - 256);
+    memset(r, 0, sizeof(*r));
+    r->rip = (uint64_t)kthread_start;
+    r->rdi = (uint64_t)fn;
+    r->rsi = (uint64_t)arg;
+    r->cs = SEL_KCODE;
+    r->ss = SEL_KDATA;
+    r->rflags = 0x202;
+    r->rsp = top - 8;                                 /* като след call: подравнено за ABI */
+    f = irq_save();
+    struct task *t = &tasks[slot];
+    *t = (struct task){ .pid = next_pid++, .state = T_READY, .user = 0, .rsp = (uint64_t)r,
+                        .cr3 = kernel_cr3, .kstack = kstack, .kstack_top = 0 };
+    size_t n = kstrlen(name); if (n > 23) n = 23;
+    memcpy(t->name, name, n); t->name[n] = 0;
+    memcpy(t->fpu, fpu_template, 512);
+    int pid = t->pid;
+    irq_restore(f);
+    return pid;
+}
+
+void ksleep(uint64_t ms) {
+    if (current == 0) { uint64_t end = timer_ticks() + (ms + 9) / 10; while (timer_ticks() < end) __asm__ volatile("hlt"); return; }
+    __asm__ volatile("int $0x80" : : "a"((uint64_t)SYS_SLEEP), "D"(ms) : "memory");
+}
+
 static void finish(struct task *t, int code) {
     t->state = T_ZOMBIE;
     t->exit_code = code;
@@ -193,7 +236,7 @@ int process_kill(int pid) {
     uint64_t f = irq_save();
     int ok = 0;
     for (int i = 1; i < MAXTASK; i++)
-        if (tasks[i].pid == pid && tasks[i].user && tasks[i].state != T_UNUSED && tasks[i].state != T_ZOMBIE && i != current) {
+        if (tasks[i].pid == pid && tasks[i].state != T_UNUSED && tasks[i].state != T_ZOMBIE && i != current) {
             finish(&tasks[i], -9); ok = 1;
         }
     irq_restore(f);
@@ -205,9 +248,11 @@ void sched_reap(void) {
     for (int i = 1; i < MAXTASK; i++) {
         struct task *t = &tasks[i];
         if (t->state != T_ZOMBIE || i == current) continue;
-        pmm_free((void *)t->pages[0], 512);
-        pmm_free((void *)t->pages[1], 512);
-        for (int k = 2; k < 5; k++) pmm_free((void *)t->pages[k], 1);
+        if (t->user) {
+            pmm_free((void *)t->pages[0], 512);
+            pmm_free((void *)t->pages[1], 512);
+            for (int k = 2; k < 5; k++) pmm_free((void *)t->pages[k], 1);
+        }
         kfree(t->kstack);
         t->state = T_UNUSED;
     }
@@ -230,7 +275,8 @@ struct regs *syscall_handler(struct regs *r) {
     struct task *t = &tasks[current];
     switch (r->rax) {
     case SYS_EXIT:
-        if (!t->user) break;
+        if (current == 0) break;                          /* десктопът не може да спре */
+        if (!t->user) { finish(t, 0); return schedule(r); }
         kprintf("[%d] %s приключи (код %d)\n", t->pid, t->name, (int)r->rdi);
         finish(t, (int)r->rdi);
         return schedule(r);

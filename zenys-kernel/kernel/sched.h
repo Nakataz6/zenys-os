@@ -48,6 +48,8 @@ struct regs *task_crashed(struct regs *r, const char *why);
 int  process_spawn(const char *name);         /* от диска (/Програми/<име>.elf) или вградена; PID или -1 */
 int  process_spawn_path(const char *path);    /* ELF файл от диска */
 int  process_kill(int pid);
+int  kthread_spawn(const char *name, void (*fn)(void *), void *arg);   /* задача в ядрото */
+void ksleep(uint64_t ms);
 void sched_reap(void);
 int  sched_others_ready(void);
 void sched_yield(void);

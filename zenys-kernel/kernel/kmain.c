@@ -3,13 +3,14 @@
 #include "gfx.h"
 #include "sched.h"
 #include "fs.h"
+#include "net.h"
 
 void kmain(uint64_t mbi) {
     console_init();
     multiboot_parse(mbi);
 
     console_set_color(WHITE, BLUE);
-    kprintf("                    Zenys Kernel 0.6 - written from scratch                     ");
+    kprintf("                    Zenys Kernel 0.7 - written from scratch                     ");
     console_set_color(LGRAY, BLACK);
     kprintf("\n");
 
@@ -32,6 +33,7 @@ void kmain(uint64_t mbi) {
         if (fat_mount()) kprintf("[ OK ] FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);
         else kprintf("[INFO] Disk has no FAT32 file system\n");
     } else kprintf("[INFO] No disk found\n");
+    net_init();
     __asm__ volatile("sti");
 
     if (gfx_init()) {

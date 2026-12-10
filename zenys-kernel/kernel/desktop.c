@@ -4,6 +4,7 @@
 #include "assets.h"
 #include "sched.h"
 #include "uwin.h"
+#include "net.h"
 #include "fs.h"
 
 /* ---------- цветове от дизайна ---------- */
@@ -237,7 +238,7 @@ static void open_app(int a) {
     if (nwin == MAXWIN) close_win(0);
     struct win w = { a, 0, 0, 440, 230, 0, 0, 0, 0, 0, 0, 0 };
     if (apps[a].kind == K_TERM)    { w.w = 640; w.h = 400; }
-    if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 530; }
+    if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 558; }
     if (apps[a].kind == K_FILES)   { w.w = 740; w.h = 480; files_load(); }
     if (apps[a].kind == K_NOTES)   { w.w = 640; w.h = 440; }
     w.x = 90 + nwin * 34; w.y = 60 + nwin * 30;
@@ -710,11 +711,14 @@ static void draw_dock(void) {
 }
 
 static void draw_tray(struct rtc_time *t) {
-    int w = 150, x = W - 16 - w, y = dock_y();
+    int w = 186, x = W - 16 - w, y = dock_y();
     gfx_shadow(&screen, x, y, w, DOCK_H, 20, 18, 90);
     gfx_glass(&screen, &blur, x, y, w, DOCK_H, 20, C_GLASS, C_LINE);
     gfx_rrect(&screen, x + 18, y + 19, 32, 22, 6, 0, C_LINE);
     text_c(&font_bold, x + 34, y + 21, keyboard_layout_bg() ? "БГ" : "EN", C_TEXT);
+    /* мрежа: ярко = има адрес, бледо = няма */
+    gfx_mask(&screen, x + 62, y + 20, 20, 20, ICON_G_WIFI, net.configured ? C_TEXT : HEXA(0x9aa8cc, 90));
+    if (net.has_nic && !net.configured) gfx_rect(&screen, x + 64, y + 38, 16, 2, HEXA(0xf39a3c, 200));
     char s[32];
     ksprintf(s, "%u%u:%u%u", t->hour / 10, t->hour % 10, t->min / 10, t->min % 10);
     gfx_text(&screen, &font_ui, x + w - 18 - gfx_text_width(&font_ui, s), y + 11, s, C_TEXT);
@@ -818,11 +822,11 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.6", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.7", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
-        const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск" };
-        char vals[6][64];
+        const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск", "Мрежа" };
+        char vals[7][64];
         ksprintf(vals[0], "%s", cpu_name[0] ? cpu_name : "—");
         ksprintf(vals[1], "%lu MiB", total / 1024);
         ksprintf(vals[2], "%lu MiB", (fr > total ? total : fr) / 1024);
@@ -830,14 +834,17 @@ static void draw_window(struct win *w, int focused) {
         ksprintf(vals[4], "%lu мин %lu сек", up / 60, up % 60);
         if (disk.present) ksprintf(vals[5], "%s, %u MB%s", disk.model, (unsigned)(disk.sectors / 2048), fat_mounted() ? ", FAT32" : "");
         else ksprintf(vals[5], "няма");
-        for (int i = 0; i < 6; i++) {
+        if (!net.has_nic) ksprintf(vals[6], "няма мрежова карта");
+        else if (!net.configured) ksprintf(vals[6], "%s, без адрес", net.nic);
+        else { char a[16]; ip_to_str(net.ip, a); ksprintf(vals[6], "%s, %s", a, net.nic); }
+        for (int i = 0; i < 7; i++) {
             int y = cy + 60 + i * 28;
             gfx_text(&screen, &font_ui, cx, y, labels[i], C_MUTED);
             gfx_text(&screen, &font_ui, cx + 120, y, vals[i], C_TEXT);
             gfx_rect(&screen, cx, y + 23, w->w - 40, 1, HEXA(0x96b4ff, 18));
         }
         /* процеси */
-        int y = cy + 60 + 6 * 28 + 14;
+        int y = cy + 60 + 7 * 28 + 14;
         gfx_text(&screen, &font_bold, cx, y, "Процеси", C_TEXT);
         y += 28;
         static const char *st[] = { "-", "готов", "работи", "спи", "приключи" };
@@ -933,7 +940,7 @@ static void on_click(void) {
         menu_open = 0;
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) return;
     }
-    if (inside(mx, my, W - 16 - 150 + 12, dy + 12, 44, 36)) { keyboard_toggle_layout(); return; }   /* EN/БГ */
+    if (inside(mx, my, W - 16 - 186 + 12, dy + 12, 44, 36)) { keyboard_toggle_layout(); return; }   /* EN/БГ */
     /* лента на задачите */
     if (inside(mx, my, dock_x(), dy, dock_w(), DOCK_H)) {
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) { menu_open = 1; return; }
@@ -1049,7 +1056,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.6 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.7 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;
@@ -1108,6 +1115,7 @@ void desktop_run(void) {
             rtc_read(&t);
             if (t.min != last_min || nwin) { last_min = t.min; dirty = 1; }
         }
+        net_poll();
         sched_reap();
         uwin_sync();
         if (uwin_dirty) { uwin_dirty = 0; dirty = 1; }

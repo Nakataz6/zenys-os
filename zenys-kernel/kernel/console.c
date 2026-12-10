@@ -71,20 +71,24 @@ static void (*emit)(char) = console_putc;
 static char *sbuf;
 static void emit_buf(char c) { *sbuf++ = c; }
 
+static int width;                    /* минимална ширина с водещи нули (%02x) */
 static void put_num(uint64_t n, int base, int neg) {
     char buf[32]; int i = 0;
     if (n == 0) buf[i++] = '0';
     while (n) { buf[i++] = "0123456789abcdef"[n % base]; n /= base; }
+    while (i < width && i < 30) buf[i++] = '0';
     if (neg) buf[i++] = '-';
     while (i--) emit(buf[i]);
 }
 
-/* Поддържа: %s %c %d %u %x %p %% и префикс l (64 бита) */
+/* Поддържа: %s %c %d %u %x %p %% , префикс l (64 бита) и ширина с нули (%02x) */
 static void vformat(const char *fmt, va_list ap) {
     for (; *fmt; fmt++) {
         if (*fmt != '%') { emit(*fmt); continue; }
         fmt++;
         int lng = 0;
+        width = 0;
+        if (*fmt == '0') { fmt++; while (*fmt >= '0' && *fmt <= '9') width = width * 10 + *fmt++ - '0'; }
         while (*fmt == 'l') { lng = 1; fmt++; }
         switch (*fmt) {
         case 's': { const char *s = va_arg(ap, const char *); while (s && *s) emit(*s++); break; }
