@@ -3,8 +3,6 @@
  *  - kmalloc/kfree: динамична памет (heap) върху непрекъснат блок от страници */
 #include "sched.h"
 
-static inline uint64_t irq_save(void) { uint64_t f; __asm__ volatile("pushfq; pop %0; cli" : "=r"(f) : : "memory"); return f; }
-static inline void irq_restore(uint64_t f) { __asm__ volatile("push %0; popfq" : : "r"(f) : "memory", "cc"); }
 
 #define PAGE      4096ULL
 #define MAX_MEM   (4ULL << 30)                 /* поддържаме първите 4 GiB */

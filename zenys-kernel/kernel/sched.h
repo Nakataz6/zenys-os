@@ -15,7 +15,8 @@
 #define SEL_TSS   0x28
 
 /* Системни извиквания (int 0x80, номер в rax, аргументи в rdi, rsi, rdx) */
-enum { SYS_EXIT, SYS_WRITE, SYS_SLEEP, SYS_GETPID, SYS_UPTIME, SYS_YIELD };
+enum { SYS_EXIT, SYS_WRITE, SYS_SLEEP, SYS_GETPID, SYS_UPTIME, SYS_YIELD,
+       SYS_WIN_CREATE, SYS_WIN_DRAW, SYS_WIN_FLIP, SYS_WIN_EVENT, SYS_TIME };
 
 enum { T_UNUSED, T_READY, T_RUNNING, T_SLEEP, T_ZOMBIE };
 #define MAXTASK 32

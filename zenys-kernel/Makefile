@@ -17,7 +17,7 @@ DISK    := $(BUILD)/disk.img
 all: $(ISO) $(DISK)
 
 # Потребителски програми (ring 3), линкнати на адрес 0x8000000000
-USER_PROGS := hello counter spin primes crash mandel
+USER_PROGS := hello counter spin primes crash mandel calc clock paint snake
 UCFLAGS := -std=gnu11 -O2 -Wall -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mcmodel=large \
            -fno-asynchronous-unwind-tables -fno-builtin -Iuser
 USER_BINS := $(patsubst %,$(BUILD)/user/%.bin,$(USER_PROGS))

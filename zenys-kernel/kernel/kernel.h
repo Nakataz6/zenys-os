@@ -72,6 +72,8 @@ void mouse_irq(void);
 int mouse_poll(int *dx, int *dy, int *wheel, int *buttons);   /* 1 ако има ново движение */
 struct rtc_time { int sec, min, hour, day, mon, year; };
 void rtc_read(struct rtc_time *t);
+static inline uint64_t irq_save(void) { uint64_t f; __asm__ volatile("pushfq; pop %0; cli" : "=r"(f) : : "memory"); return f; }
+static inline void irq_restore(uint64_t f) { __asm__ volatile("push %0; popfq" : : "r"(f) : "memory", "cc"); }
 
 /* Помощни (string) */
 size_t kstrlen(const char *s);

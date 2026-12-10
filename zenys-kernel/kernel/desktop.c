@@ -3,6 +3,7 @@
 #include "gfx.h"
 #include "assets.h"
 #include "sched.h"
+#include "uwin.h"
 #include "fs.h"
 
 /* ---------- цветове от дизайна ---------- */
@@ -21,30 +22,36 @@ static int menu_open, dirty = 1;
 static int last_min = -1;
 
 /* ---------- програми ---------- */
-enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES };
-struct app { const char *name; const uint32_t *i52, *i38, *i26; int kind; };
+enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES, K_PROG, K_PROC };   /* K_PROG: програма от диска с прозорец */
+struct app { const char *name; const uint32_t *i52, *i38, *i26; int kind; const char *prog; };
 static const struct app apps[] = {
-    { "Файлове",       ICON_FILES_52, ICON_FILES_38, ICON_FILES_26, K_FILES },
-    { "Браузър",       ICON_BROWSER_52, ICON_BROWSER_38, ICON_BROWSER_26, K_SOON },
-    { "Терминал",      ICON_TERMINAL_52, ICON_TERMINAL_38, ICON_TERMINAL_26, K_TERM },
-    { "Бележник",      ICON_NOTES_52, ICON_NOTES_38, ICON_NOTES_26, K_NOTES },
-    { "Магазин",       ICON_STORE_52, ICON_STORE_38, ICON_STORE_26, K_SOON },
-    { "Снимки",        ICON_PHOTOS_52, ICON_PHOTOS_38, ICON_PHOTOS_26, K_SOON },
-    { "Музика",        ICON_MUSIC_52, ICON_MUSIC_38, ICON_MUSIC_26, K_SOON },
-    { "Видео",         ICON_VIDEO_52, ICON_VIDEO_38, ICON_VIDEO_26, K_SOON },
-    { "Калкулатор",    ICON_CALC_52, ICON_CALC_38, ICON_CALC_26, K_SOON },
-    { "Монитор",       ICON_MONITOR_52, ICON_MONITOR_38, ICON_MONITOR_26, K_MONITOR },
-    { "Помощник Зени", ICON_ZENI_52, ICON_ZENI_38, ICON_ZENI_26, K_SOON },
-    { "Настройки",     ICON_SETTINGS_52, ICON_SETTINGS_38, ICON_SETTINGS_26, K_SOON },
+    { "Файлове",       ICON_FILES_52, ICON_FILES_38, ICON_FILES_26, K_FILES, 0 },
+    { "Браузър",       ICON_BROWSER_52, ICON_BROWSER_38, ICON_BROWSER_26, K_SOON, 0 },
+    { "Терминал",      ICON_TERMINAL_52, ICON_TERMINAL_38, ICON_TERMINAL_26, K_TERM, 0 },
+    { "Бележник",      ICON_NOTES_52, ICON_NOTES_38, ICON_NOTES_26, K_NOTES, 0 },
+    { "Магазин",       ICON_STORE_52, ICON_STORE_38, ICON_STORE_26, K_SOON, 0 },
+    { "Снимки",        ICON_PHOTOS_52, ICON_PHOTOS_38, ICON_PHOTOS_26, K_SOON, 0 },
+    { "Музика",        ICON_MUSIC_52, ICON_MUSIC_38, ICON_MUSIC_26, K_SOON, 0 },
+    { "Видео",         ICON_VIDEO_52, ICON_VIDEO_38, ICON_VIDEO_26, K_SOON, 0 },
+    { "Калкулатор",    ICON_CALC_52, ICON_CALC_38, ICON_CALC_26, K_PROG, "calc" },
+    { "Монитор",       ICON_MONITOR_52, ICON_MONITOR_38, ICON_MONITOR_26, K_MONITOR, 0 },
+    { "Помощник Зени", ICON_ZENI_52, ICON_ZENI_38, ICON_ZENI_26, K_SOON, 0 },
+    { "Настройки",     ICON_SETTINGS_52, ICON_SETTINGS_38, ICON_SETTINGS_26, K_SOON, 0 },
+    { "Часовник",      ICON_CLOCK_52, ICON_CLOCK_38, ICON_CLOCK_26, K_PROG, "clock" },
+    { "Рисуване",      ICON_PAINT_52, ICON_PAINT_38, ICON_PAINT_26, K_PROG, "paint" },
+    { "Змийче",        ICON_SNAKE_52, ICON_SNAKE_38, ICON_SNAKE_26, K_PROG, "snake" },
+    { "Програма",      ICON_TERMINAL_52, ICON_TERMINAL_38, ICON_TERMINAL_26, K_PROC, 0 },   /* скрита: прозорец на друга програма */
 };
 #define NAPPS (int)(sizeof(apps) / sizeof(apps[0]))
+#define NMENU (NAPPS - 1)
+#define APP_PROC (NAPPS - 1)
 static const int dock_apps[] = { 0, 1, 2, 6, 4, 9 };
 #define NDOCK 6
 
 /* ---------- прозорци ---------- */
 #define MAXWIN 8
 #define TITLE_H 44
-struct win { int app, x, y, w, h; int min, max, rx, ry, rw, rh; };
+struct win { int app, x, y, w, h; int min, max, rx, ry, rw, rh; int pwi; };   /* pwi: прозорец на програма (индекс + 1) */
 static struct win wins[MAXWIN];      /* подредени отдолу нагоре; последният е отгоре (активен) */
 static int nwin;
 static int drag = -1, drag_dx, drag_dy;
@@ -99,13 +106,25 @@ static void read_cpu_name(void) {
 /* ---------- оформление (общо за рисуване и щракане) ---------- */
 #define DOCK_SLOT 50
 #define DOCK_H    60
-static int dock_w(void) { return 24 + 2 * DOCK_SLOT + 13 + NDOCK * DOCK_SLOT; }
+/* допълнителни места в лентата: прозорци на програми, които не са закачени */
+static int dock_extra(int *list) {
+    int n = 0;
+    for (int i = 0; i < nwin; i++) {
+        if (!wins[i].pwi) continue;
+        int pinned = 0;
+        for (int k = 0; k < NDOCK; k++) if (dock_apps[k] == wins[i].app) pinned = 1;
+        if (!pinned && list) list[n] = i;
+        if (!pinned) n++;
+    }
+    return n;
+}
+static int dock_w(void) { int e = dock_extra(0); return 24 + 2 * DOCK_SLOT + 13 + NDOCK * DOCK_SLOT + (e ? 13 + e * DOCK_SLOT : 0); }
 static int dock_x(void) { return (W - dock_w()) / 2; }
 static int dock_y(void) { return H - 12 - DOCK_H; }
-static int dock_item_x(int i) { return dock_x() + 12 + (i < 2 ? i * DOCK_SLOT : 2 * DOCK_SLOT + 13 + (i - 2) * DOCK_SLOT); }
+static int dock_item_x(int i) { return dock_x() + 12 + (i < 2 ? i * DOCK_SLOT : 2 * DOCK_SLOT + 13 + (i - 2) * DOCK_SLOT + (i >= 2 + NDOCK ? 13 : 0)); }
 
 #define MENU_W 560
-#define MENU_H 356
+#define MENU_H 440
 #define CELL_W 86
 #define CELL_H 84
 static int menu_x(void) { return (W - MENU_W) / 2; }
@@ -138,7 +157,58 @@ static void minimize_win(int i) {
     wins[0] = w;
 }
 
+/* ---------- прозорци на програмите ---------- */
+static struct { int pid, app; } launched[8];      /* коя програма от менюто с кой PID е пусната */
+static int pdown_pwi;                              /* натиснат бутон на мишката в прозорец на програма */
+
+static int task_alive(int pid) {
+    for (int i = 0; i < MAXTASK; i++)
+        if (tasks[i].pid == pid && tasks[i].state != T_UNUSED && tasks[i].state != T_ZOMBIE) return 1;
+    return 0;
+}
+static int launch_pending(int app) {
+    for (int i = 0; i < 8; i++) if (launched[i].pid && launched[i].app == app && task_alive(launched[i].pid)) return 1;
+    return 0;
+}
+static void pw_content(struct win *w, int *x, int *y) { *x = w->x + 8; *y = w->y + TITLE_H + 1; }
+
+/* отваря прозорци за нови програми и затваря тези на приключилите */
+static void uwin_sync(void) {
+    for (int i = 0; i < nwin; i++) {
+        struct pwin *p = wins[i].pwi ? &pwins[wins[i].pwi - 1] : 0;
+        if (p && (!p->used || !task_alive(p->pid))) {
+            if (pdown_pwi == wins[i].pwi) pdown_pwi = 0;
+            if (p->used) uwin_free(p);
+            close_win(i); i--; dirty = 1;
+        }
+    }
+    for (int k = 0; k < MAXPW; k++) {
+        struct pwin *p = &pwins[k];
+        if (!p->used) continue;
+        if (!task_alive(p->pid)) { uwin_free(p); continue; }
+        int has = 0;
+        for (int i = 0; i < nwin; i++) if (wins[i].pwi == k + 1) has = 1;
+        if (has) continue;
+        if (nwin == MAXWIN) close_win(0);
+        int app = APP_PROC;
+        for (int i = 0; i < 8; i++) if (launched[i].pid == p->pid) { app = launched[i].app; launched[i].pid = 0; }
+        if (app == APP_PROC)                       /* пусната от терминала: търсим по името */
+            for (int t = 0; t < MAXTASK; t++)
+                if (tasks[t].pid == p->pid)
+                    for (int k2 = 0; k2 < NMENU; k2++)
+                        if (apps[k2].prog && !kstrncmp(tasks[t].name, apps[k2].prog, kstrlen(apps[k2].prog)) &&
+                            (!tasks[t].name[kstrlen(apps[k2].prog)] || tasks[t].name[kstrlen(apps[k2].prog)] == '.')) app = k2;
+        struct win w = { app, 0, 0, p->w + 16, p->h + TITLE_H + 11, 0, 0, 0, 0, 0, 0, k + 1 };
+        w.x = (W - w.w) / 2 + nwin * 20 - 60; w.y = (dock_y() - w.h) / 2 + nwin * 16 - 40;
+        if (w.x < 8) w.x = 8;
+        if (w.y < 8) w.y = 8;
+        wins[nwin++] = w;
+        dirty = 1;
+    }
+}
+
 static void maximize_toggle(struct win *w) {
+    if (w->pwi) return;                            /* програмите имат фиксиран размер */
     if (w->max) { w->x = w->rx; w->y = w->ry; w->w = w->rw; w->h = w->rh; w->max = 0; }
     else {
         w->rx = w->x; w->ry = w->y; w->rw = w->w; w->rh = w->h;
@@ -152,11 +222,20 @@ static void files_load(void);
 static int find_app_win_kind(int kind) { for (int i = 0; i < nwin; i++) if (apps[wins[i].app].kind == kind) return i; return -1; }
 
 static void open_app(int a) {
+    if (apps[a].kind == K_PROG) {
+        int i = find_win(a);
+        if (i >= 0) { wins[i].min = 0; raise_win(i); return; }
+        if (launch_pending(a)) return;
+        int pid = process_spawn(apps[a].prog);
+        if (pid < 0) { kprintf("Cannot start %s (missing /Програми/%s.elf?)\n", apps[a].name, apps[a].prog); open_app(2); return; }
+        for (int k = 0; k < 8; k++) if (!launched[k].pid || !task_alive(launched[k].pid)) { launched[k].pid = pid; launched[k].app = a; break; }
+        return;
+    }
     if (apps[a].kind == K_NOTES && !ntext) { notes_open("/Документи/Бележки.txt"); return; }
     int i = find_win(a);
     if (i >= 0) { wins[i].min = 0; raise_win(i); return; }
     if (nwin == MAXWIN) close_win(0);
-    struct win w = { a, 0, 0, 440, 230, 0, 0, 0, 0, 0, 0 };
+    struct win w = { a, 0, 0, 440, 230, 0, 0, 0, 0, 0, 0, 0 };
     if (apps[a].kind == K_TERM)    { w.w = 640; w.h = 400; }
     if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 530; }
     if (apps[a].kind == K_FILES)   { w.w = 740; w.h = 480; files_load(); }
@@ -619,6 +698,15 @@ static void draw_dock(void) {
         if (a == top) gfx_rrect_grad(&screen, ix + 16, y + 53, 18, 4, 2, C_BLUE, C_ORANGE);
         else if (find_win(a) >= 0) gfx_rrect(&screen, ix + 22, y + 53, 6, 4, 2, HEX(0x7fb0ff), 0);
     }
+    int ex[MAXWIN], ne = dock_extra(ex);
+    if (ne) gfx_rect(&screen, dock_item_x(2 + NDOCK) - 7, y + 15, 1, 30, C_LINE);
+    for (int k = 0; k < ne; k++) {
+        int wi = ex[k], ix = dock_item_x(2 + NDOCK + k), on = wi == top_win();
+        if (on || inside(mx, my, ix, y, DOCK_SLOT, DOCK_H)) gfx_rrect(&screen, ix + 2, y + 5, 46, 50, 13, C_HOVER, 0);
+        gfx_image(&screen, ix + 6, y + 10, 38, 38, apps[wins[wi].app].i38, 1);
+        if (on) gfx_rrect_grad(&screen, ix + 16, y + 53, 18, 4, 2, C_BLUE, C_ORANGE);
+        else gfx_rrect(&screen, ix + 22, y + 53, 6, 4, 2, HEX(0x7fb0ff), 0);
+    }
 }
 
 static void draw_tray(struct rtc_time *t) {
@@ -657,7 +745,7 @@ static void draw_menu(void) {
     int aw = gfx_text_width(&font_small, all);
     gfx_rrect(&screen, x + MENU_W - 22 - aw - 20, y + 82, aw + 20, 24, 7, HEXA(0xffffff, 15), 0);
     gfx_text(&screen, &font_small, x + MENU_W - 22 - aw - 10, y + 86, all, C_MUTED);
-    for (int i = 0; i < NAPPS; i++) {
+    for (int i = 0; i < NMENU; i++) {
         int cx = x + 22 + (i % 6) * CELL_W, cy = grid_y() + (i / 6) * CELL_H;
         if (inside(mx, my, cx, cy, CELL_W, CELL_H)) gfx_rrect(&screen, cx + 2, cy, CELL_W - 4, CELL_H - 2, 12, C_HOVER, 0);
         gfx_image(&screen, cx + (CELL_W - 52) / 2, cy + 8, 52, 52, apps[i].i52, 1);
@@ -686,7 +774,8 @@ static void draw_window(struct win *w, int focused) {
     /* заглавна лента */
     gfx_image(&screen, w->x + 12, w->y + 9, 26, 26, a->i26, 1);
     char title[128];
-    if (a->kind == K_NOTES && npath[0]) ksprintf(title, "Бележник · %s%s", base_name(npath), nmod ? " ●" : "");
+    if (w->pwi) ksprintf(title, "%s", pwins[w->pwi - 1].title);
+    else if (a->kind == K_NOTES && npath[0]) ksprintf(title, "Бележник · %s%s", base_name(npath), nmod ? " ●" : "");
     else ksprintf(title, "%s", a->name);
     gfx_text(&screen, &font_bold, w->x + 48, w->y + 13, title, focused ? C_TEXT : C_MUTED);
     gfx_rect(&screen, w->x + 1, w->y + TITLE_H, w->w - 2, 1, C_LINE);
@@ -701,7 +790,7 @@ static void draw_window(struct win *w, int focused) {
         gfx_rrect(&screen, bx + 36 + 14, by + 6, 10, 10, 2, 0, ic);
         gfx_rrect(&screen, bx + 36 + 10, by + 10, 10, 10, 2, HEX(0x101a3a), ic);
     } else gfx_rrect(&screen, bx + 36 + 11, by + 8, 12, 12, 2, 0, ic);
-    if (!w->max && focused) {                        /* дръжка за смяна на размера */
+    if (!w->max && focused && !w->pwi) {             /* дръжка за смяна на размера */
         int gx = w->x + w->w - 5, gy = w->y + w->h - 5;
         gfx_line(&screen, gx - 10, gy, gx, gy - 10, 1, HEXA(0xffffff, 70));
         gfx_line(&screen, gx - 5, gy, gx, gy - 5, 1, HEXA(0xffffff, 70));
@@ -710,7 +799,11 @@ static void draw_window(struct win *w, int focused) {
     gfx_line(&screen, bx + 72 + 22, by + 9, bx + 72 + 12, by + 19, 1, ic);
 
     int cx = w->x + 20, cy = w->y + TITLE_H + 14;
-    if (a->kind == K_FILES) draw_files(w);
+    if (w->pwi) {
+        struct pwin *p = &pwins[w->pwi - 1];
+        int px, py; pw_content(w, &px, &py);
+        gfx_image(&screen, px, py, p->w, p->h, p->front.px, 0);
+    } else if (a->kind == K_FILES) draw_files(w);
     else if (a->kind == K_NOTES) draw_notes(w, focused);
     else if (a->kind == K_TERM) {
         int lh = 18, rows = (w->h - TITLE_H - 28) / lh;
@@ -725,7 +818,7 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.5", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.6", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
         const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск" };
@@ -828,7 +921,7 @@ static void on_click(void) {
     if (menu_open) {
         int x = menu_x(), y = menu_y();
         if (inside(mx, my, x, y, MENU_W, MENU_H)) {
-            for (int i = 0; i < NAPPS; i++)
+            for (int i = 0; i < NMENU; i++)
                 if (inside(mx, my, x + 22 + (i % 6) * CELL_W, grid_y() + (i / 6) * CELL_H, CELL_W, CELL_H)) {
                     open_app(i); menu_open = 0; return;
                 }
@@ -851,6 +944,14 @@ static void on_click(void) {
                 else open_app(dock_apps[i]);
                 return;
             }
+        int ex[MAXWIN], ne = dock_extra(ex);
+        for (int k = 0; k < ne; k++)
+            if (inside(mx, my, dock_item_x(2 + NDOCK + k), dy, DOCK_SLOT, DOCK_H)) {
+                int wi = ex[k];
+                if (wi == top_win()) minimize_win(wi);
+                else { wins[wi].min = 0; raise_win(wi); }
+                return;
+            }
         return;
     }
     /* прозорци – отгоре надолу */
@@ -859,10 +960,21 @@ static void on_click(void) {
         if (w->min || !inside(mx, my, w->x, w->y, w->w, w->h)) continue;
         raise_win(i); w = &wins[nwin - 1];
         int bx, by; win_buttons(w, &bx, &by);
-        if (inside(mx, my, bx + 72, by, 34, 28)) { close_win(nwin - 1); return; }
+        if (inside(mx, my, bx + 72, by, 34, 28)) {
+            if (w->pwi) { process_kill(pwins[w->pwi - 1].pid); uwin_sync(); }   /* затваряне = край на програмата */
+            else close_win(nwin - 1);
+            return;
+        }
         if (inside(mx, my, bx, by, 34, 28)) { minimize_win(nwin - 1); return; }
         if (inside(mx, my, bx + 36, by, 34, 28)) { maximize_toggle(w); return; }
-        if (!w->max) {                                   /* ръбове: смяна на размера */
+        if (w->pwi && my >= w->y + TITLE_H) {           /* щракване в програмата */
+            struct pwin *p = &pwins[w->pwi - 1];
+            int px, py; pw_content(w, &px, &py);
+            uwin_push(p, EV_DOWN, mx - px, my - py, 1);
+            pdown_pwi = w->pwi;
+            return;
+        }
+        if (!w->max && !w->pwi) {                        /* ръбове: смяна на размера */
             int r = mx >= w->x + w->w - 8, b = my >= w->y + w->h - 8;
             if (mx >= w->x + w->w - 18 && my >= w->y + w->h - 18) r = b = 1;
             if (r || b) {
@@ -898,6 +1010,7 @@ static void on_key(int c) {
     if (c == KEY_ESC && (menu_open || !fdlg)) { menu_open = 0; return; }
     if (top_win() < 0 || menu_open) return;
     int kind = apps[wins[nwin - 1].app].kind;
+    if (wins[nwin - 1].pwi) { uwin_push(&pwins[wins[nwin - 1].pwi - 1], EV_KEY, 0, 0, c); return; }
     if (kind == K_NOTES) { notes_key(c); return; }
     if (kind == K_FILES) {
         if (fdlg) { dlg_key(c); return; }
@@ -936,7 +1049,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.5 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.6 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;
@@ -963,6 +1076,15 @@ void desktop_run(void) {
             mx = mx < 0 ? 0 : mx >= W ? W - 1 : mx;
             my = my < 0 ? 0 : my >= H ? H - 1 : my;
             if ((b & 1) && !(mbtn & 1)) on_click();
+            if (pdown_pwi) {                                /* влачене / пускане в прозорец на програма */
+                for (int i = 0; i < nwin; i++) if (wins[i].pwi == pdown_pwi) {
+                    int px, py; pw_content(&wins[i], &px, &py);
+                    struct pwin *p = &pwins[pdown_pwi - 1];
+                    if (dx || dy) uwin_push(p, EV_MOVE, mx - px, my - py, 1);
+                    if (!(b & 1)) uwin_push(p, EV_UP, mx - px, my - py, 1);
+                }
+                if (!(b & 1)) pdown_pwi = 0;
+            }
             if (!(b & 1)) drag = resize = -1;
             if (resize >= 0 && resize < nwin) {
                 struct win *w = &wins[resize];
@@ -987,6 +1109,8 @@ void desktop_run(void) {
             if (t.min != last_min || nwin) { last_min = t.min; dirty = 1; }
         }
         sched_reap();
+        uwin_sync();
+        if (uwin_dirty) { uwin_dirty = 0; dirty = 1; }
         if (dirty && now != last_frame) { compose(); dirty = 0; last_frame = now; }
         if (sched_others_ready()) sched_yield();     /* даваме време на програмите */
         else __asm__ volatile("hlt");

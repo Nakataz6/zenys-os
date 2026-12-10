@@ -35,4 +35,6 @@ int  gfx_text(struct surface *s, const struct font *f, int x, int y, const char 
 int  gfx_text_width(const struct font *f, const char *utf8);
 void gfx_clip(int x, int y, int w, int h);   /* ограничава текста до правоъгълник */
 void gfx_noclip(void);
+void gfx_get_clip(int c[4]);
+void gfx_set_clip(const int c[4]);
 void gfx_line(struct surface *s, int x0, int y0, int x1, int y1, int thick, uint32_t c);

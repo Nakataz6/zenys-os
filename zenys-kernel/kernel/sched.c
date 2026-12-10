@@ -4,6 +4,7 @@
  *  - таймерът (100 Hz) редува процесите (round-robin, с изместване)
  *  - програмите работят в ring 3 и говорят с ядрото през int 0x80 */
 #include "sched.h"
+#include "uwin.h"
 #include "fs.h"
 
 static uint8_t fpu_template[512] __attribute__((aligned(16)));
@@ -12,8 +13,6 @@ struct task tasks[MAXTASK];
 static int current, next_pid = 1;
 static uint64_t kernel_cr3;
 
-static inline uint64_t irq_save(void) { uint64_t f; __asm__ volatile("pushfq; pop %0; cli" : "=r"(f) : : "memory"); return f; }
-static inline void irq_restore(uint64_t f) { __asm__ volatile("push %0; popfq" : : "r"(f) : "memory", "cc"); }
 
 void sched_init(void) {
     __asm__ volatile("mov %%cr3, %0" : "=r"(kernel_cr3));
@@ -247,6 +246,8 @@ struct regs *syscall_handler(struct regs *r) {
     case SYS_GETPID: r->rax = t->pid; break;
     case SYS_UPTIME: r->rax = timer_ticks() * 10; break;
     case SYS_YIELD:  return schedule(r);
+    case SYS_WIN_CREATE: case SYS_WIN_DRAW: case SYS_WIN_FLIP: case SYS_WIN_EVENT: case SYS_TIME:
+        return uwin_syscall(r, t->pid);
     default: r->rax = (uint64_t)-1;
     }
     return r;

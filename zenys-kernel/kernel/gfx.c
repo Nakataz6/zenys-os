@@ -216,6 +216,8 @@ void gfx_line(struct surface *s, int x0, int y0, int x1, int y1, int thick, uint
 static int cx0 = 0, cy0 = 0, cx1 = 1 << 30, cy1 = 1 << 30;
 void gfx_clip(int x, int y, int w, int h) { cx0 = x; cy0 = y; cx1 = x + w; cy1 = y + h; }
 void gfx_noclip(void) { cx0 = cy0 = 0; cx1 = cy1 = 1 << 30; }
+void gfx_get_clip(int c[4]) { c[0] = cx0; c[1] = cy0; c[2] = cx1; c[3] = cy1; }
+void gfx_set_clip(const int c[4]) { cx0 = c[0]; cy0 = c[1]; cx1 = c[2]; cy1 = c[3]; }
 
 static uint32_t utf8_next(const char **p) {
     const uint8_t *s = (const uint8_t *)*p;

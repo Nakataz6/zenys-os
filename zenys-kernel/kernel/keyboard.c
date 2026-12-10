@@ -50,6 +50,7 @@ void keyboard_irq(void) {
         case 0x4B: push(KEY_LEFT); break;  case 0x4D: push(KEY_RIGHT); break;
         case 0x47: push(KEY_HOME); break;  case 0x4F: push(KEY_END); break;
         case 0x53: push(KEY_DEL); break;
+        case 0x35: push('/'); break;       case 0x1C: push('\n'); break;   /* цифров блок */
         case 0x49: push(KEY_PGUP); break;  case 0x51: push(KEY_PGDN); break;
         case 0x1D: ctrl = 1; break;        case 0x9D: ctrl = 0; break;
         case 0x38: alt = 1; break;         case 0xB8: alt = 0; break;
@@ -65,6 +66,11 @@ void keyboard_irq(void) {
     if (sc == 0x3A) { caps = !caps; return; }
     if (sc & 0x80) return;                      /* отпускане на клавиш */
     if (ctrl) { if (sc == 0x1F) push(KEY_CTRL_S); return; }
+    if (sc >= 0x47 && sc <= 0x53) {              /* цифров блок (Num Lock) */
+        static const char kp[] = "789-456+1230.";
+        push((uint8_t)kp[sc - 0x47]);
+        return;
+    }
     char base = normal[sc];
     int upper = shift ^ caps;
     if (bg) {

@@ -12,6 +12,10 @@ PROG spin
 PROG primes
 PROG crash
 PROG mandel
+PROG calc
+PROG clock
+PROG paint
+PROG snake
 
 n_hello:   db "hello", 0
 n_counter: db "counter", 0
