@@ -1,5 +1,6 @@
 /* Прост команден ред */
 #include "kernel.h"
+#include "sched.h"
 
 size_t kstrlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 int kstrcmp(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return (unsigned char)*a - (unsigned char)*b; }
@@ -35,11 +36,12 @@ void reboot(void) {
 void shell_exec(char *line) {
     if (!*line) return;
     if (!kstrcmp(line, "help")) {
-        kprintf("Commands: help, clear, info, mem, uptime, date, echo <text>, color, reboot, poweroff, panic\n");
+        kprintf("Commands: help, clear, info, mem, uptime, date, echo <text>,\n"
+                "  ps, run <program>, kill <pid>, programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.2 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys 0.3 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);
@@ -54,6 +56,29 @@ void shell_exec(char *line) {
     } else if (!kstrcmp(line, "date")) {
         struct rtc_time t; rtc_read(&t);
         kprintf("%u.%u.%u  %u:%u%u:%u%u\n", t.day, t.mon, t.year, t.hour, t.min / 10, t.min % 10, t.sec / 10, t.sec % 10);
+    } else if (!kstrcmp(line, "programs") || !kstrcmp(line, "run")) {
+        kprintf("Programs:");
+        for (const struct userprog *p = user_programs; p->name; p++) kprintf(" %s", p->name);
+        kprintf("\nStart one with: run <program>\n");
+    } else if (!kstrncmp(line, "run ", 4)) {
+        int pid = process_spawn(line + 4);
+        if (pid < 0) kprintf("Cannot start '%s' (type 'programs')\n", line + 4);
+        else kprintf("[%d] %s started\n", pid, line + 4);
+    } else if (!kstrncmp(line, "kill ", 5)) {
+        int pid = 0;
+        for (const char *c = line + 5; *c >= '0' && *c <= '9'; c++) pid = pid * 10 + (*c - '0');
+        kprintf(process_kill(pid) ? "Process %d stopped\n" : "No such program: %d\n", pid);
+    } else if (!kstrcmp(line, "ps")) {
+        static const char *st[] = { "-", "ready", "running", "sleeping", "finished" };
+        kprintf("PID  NAME        STATE      CPU\n");
+        for (int i = 0; i < MAXTASK; i++) {
+            struct task *t = &tasks[i];
+            if (t->state == T_UNUSED) continue;
+            kprintf("%d", t->pid); for (int k = t->pid < 10 ? 1 : 2; k < 5; k++) kprintf(" ");
+            kprintf("%s", t->name); for (int k = kstrlen(t->name); k < 12; k++) kprintf(" ");
+            kprintf("%s", st[t->state]); for (int k = kstrlen(st[t->state]); k < 11; k++) kprintf(" ");
+            kprintf("%lu.%lu s%s\n", t->ticks / 100, (t->ticks / 10) % 10, t->user ? "" : "  (kernel)");
+        }
     } else if (!kstrcmp(line, "poweroff")) {
         power_off();
     } else if (!kstrcmp(line, "reboot")) {

@@ -2,6 +2,7 @@
 #include "kernel.h"
 #include "gfx.h"
 #include "assets.h"
+#include "sched.h"
 
 /* ---------- цветове от дизайна ---------- */
 #define C_TEXT    HEX(0xe9eefc)
@@ -50,20 +51,22 @@ static int drag = -1, drag_dx, drag_dy;
 /* ---------- терминал ---------- */
 #define TLINES 200
 #define TCOLS  70
-static char tbuf[TLINES][TCOLS + 1];
-static int tcount = 1, tcol;
+static char tbuf[TLINES][TCOLS * 2 + 1];          /* байтове (кирилицата е 2 байта) */
+static int tcount = 1, tcol, tchars;
 static char tinput[TCOLS]; static int tlen;
 
 static void term_putc(char c) {
-    if (c == '\f') { tcount = 1; tcol = 0; tbuf[0][0] = 0; dirty = 1; return; }
-    if (c == '\n' || tcol >= TCOLS) {
+    int cont = ((unsigned char)c & 0xC0) == 0x80;   /* продължение на UTF-8 символ */
+    if (c == '\f') { tcount = 1; tcol = tchars = 0; tbuf[0][0] = 0; dirty = 1; return; }
+    if (c == '\n' || (tchars >= TCOLS && !cont)) {
         if (tcount == TLINES) { memcpy(tbuf[0], tbuf[1], sizeof(tbuf) - sizeof(tbuf[0])); tcount--; }
-        tbuf[tcount][0] = 0; tcount++; tcol = 0;
+        tbuf[tcount][0] = 0; tcount++; tcol = tchars = 0;
         if (c == '\n') { dirty = 1; return; }
     }
-    if (c == '\b' || (unsigned char)c < 32) return;
+    if (c == '\b' || (unsigned char)c < 32 || tcol >= TCOLS * 2) return;
     char *l = tbuf[tcount - 1];
     l[tcol++] = c; l[tcol] = 0;
+    if (!cont) tchars++;
     dirty = 1;
 }
 
@@ -128,7 +131,7 @@ static void open_app(int a) {
     if (nwin == MAXWIN) close_win(0);
     struct win w = { a, 0, 0, 440, 230 };
     if (apps[a].kind == K_TERM)    { w.w = 640; w.h = 400; }
-    if (apps[a].kind == K_MONITOR) { w.w = 520; w.h = 340; }
+    if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 500; }
     w.x = 90 + nwin * 34; w.y = 60 + nwin * 30;
     if (w.x + w.w > W - 20) w.x = W - 20 - w.w;
     if (w.y + w.h > dock_y() - 10) w.y = dock_y() - 10 - w.h;
@@ -276,22 +279,44 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.2", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.3", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
-        const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Прозорци" };
-        char vals[6][64];
+        const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от" };
+        char vals[5][64];
         ksprintf(vals[0], "%s", cpu_name[0] ? cpu_name : "—");
         ksprintf(vals[1], "%lu MiB", total / 1024);
         ksprintf(vals[2], "%lu MiB", (fr > total ? total : fr) / 1024);
         ksprintf(vals[3], "%u x %u, 32 бита", (unsigned)W, (unsigned)H);
         ksprintf(vals[4], "%lu мин %lu сек", up / 60, up % 60);
-        ksprintf(vals[5], "%u отворени", (unsigned)nwin);
-        for (int i = 0; i < 6; i++) {
-            int y = cy + 64 + i * 30;
+        for (int i = 0; i < 5; i++) {
+            int y = cy + 60 + i * 28;
             gfx_text(&screen, &font_ui, cx, y, labels[i], C_MUTED);
             gfx_text(&screen, &font_ui, cx + 120, y, vals[i], C_TEXT);
-            if (i < 5) gfx_rect(&screen, cx, y + 24, w->w - 40, 1, HEXA(0x96b4ff, 18));
+            gfx_rect(&screen, cx, y + 23, w->w - 40, 1, HEXA(0x96b4ff, 18));
+        }
+        /* процеси */
+        int y = cy + 60 + 5 * 28 + 14;
+        gfx_text(&screen, &font_bold, cx, y, "Процеси", C_TEXT);
+        y += 28;
+        static const char *st[] = { "-", "готов", "работи", "спи", "приключи" };
+        const int col[] = { 0, 50, 210, 330 };
+        const char *hdr[] = { "PID", "Име", "Състояние", "Процесор" };
+        for (int k = 0; k < 4; k++) gfx_text(&screen, &font_small, cx + col[k], y, hdr[k], C_MUTED);
+        y += 22;
+        int shown = 0;
+        for (int i = 0; i < MAXTASK && shown < 6; i++) {
+            struct task *t = &tasks[i];
+            if (t->state == T_UNUSED) continue;
+            char v[32];
+            if (t->state == T_RUNNING || t->state == T_READY)
+                gfx_rrect(&screen, cx - 8, y - 3, w->w - 24, 24, 7, HEXA(0x2f7bff, 28), 0);
+            ksprintf(v, "%d", t->pid);              gfx_text(&screen, &font_ui, cx + col[0], y, v, C_TEXT);
+            gfx_text(&screen, &font_ui, cx + col[1], y, t->name, C_TEXT);
+            gfx_text(&screen, &font_ui, cx + col[2], y, st[t->state], t->state == T_SLEEP ? C_MUTED : C_TEXT);
+            ksprintf(v, "%lu.%lu s", t->ticks / 100, (t->ticks / 10) % 10);
+            gfx_text(&screen, &font_ui, cx + col[3], y, v, C_TEXT);
+            y += 26; shown++;
         }
     } else {
         gfx_image(&screen, cx + 4, cy + 10, 52, 52, a->i52, 1);
@@ -416,7 +441,8 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.2 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.3 - type 'help' for commands.\n");
+    kprintf("Try: programs, run hello, run counter, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;
     for (;;) {
@@ -443,7 +469,9 @@ void desktop_run(void) {
             rtc_read(&t);
             if (t.min != last_min || nwin) { last_min = t.min; dirty = 1; }
         }
+        sched_reap();
         if (dirty && now != last_frame) { compose(); dirty = 0; last_frame = now; }
-        __asm__ volatile("hlt");
+        if (sched_others_ready()) sched_yield();     /* даваме време на програмите */
+        else __asm__ volatile("hlt");
     }
 }

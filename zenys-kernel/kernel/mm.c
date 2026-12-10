@@ -1,7 +1,10 @@
 /* Управление на паметта:
  *  - физически алокатор: битова карта на 4 KiB страници (по картата от GRUB)
  *  - kmalloc/kfree: динамична памет (heap) върху непрекъснат блок от страници */
-#include "kernel.h"
+#include "sched.h"
+
+static inline uint64_t irq_save(void) { uint64_t f; __asm__ volatile("pushfq; pop %0; cli" : "=r"(f) : : "memory"); return f; }
+static inline void irq_restore(uint64_t f) { __asm__ volatile("push %0; popfq" : : "r"(f) : "memory", "cc"); }
 
 #define PAGE      4096ULL
 #define MAX_MEM   (4ULL << 30)                 /* поддържаме първите 4 GiB */
@@ -19,19 +22,32 @@ static void reserve(uint64_t start, uint64_t end) {
     for (uint64_t pg = start / PAGE; pg < (end + PAGE - 1) / PAGE && pg < NPAGES; pg++) set_used(pg);
 }
 
-/* Намира n последователни свободни страници */
-static void *pmm_alloc_contig(uint64_t n) {
-    uint64_t run = 0;
-    for (uint64_t pg = 256; pg < NPAGES; pg++) {
-        run = is_used(pg) ? 0 : run + 1;
-        if (run == n) {
-            uint64_t first = pg - n + 1;
-            for (uint64_t i = first; i <= pg; i++) set_used(i);
-            return (void *)(first * PAGE);
+/* Намира n последователни свободни страници, започващи от адрес, кратен на align страници */
+void *pmm_alloc_aligned(uint64_t n, uint64_t align) {
+    uint64_t f = irq_save();
+    void *res = 0;
+    for (uint64_t first = 256; first + n <= NPAGES; first += align) {
+        if (first % align) first = (first / align + 1) * align;
+        uint64_t k = 0;
+        while (k < n && !is_used(first + k)) k++;
+        if (k == n) {
+            for (uint64_t i = first; i < first + n; i++) set_used(i);
+            res = (void *)(first * PAGE);
+            break;
         }
+        if (align == 1) first += k;                 /* прескачаме заетата страница */
     }
-    return 0;
+    irq_restore(f);
+    return res;
 }
+
+void pmm_free(void *addr, uint64_t n) {
+    uint64_t f = irq_save();
+    for (uint64_t pg = (uint64_t)addr / PAGE; n--; pg++) set_free(pg);
+    irq_restore(f);
+}
+
+static void *pmm_alloc_contig(uint64_t n) { return pmm_alloc_aligned(n, 1); }
 
 /* ---- heap ---- */
 struct block { size_t size; struct block *next; int free; int magic; };
@@ -67,6 +83,7 @@ void mm_init(uint64_t mbi_addr) {
 
 void *kmalloc(size_t n) {
     n = (n + 15) & ~(size_t)15;
+    uint64_t f = irq_save();
     for (struct block *b = heap_head; b; b = b->next) {
         if (!b->free || b->size < n) continue;
         if (b->size >= n + sizeof(struct block) + 64) {      /* разделяме блока */
@@ -76,8 +93,10 @@ void *kmalloc(size_t n) {
         }
         b->free = 0;
         heap_used += b->size;
+        irq_restore(f);
         return b + 1;
     }
+    irq_restore(f);
     kprintf("kmalloc: out of memory (%lu bytes)\n", (uint64_t)n);
     return 0;
 }
@@ -86,6 +105,7 @@ void kfree(void *p) {
     if (!p) return;
     struct block *b = (struct block *)p - 1;
     if (b->magic != MAGIC || b->free) { kprintf("kfree: bad pointer %p\n", (uint64_t)p); return; }
+    uint64_t f = irq_save();
     b->free = 1;
     heap_used -= b->size;
     /* сливаме съседни свободни блокове */
@@ -95,6 +115,7 @@ void kfree(void *p) {
             c->size += sizeof(struct block) + c->next->size;
             c->next = c->next->next;
         }
+    irq_restore(f);
 }
 
 uint64_t mm_free_kb(void) { return free_pages * 4 + (heap_size - heap_used) / 1024; }

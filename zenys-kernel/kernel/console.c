@@ -16,7 +16,7 @@ void (*console_hook)(char c);
 void serial_init(void) {
     outb(COM1 + 1, 0x00);
     outb(COM1 + 3, 0x80);
-    outb(COM1 + 0, 0x03);   /* 38400 бода */
+    outb(COM1 + 0, 0x01);   /* 115200 бода */
     outb(COM1 + 1, 0x00);
     outb(COM1 + 3, 0x03);
     outb(COM1 + 2, 0xC7);

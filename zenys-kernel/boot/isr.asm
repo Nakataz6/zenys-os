@@ -1,7 +1,10 @@
-; Входни точки на прекъсванията (0-31 изключения на процесора, 32-47 хардуерни IRQ).
+; Входни точки на прекъсванията:
+;   0-31  изключения на процесора, 32-47 хардуерни IRQ, 128 (0x80) системни извиквания.
+; isr_handler връща указател към регистрите, с които да продължим –
+; така планировчикът превключва между задачите (смяна на стека).
 bits 64
 extern isr_handler
-global isr_stub_table
+global isr_stub_table, isr_syscall
 
 %macro ISR_NOERR 1
 isr%1:
@@ -27,6 +30,11 @@ section .text
   %assign i i+1
 %endrep
 
+isr_syscall:
+    push 0
+    push 128
+    jmp isr_common
+
 isr_common:
     push rax
     push rbx
@@ -46,6 +54,7 @@ isr_common:
     mov rdi, rsp                 ; указател към struct regs
     cld
     call isr_handler
+    mov rsp, rax                 ; регистрите на задачата, която продължава
     pop r15
     pop r14
     pop r13
