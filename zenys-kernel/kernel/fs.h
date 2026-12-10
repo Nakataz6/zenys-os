@@ -34,4 +34,7 @@ int fat_list(const char *path, struct fat_entry *out, int max);   /* брой з
 int fat_stat(const char *path, struct fat_entry *e);              /* 0 = намерен */
 int fat_read(const struct fat_entry *e, void *buf, uint32_t max);  /* прочетени байтове */
 int fat_write(const char *path, const void *data, uint32_t len);   /* презаписва съществуващ файл */
+int fat_create(const char *path, int is_dir);                     /* 0, -1 грешка, -2 вече има */
+int fat_delete(const char *path);                                 /* папките се трият с цялото съдържание */
+int fat_rename(const char *path, const char *newname);
 uint64_t fat_free_bytes(void);

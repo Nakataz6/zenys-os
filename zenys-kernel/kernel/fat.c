@@ -3,6 +3,7 @@
 #include "fs.h"
 
 static int mounted;
+static uint32_t fsinfo_lba;
 static uint32_t part_lba, fat_lba, data_lba, root_cluster, spc, fat_size, nfats, nclusters;
 static uint64_t free_clusters;
 static char label[12];
@@ -54,6 +55,7 @@ int fat_mount(void) {
         }
         if (!part_lba || disk_read(part_lba, 1, sec) || !is_fat32(sec)) return 0;
     }
+    fsinfo_lba = rd16(sec + 48) ? part_lba + rd16(sec + 48) : 0;
     spc = sec[13];
     nfats = sec[16];
     fat_size = rd32(sec + 36);
@@ -68,6 +70,15 @@ int fat_mount(void) {
     for (uint32_t c = 2; c < nclusters + 2; c++) if (fat_get(c) == 0) free_clusters++;
     mounted = 1;
     return 1;
+}
+
+/* обновява брояча на свободните клъстери в сектора FSInfo */
+static void fsinfo_sync(void) {
+    if (!fsinfo_lba || disk_read(fsinfo_lba, 1, sec)) return;
+    if (rd32(sec) != 0x41615252 || rd32(sec + 484) != 0x61417272) return;
+    wr32(sec + 488, (uint32_t)free_clusters);
+    wr32(sec + 492, 0xFFFFFFFF);
+    disk_write(fsinfo_lba, 1, sec);
 }
 
 /* ---- директории ---- */
@@ -228,5 +239,276 @@ int fat_write(const char *path, const void *data, uint32_t len) {
     wr16(d + 20, first >> 16);
     wr16(d + 26, first & 0xFFFF);
     wr32(d + 28, len);
-    return disk_write(e.dirent_lba, 1, sec) ? -1 : (int)len;
+    int r = disk_write(e.dirent_lba, 1, sec) ? -1 : (int)len;
+    fsinfo_sync();
+    return r;
+}
+
+/* ===== създаване, изтриване и преименуване ===== */
+
+struct slot { uint32_t lba; uint16_t off; };
+
+static uint32_t alloc_cluster(void) {
+    for (uint32_t c = 2; c < nclusters + 2; c++)
+        if (fat_get(c) == 0) {
+            fat_set(c, 0x0FFFFFFF);
+            memset(sec, 0, 512);
+            for (uint32_t s = 0; s < spc; s++) disk_write(clus_lba(c) + s, 1, sec);
+            return c;
+        }
+    return 0;
+}
+
+static void free_chain(uint32_t c) {
+    while (c >= 2 && c < EOC) { uint32_t n = fat_get(c); fat_set(c, 0); c = n; }
+}
+
+/* намира n поредни свободни записа в директорията; при нужда я удължава с нов клъстер */
+static int find_free_slots(uint32_t dir, int n, struct slot *out) {
+    int run = 0;
+    uint32_t c = dir, last = dir;
+    uint8_t buf[512];
+    while (c >= 2 && c < EOC) {
+        for (uint32_t s = 0; s < spc; s++) {
+            uint32_t lba = clus_lba(c) + s;
+            if (disk_read(lba, 1, buf)) return -1;
+            for (int i = 0; i < 512; i += 32) {
+                if (buf[i] == 0 || buf[i] == 0xE5) {
+                    out[run].lba = lba; out[run].off = i;
+                    if (++run == n) return 0;
+                } else run = 0;
+            }
+        }
+        last = c;
+        c = fat_get(c);
+    }
+    while (run < n) {                                    /* удължаваме директорията */
+        uint32_t nc = alloc_cluster();
+        if (!nc) return -1;
+        fat_set(last, nc);
+        last = nc;
+        for (uint32_t s = 0; s < spc && run < n; s++)
+            for (int i = 0; i < 512 && run < n; i += 32) { out[run].lba = clus_lba(nc) + s; out[run].off = i; run++; }
+    }
+    return 0;
+}
+
+static void slot_write(struct slot sl, const uint8_t *ent) {
+    disk_read(sl.lba, 1, sec);
+    memcpy(sec + sl.off, ent, 32);
+    disk_write(sl.lba, 1, sec);
+}
+
+/* има ли вече такова кратко име 8.3 в директорията */
+static int short_exists(uint32_t dir, const uint8_t *sn) {
+    uint8_t buf[512];
+    for (uint32_t c = dir; c >= 2 && c < EOC; c = fat_get(c))
+        for (uint32_t s = 0; s < spc; s++) {
+            if (disk_read(clus_lba(c) + s, 1, buf)) return 1;
+            for (int i = 0; i < 512; i += 32) {
+                if (buf[i] == 0) return 0;
+                if (buf[i] != 0xE5 && buf[i + 11] != 0x0F && !memcmp(buf + i, sn, 11)) return 1;
+            }
+        }
+    return 0;
+}
+
+static int utf8_to_utf16(const char *s, uint16_t *out, int max) {
+    int n = 0;
+    const uint8_t *p = (const uint8_t *)s;
+    while (*p && n < max) {
+        uint32_t c = *p++;
+        if (c >= 0xE0 && p[0] && p[1]) { c = (c & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63); p += 2; }
+        else if (c >= 0xC0 && p[0]) { c = (c & 31) << 6 | (p[0] & 63); p++; }
+        out[n++] = c;
+    }
+    return n;
+}
+
+static void make_short(uint32_t dir, const char *name, uint8_t *sn) {
+    char base[8], ext[3]; int bl = 0, el = 0;
+    const char *dot = 0;
+    for (const char *p = name; *p; p++) if (*p == '.') dot = p;
+    for (const char *p = name; *p && p != dot && bl < 6; p++) {
+        char c = *p;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) base[bl++] = c;
+    }
+    if (dot) for (const char *p = dot + 1; *p && el < 3; p++) {
+        char c = *p;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ext[el++] = c;
+    }
+    if (!bl) { memcpy(base, "ZNS", 3); bl = 3; }
+    for (int n = 1; n < 100000; n++) {
+        char num[8]; int nl = 0;
+        for (int v = n; v; v /= 10) num[nl++] = '0' + v % 10;
+        int keep = 8 - 1 - nl; if (keep > bl) keep = bl;
+        memset(sn, ' ', 11);
+        memcpy(sn, base, keep);
+        sn[keep] = '~';
+        for (int k = 0; k < nl; k++) sn[keep + 1 + k] = num[nl - 1 - k];
+        memcpy(sn + 8, ext, el);
+        if (!short_exists(dir, sn)) return;
+    }
+}
+
+static uint8_t lfn_sum(const uint8_t *sn) {
+    uint8_t s = 0;
+    for (int i = 0; i < 11; i++) s = ((s & 1) << 7) + (s >> 1) + sn[i];
+    return s;
+}
+
+static void fat_now(uint16_t *date, uint16_t *time) {
+    struct rtc_time t; rtc_read(&t);
+    *date = (uint16_t)(((t.year - 1980) << 9) | (t.mon << 5) | t.day);
+    *time = (uint16_t)((t.hour << 11) | (t.min << 5) | (t.sec / 2));
+}
+
+/* записва дълго име + кратък запис в dir; ent32 е готовият кратък запис (без името) */
+static int dir_add(uint32_t dir, const char *name, uint8_t *ent) {
+    uint16_t u[130];
+    int n = utf8_to_utf16(name, u, 128);
+    if (n == 0) return -1;
+    int nl = (n + 12) / 13;
+    struct slot sl[12];
+    make_short(dir, name, ent);
+    if (find_free_slots(dir, nl + 1, sl)) return -1;
+    uint8_t sum = lfn_sum(ent);
+    static const int off[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
+    for (int k = 0; k < nl; k++) {                       /* LFN записите са в обратен ред */
+        int seq = nl - k;
+        uint8_t l[32]; memset(l, 0, 32);
+        l[0] = seq | (k == 0 ? 0x40 : 0);
+        l[11] = 0x0F; l[13] = sum;
+        for (int j = 0; j < 13; j++) {
+            int idx = (seq - 1) * 13 + j;
+            uint16_t ch = idx < n ? u[idx] : idx == n ? 0 : 0xFFFF;
+            wr16(l + off[j], ch);
+        }
+        slot_write(sl[k], l);
+    }
+    slot_write(sl[nl], ent);
+    return 0;
+}
+
+/* премахва записа (и дългото му име) от директорията */
+static void dir_remove(uint32_t dir, uint32_t lba, uint16_t off) {
+    struct slot run[24]; int rn = 0;
+    uint8_t buf[512];
+    for (uint32_t c = dir; c >= 2 && c < EOC; c = fat_get(c))
+        for (uint32_t s = 0; s < spc; s++) {
+            uint32_t l = clus_lba(c) + s;
+            if (disk_read(l, 1, buf)) return;
+            for (int i = 0; i < 512; i += 32) {
+                if (buf[i] == 0) return;
+                if (buf[i] != 0xE5 && buf[i + 11] == 0x0F) { if (rn < 24) { run[rn].lba = l; run[rn].off = i; rn++; } continue; }
+                if (l == lba && i == off) {
+                    if (rn < 24) { run[rn].lba = l; run[rn].off = i; rn++; }
+                    for (int k = 0; k < rn; k++) {
+                        disk_read(run[k].lba, 1, sec);
+                        sec[run[k].off] = 0xE5;
+                        disk_write(run[k].lba, 1, sec);
+                    }
+                    return;
+                }
+                rn = 0;
+            }
+        }
+}
+
+/* разделя "/a/b/c" на родител "/a/b" и име "c" */
+static int split(const char *path, char *parent, const char **name) {
+    int len = kstrlen(path), cut = -1;
+    while (len > 1 && path[len - 1] == '/') len--;
+    for (int i = 0; i < len; i++) if (path[i] == '/') cut = i;
+    if (cut < 0 || len - cut - 1 <= 0 || cut >= 255) return -1;
+    memcpy(parent, path, cut); parent[cut] = 0;
+    if (cut == 0) { parent[0] = '/'; parent[1] = 0; }
+    *name = path + cut + 1;
+    return 0;
+}
+
+static int valid_name(const char *n) {
+    if (!*n || kstrlen(n) > 120 || !kstrcmp(n, ".") || !kstrcmp(n, "..")) return 0;
+    for (const char *p = n; *p; p++) if (*p == '/' || *p == '\\' || *p == ':' || *p == '*' || *p == '?' || *p == '"' || *p == '<' || *p == '>' || *p == '|') return 0;
+    return 1;
+}
+
+int fat_create(const char *path, int is_dir) {
+    char parent[256]; const char *name;
+    struct fat_entry p, e;
+    if (!mounted || split(path, parent, &name) || !valid_name(name)) return -1;
+    if (fat_stat(parent, &p) || !p.is_dir) return -1;
+    if (!fat_stat(path, &e)) return -2;                  /* вече съществува */
+    uint32_t pc = p.cluster ? p.cluster : root_cluster;
+    uint32_t c = 0;
+    uint16_t date, time; fat_now(&date, &time);
+    if (is_dir) {
+        if (!(c = alloc_cluster())) return -1;
+        uint8_t d[64]; memset(d, 0, 64);                 /* записите "." и ".." */
+        memset(d, ' ', 11); d[0] = '.';
+        memset(d + 32, ' ', 11); d[32] = d[33] = '.';
+        for (int k = 0; k < 2; k++) {
+            uint8_t *x = d + k * 32;
+            uint32_t cl = k == 0 ? c : (pc == root_cluster ? 0 : pc);
+            x[11] = 0x10;
+            wr16(x + 14, time); wr16(x + 16, date); wr16(x + 18, date); wr16(x + 22, time); wr16(x + 24, date);
+            wr16(x + 20, cl >> 16); wr16(x + 26, cl & 0xFFFF);
+        }
+        disk_read(clus_lba(c), 1, sec);
+        memcpy(sec, d, 64);
+        disk_write(clus_lba(c), 1, sec);
+    }
+    uint8_t ent[32]; memset(ent, 0, 32);
+    ent[11] = is_dir ? 0x10 : 0x20;
+    wr16(ent + 14, time); wr16(ent + 16, date); wr16(ent + 18, date); wr16(ent + 22, time); wr16(ent + 24, date);
+    wr16(ent + 20, c >> 16); wr16(ent + 26, c & 0xFFFF);
+    int r = dir_add(pc, name, ent);
+    if (r && c) free_chain(c);
+    fsinfo_sync();
+    return r;
+}
+
+int fat_delete(const char *path) {
+    char parent[256]; const char *name;
+    struct fat_entry p, e;
+    if (!mounted || split(path, parent, &name)) return -1;
+    if (fat_stat(parent, &p) || fat_stat(path, &e)) return -1;
+    if (e.is_dir) {                                      /* първо съдържанието */
+        struct fat_entry *kids = kmalloc(sizeof(struct fat_entry) * 16);
+        char *sub = kmalloc(512);
+        if (!kids || !sub) { kfree(kids); kfree(sub); return -1; }
+        int n;
+        while ((n = fat_list(path, kids, 16)) > 0) {
+            int ok = 0;
+            for (int i = 0; i < n; i++) {
+                ksprintf(sub, "%s/%s", path, kids[i].name);
+                if (!fat_delete(sub)) ok = 1;
+            }
+            if (!ok) break;
+        }
+        kfree(kids); kfree(sub);
+    }
+    free_chain(e.cluster);
+    dir_remove(p.cluster ? p.cluster : root_cluster, e.dirent_lba, e.dirent_off);
+    fsinfo_sync();
+    return 0;
+}
+
+int fat_rename(const char *path, const char *newname) {
+    char parent[256], np[512]; const char *name;
+    struct fat_entry p, e, t;
+    if (!mounted || split(path, parent, &name) || !valid_name(newname)) return -1;
+    if (fat_stat(parent, &p) || fat_stat(path, &e)) return -1;
+    ksprintf(np, "%s/%s", kstrcmp(parent, "/") ? parent : "", newname);
+    if (!fat_stat(np, &t) && !(t.dirent_lba == e.dirent_lba && t.dirent_off == e.dirent_off)) return -2;
+    uint32_t pc = p.cluster ? p.cluster : root_cluster;
+    uint8_t ent[32];
+    disk_read(e.dirent_lba, 1, sec);
+    memcpy(ent, sec + e.dirent_off, 32);                 /* пазим атрибути, дати, клъстер, размер */
+    dir_remove(pc, e.dirent_lba, e.dirent_off);
+    int r = dir_add(pc, newname, ent);
+    fsinfo_sync();
+    return r;
 }

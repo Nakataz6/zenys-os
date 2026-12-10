@@ -9,6 +9,11 @@ int kstrncmp(const char *a, const char *b, size_t n) {
     for (; n; n--, a++, b++) { if (*a != *b) return (unsigned char)*a - (unsigned char)*b; if (!*a) return 0; }
     return 0;
 }
+int memcmp(const void *a, const void *b, size_t n) {
+    const uint8_t *x = a, *y = b;
+    for (; n; n--, x++, y++) if (*x != *y) return *x - *y;
+    return 0;
+}
 void *memset(void *d, int c, size_t n) { uint8_t *p = d; while (n--) *p++ = (uint8_t)c; return d; }
 void *memcpy(void *d, const void *s, size_t n) {
     void *r = d;
@@ -45,12 +50,13 @@ void shell_exec(char *line) {
     if (!*line) return;
     if (!kstrcmp(line, "help")) {
         kprintf("Commands: help, clear, info, mem, uptime, date, echo <text>,\n"
-                "  ls [path], cat <file>, disk, ps, run <program>, kill <pid>,\n"
+                "  ls [path], cat <file>, mkdir <dir>, touch <file>, rm <path>,\n"
+                "  mv <path> <new name>, disk, ps, run <program>, kill <pid>,\n"
                 "  programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.4 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys 0.5 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);
@@ -87,6 +93,16 @@ void shell_exec(char *line) {
             if (e.size > 4096) kprintf("... (%u bytes total)\n", e.size);
             kfree(buf);
         }
+    } else if (!kstrncmp(line, "mkdir ", 6) || !kstrncmp(line, "touch ", 6)) {
+        int r = fat_create(line + 6, line[0] == 'm');
+        if (r) kprintf(r == -2 ? "Already exists: %s\n" : "Cannot create: %s\n", line + 6);
+    } else if (!kstrncmp(line, "rm ", 3)) {
+        if (fat_delete(line + 3)) kprintf("Cannot delete: %s\n", line + 3);
+    } else if (!kstrncmp(line, "mv ", 3)) {
+        char *a = line + 3, *b = a;
+        while (*b && *b != ' ') b++;
+        if (!*b) kprintf("Usage: mv <path> <new name>\n");
+        else { *b++ = 0; if (fat_rename(a, b)) kprintf("Cannot rename: %s\n", a); }
     } else if (!kstrcmp(line, "disk")) {
         if (!disk.present) kprintf("No ATA disk found\n");
         else {

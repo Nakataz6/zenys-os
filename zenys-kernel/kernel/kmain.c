@@ -9,7 +9,7 @@ void kmain(uint64_t mbi) {
     multiboot_parse(mbi);
 
     console_set_color(WHITE, BLUE);
-    kprintf("                    Zenys Kernel 0.4 - written from scratch                     ");
+    kprintf("                    Zenys Kernel 0.5 - written from scratch                     ");
     console_set_color(LGRAY, BLACK);
     kprintf("\n");
 

@@ -44,10 +44,12 @@ static const int dock_apps[] = { 0, 1, 2, 6, 4, 9 };
 /* ---------- прозорци ---------- */
 #define MAXWIN 8
 #define TITLE_H 44
-struct win { int app, x, y, w, h; };
+struct win { int app, x, y, w, h; int min, max, rx, ry, rw, rh; };
 static struct win wins[MAXWIN];      /* подредени отдолу нагоре; последният е отгоре (активен) */
 static int nwin;
 static int drag = -1, drag_dx, drag_dy;
+static int resize = -1, rs_mx, rs_my, rs_w, rs_h, rs_mode;   /* 1 = дясно, 2 = долу, 3 = ъгъл */
+static uint64_t title_click_t; static int title_click_app = -1;
 
 /* ---------- терминал ---------- */
 #define TLINES 200
@@ -126,6 +128,24 @@ static void close_win(int i) {
     nwin--;
 }
 
+/* активният прозорец: най-горният, ако не е минимизиран (минимизираните са най-отдолу) */
+static int top_win(void) { return nwin && !wins[nwin - 1].min ? nwin - 1 : -1; }
+
+static void minimize_win(int i) {
+    struct win w = wins[i];
+    w.min = 1;
+    for (int j = i; j > 0; j--) wins[j] = wins[j - 1];
+    wins[0] = w;
+}
+
+static void maximize_toggle(struct win *w) {
+    if (w->max) { w->x = w->rx; w->y = w->ry; w->w = w->rw; w->h = w->rh; w->max = 0; }
+    else {
+        w->rx = w->x; w->ry = w->y; w->rw = w->w; w->rh = w->h;
+        w->x = 8; w->y = 8; w->w = W - 16; w->h = dock_y() - 16; w->max = 1;
+    }
+}
+
 static char *ntext;
 static void notes_open(const char *path);
 static void files_load(void);
@@ -134,9 +154,9 @@ static int find_app_win_kind(int kind) { for (int i = 0; i < nwin; i++) if (apps
 static void open_app(int a) {
     if (apps[a].kind == K_NOTES && !ntext) { notes_open("/Документи/Бележки.txt"); return; }
     int i = find_win(a);
-    if (i >= 0) { raise_win(i); return; }
+    if (i >= 0) { wins[i].min = 0; raise_win(i); return; }
     if (nwin == MAXWIN) close_win(0);
-    struct win w = { a, 0, 0, 440, 230 };
+    struct win w = { a, 0, 0, 440, 230, 0, 0, 0, 0, 0, 0 };
     if (apps[a].kind == K_TERM)    { w.w = 640; w.h = 400; }
     if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 530; }
     if (apps[a].kind == K_FILES)   { w.w = 740; w.h = 480; files_load(); }
@@ -291,10 +311,17 @@ static const struct { const char *name, *path; const uint32_t *g; } places[] = {
     { "Начало", "/", ICON_G_HOME }, { "Документи", "/Документи", ICON_G_NOTE }, { "Програми", "/Програми", ICON_G_TERM },
 };
 
+static int fsel = -1, fclick_i = -1;               /* избран елемент; за двойно щракване */
+static uint64_t fclick_t;
+/* диалог: 1 нова папка, 2 нов файл, 3 преименуване, 4 потвърждение за изтриване */
+static int fdlg, fdlen;
+static char fdin[128], fderr[64];
+static const char *tb_labels[] = { "Нова папка", "Нов файл", "Преименувай", "Изтрий" };
+
 static void files_load(void) {
     if (!fents) fents = kmalloc(sizeof(struct fat_entry) * FMAX);
     fcount = (fents && fat_mounted()) ? fat_list(fpath, fents, FMAX) : -1;
-    fscroll = 0;
+    fscroll = 0; fsel = -1; fclick_i = -1;
 }
 static void files_go(const char *p) { int n = kstrlen(p); if (n < (int)sizeof(fpath)) { memcpy(fpath, p, n + 1); files_load(); } }
 static void files_up(void) {
@@ -313,6 +340,106 @@ static void files_geom(struct win *w, int *gx, int *gy, int *cols, int *rows) {
     *gy = w->y + TITLE_H + 11 + 98;
     *cols = (w->w - SIDE_W - 28) / FCELL_W;
     *rows = (w->y + w->h - 8 - *gy) / FCELL_H;
+}
+
+/* бутоните в лентата с инструменти, подредени отдясно */
+static void files_tb(struct win *w, int i, int *bx, int *by, int *bw) {
+    int x = w->x + w->w - 16;
+    for (int k = 3; k >= i; k--) {
+        *bw = gfx_text_width(&font_small, tb_labels[k]) + 26;
+        x -= *bw + (k < 3 ? 8 : 0);
+    }
+    *bx = x; *by = w->y + TITLE_H + 1 + 10 + 50;
+}
+static void dlg_geom(struct win *w, int *x, int *y, int *dw, int *dh) {
+    *dw = 380; *dh = 184;
+    *x = w->x + (w->w - *dw) / 2; *y = w->y + (w->h - *dh) / 2;
+}
+static void files_select_name(const char *name) {
+    for (int i = 0; i < fcount; i++) if (!kstrcmp(fents[i].name, name)) { fsel = i; return; }
+}
+static void dlg_open(int kind) {
+    if ((kind == 3 || kind == 4) && (fsel < 0 || fsel >= fcount)) return;
+    if (!fat_mounted()) return;
+    fdlg = kind; fderr[0] = 0;
+    const char *init = kind == 1 ? "Нова папка" : kind == 2 ? "Нов файл.txt" : kind == 3 ? fents[fsel].name : "";
+    fdlen = kstrlen(init);
+    if (fdlen > 120) fdlen = 120;
+    memcpy(fdin, init, fdlen); fdin[fdlen] = 0;
+}
+static void dlg_ok(void) {
+    char p[200];
+    int r = -1;
+    if (fdlg == 4) {
+        path_join(p, fents[fsel].name);
+        if (p[0]) r = fat_delete(p);
+        if (!r) { if (!kstrcmp(p, npath)) npath[0] = 0; files_load(); fdlg = 0; }
+        else ksprintf(fderr, "Не можа да се изтрие");
+        return;
+    }
+    fdin[fdlen] = 0;
+    while (fdlen && fdin[fdlen - 1] == ' ') fdin[--fdlen] = 0;
+    if (!fdlen) { ksprintf(fderr, "Въведете име"); return; }
+    if (fdlg == 3) {
+        path_join(p, fents[fsel].name);
+        if (p[0]) r = fat_rename(p, fdin);
+    } else {
+        path_join(p, fdin);
+        if (p[0]) r = fat_create(p, fdlg == 1);
+    }
+    if (r == -2) { ksprintf(fderr, "Вече има елемент с това име"); return; }
+    if (r) { ksprintf(fderr, "Неуспешно (непозволено име или няма място)"); return; }
+    char nm[128]; memcpy(nm, fdin, fdlen + 1);
+    files_load();
+    files_select_name(nm);
+    fdlg = 0;
+}
+static void draw_dialog(struct win *w) {
+    int x, y, dw, dh; dlg_geom(w, &x, &y, &dw, &dh);
+    gfx_rrect(&screen, w->x + 1, w->y + TITLE_H + 1, w->w - 2, w->h - TITLE_H - 2, 14, HEXA(0x000000, 90), 0);
+    gfx_shadow(&screen, x, y, dw, dh, 16, 20, 120);
+    gfx_rrect(&screen, x, y, dw, dh, 16, HEX(0x16204a), HEXA(0x96b4ff, 60));
+    static const char *titles[] = { "", "Нова папка", "Нов файл", "Преименуване", "Изтриване" };
+    gfx_text(&screen, &font_bold, x + 22, y + 20, titles[fdlg], C_TEXT);
+    if (fdlg == 4) {
+        char nm[80], q[160];
+        fit_text(&font_ui, fents[fsel].name, dw - 60, nm, sizeof(nm));
+        ksprintf(q, "Да изтрия ли „%s“?", nm);
+        gfx_text(&screen, &font_ui, x + 22, y + 56, q, C_TEXT);
+        gfx_text(&screen, &font_small, x + 22, y + 82, fents[fsel].is_dir ? "Папката ще бъде изтрита с цялото съдържание." : "Това не може да бъде отменено.", C_MUTED);
+    } else {
+        gfx_rrect(&screen, x + 22, y + 54, dw - 44, 38, 10, HEXA(0x000000, 80), HEXA(0x2f7bff, 160));
+        fdin[fdlen] = 0;
+        gfx_clip(x + 30, y + 54, dw - 60, 38);
+        int tw = gfx_text_width(&font_ui, fdin), tx = x + 34;
+        if (tw > dw - 76) tx -= tw - (dw - 76);
+        gfx_text(&screen, &font_ui, tx, y + 64, fdin, C_TEXT);
+        if ((timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, tx + tw + 1, y + 63, 2, 20, HEX(0x7fb0ff));
+        gfx_noclip();
+        gfx_text(&screen, &font_small, x + 22, y + 100, keyboard_layout_bg() ? "Клавиатура: БГ (Alt+Shift)" : "Клавиатура: EN (Alt+Shift)", C_MUTED);
+    }
+    if (fderr[0]) gfx_text(&screen, &font_small, x + 22, y + 120, fderr, HEX(0xff8a8a));
+    int by = y + dh - 52, okx = x + dw - 22 - 110, cx = okx - 10 - 100;
+    gfx_rrect(&screen, cx, by, 100, 36, 10, inside(mx, my, cx, by, 100, 36) ? HEXA(0xffffff, 40) : HEXA(0xffffff, 20), 0);
+    text_c(&font_ui, cx + 50, by + 9, "Отказ", C_TEXT);
+    if (fdlg == 4) gfx_rrect_grad(&screen, okx, by, 110, 36, 10, HEX(0xf0565b), HEX(0xc0303a));
+    else gfx_rrect_grad(&screen, okx, by, 110, 36, 10, HEX(0x4d8dff), HEX(0x2459d6));
+    if (inside(mx, my, okx, by, 110, 36)) gfx_rrect(&screen, okx, by, 110, 36, 10, HEXA(0xffffff, 30), 0);
+    text_c(&font_bold, okx + 55, by + 9, fdlg == 4 ? "Изтрий" : fdlg == 3 ? "Преименувай" : "Създай", HEX(0xffffff));
+}
+static int dlg_click(struct win *w) {
+    int x, y, dw, dh; dlg_geom(w, &x, &y, &dw, &dh);
+    int by = y + dh - 52, okx = x + dw - 22 - 110, cx = okx - 10 - 100;
+    if (inside(mx, my, okx, by, 110, 36)) dlg_ok();
+    else if (inside(mx, my, cx, by, 100, 36)) fdlg = 0;
+    return 1;
+}
+static void dlg_key(int c) {
+    if (c == KEY_ESC) { fdlg = 0; return; }
+    if (c == '\n') { dlg_ok(); return; }
+    if (fdlg == 4) return;
+    if (c == '\b') { while (fdlen && is_cont(fdin[fdlen - 1])) fdlen--; if (fdlen) fdlen--; fderr[0] = 0; return; }
+    if (((c >= 32 && c < 127) || c >= 0x400) && fdlen < 116) { fdlen += utf8_put(fdin + fdlen, c); fderr[0] = 0; }
 }
 
 static void draw_files(struct win *w) {
@@ -365,6 +492,14 @@ static void draw_files(struct win *w) {
     char sub[64];
     if (fcount >= 0) ksprintf(sub, "%d елемента", fcount); else ksprintf(sub, "Не е намерен диск с FAT32");
     gfx_text(&screen, &font_small, cx + 21, ty + 77, sub, C_MUTED);
+    for (int i = 0; i < 4; i++) {
+        int bx, by, bw; files_tb(w, i, &bx, &by, &bw);
+        int on = fat_mounted() && (i < 2 || (fsel >= 0 && fsel < fcount));
+        uint32_t bg = !on ? HEXA(0xffffff, 8) : inside(mx, my, bx, by, bw, 30) ? HEXA(0xffffff, 40) : HEXA(0xffffff, 18);
+        if (on && i == 3 && inside(mx, my, bx, by, bw, 30)) bg = HEXA(0xe5484d, 200);
+        gfx_rrect(&screen, bx, by, bw, 30, 9, bg, on ? C_LINE : 0);
+        text_c(&font_small, bx + bw / 2, by + 7, tb_labels[i], on ? C_TEXT : HEXA(0x9aa8cc, 120));
+    }
 
     int gx, gy, cols, rows;
     files_geom(w, &gx, &gy, &cols, &rows);
@@ -372,7 +507,8 @@ static void draw_files(struct win *w) {
         int k = i - fscroll * cols, ix = gx + (k % cols) * FCELL_W, iy = gy + (k / cols) * FCELL_H;
         struct fat_entry *e = &fents[i];
         int icx = ix + (FCELL_W - 4) / 2;
-        if (inside(mx, my, ix, iy, FCELL_W - 4, FCELL_H - 4)) gfx_rrect(&screen, ix, iy, FCELL_W - 4, FCELL_H - 4, 12, C_HOVER, 0);
+        if (i == fsel) gfx_rrect(&screen, ix, iy, FCELL_W - 4, FCELL_H - 4, 12, HEXA(0x2f7bff, 70), HEXA(0x6fa3ff, 150));
+        else if (inside(mx, my, ix, iy, FCELL_W - 4, FCELL_H - 4)) gfx_rrect(&screen, ix, iy, FCELL_W - 4, FCELL_H - 4, 12, C_HOVER, 0);
         if (e->is_dir) {
             static const uint32_t fc[4][2] = { { 0x5b97ff, 0x2f6ae0 }, { 0xffbf73, 0xe5782d }, { 0x6fdccd, 0x1f8f9e }, { 0xb48cff, 0x6a3fe0 } };
             int c = ((unsigned char)e->name[1] + kstrlen(e->name)) & 3;
@@ -392,21 +528,35 @@ static void draw_files(struct win *w) {
         if (!e->is_dir) { char sz[24]; fmt_size(sz, e->size); text_c(&font_small, icx, iy + 81, sz, C_MUTED); }
     }
     if (fcount == 0) text_c(&font_ui, cx + (w->w - SIDE_W) / 2, gy + 60, "Папката е празна", C_MUTED);
+    if (fdlg) draw_dialog(w);
 }
 
+static void files_open_sel(void);
 static void files_click(struct win *w) {
+    if (fdlg) { dlg_click(w); return; }
+    for (int i = 0; i < 4; i++) {
+        int bx, by, bw; files_tb(w, i, &bx, &by, &bw);
+        if (inside(mx, my, bx, by, bw, 30)) { dlg_open(i + 1); return; }
+    }
     int x = w->x, y = w->y + TITLE_H + 1, sy = y + 36;
     for (int i = 0; i < 3; i++, sy += 36)
         if (inside(mx, my, x + 10, sy, SIDE_W - 20, 32)) { files_go(places[i].path); return; }
     if (inside(mx, my, x + SIDE_W + 14, y + 10, 34, 32)) { files_up(); return; }
     int gx, gy, cols, rows;
     files_geom(w, &gx, &gy, &cols, &rows);
-    if (mx < gx || my < gy) return;
+    if (mx < gx || my < gy) { fsel = -1; return; }
     int col = (mx - gx) / FCELL_W, row = (my - gy) / FCELL_H;
-    if (col >= cols || row >= rows) return;
     int i = (fscroll + row) * cols + col;
-    if (i < 0 || i >= fcount) return;
-    struct fat_entry e = fents[i];
+    if (col >= cols || row >= rows || i < 0 || i >= fcount || mx - gx - col * FCELL_W >= FCELL_W - 4) { fsel = -1; return; }
+    uint64_t now = timer_ticks();
+    int dbl = fclick_i == i && now - fclick_t < 45;
+    fsel = i; fclick_i = i; fclick_t = now;
+    if (dbl) { fclick_i = -1; files_open_sel(); }
+}
+
+static void files_open_sel(void) {
+    if (fsel < 0 || fsel >= fcount) return;
+    struct fat_entry e = fents[fsel];
     char p[200];
     path_join(p, e.name);
     if (!p[0]) return;
@@ -461,7 +611,7 @@ static void draw_dock(void) {
     gfx_mask(&screen, sx + 15, y + 20, 20, 20, ICON_G_SEARCH, C_TEXT);
     gfx_rect(&screen, dock_item_x(2) - 7, y + 15, 1, 30, C_LINE);
     /* програми */
-    int top = nwin ? wins[nwin - 1].app : -1;
+    int top = top_win() >= 0 ? wins[top_win()].app : -1;
     for (int i = 0; i < NDOCK; i++) {
         int a = dock_apps[i], ix = dock_item_x(i + 2);
         if (a == top || inside(mx, my, ix, y, DOCK_SLOT, DOCK_H)) gfx_rrect(&screen, ix + 2, y + 5, 46, 50, 13, C_HOVER, 0);
@@ -547,7 +697,15 @@ static void draw_window(struct win *w, int focused) {
     }
     uint32_t ic = focused ? C_TEXT : C_MUTED;
     gfx_rect(&screen, bx + 11, by + 14, 12, 1, ic);
-    gfx_rrect(&screen, bx + 36 + 11, by + 8, 12, 12, 2, 0, ic);
+    if (w->max) {                                    /* „възстанови“: два квадрата */
+        gfx_rrect(&screen, bx + 36 + 14, by + 6, 10, 10, 2, 0, ic);
+        gfx_rrect(&screen, bx + 36 + 10, by + 10, 10, 10, 2, HEX(0x101a3a), ic);
+    } else gfx_rrect(&screen, bx + 36 + 11, by + 8, 12, 12, 2, 0, ic);
+    if (!w->max && focused) {                        /* дръжка за смяна на размера */
+        int gx = w->x + w->w - 5, gy = w->y + w->h - 5;
+        gfx_line(&screen, gx - 10, gy, gx, gy - 10, 1, HEXA(0xffffff, 70));
+        gfx_line(&screen, gx - 5, gy, gx, gy - 5, 1, HEXA(0xffffff, 70));
+    }
     gfx_line(&screen, bx + 72 + 12, by + 9, bx + 72 + 22, by + 19, 1, ic);
     gfx_line(&screen, bx + 72 + 22, by + 9, bx + 72 + 12, by + 19, 1, ic);
 
@@ -567,7 +725,7 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.4", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.5", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
         const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск" };
@@ -639,7 +797,7 @@ static void compose(void) {
     struct rtc_time t; rtc_read(&t);
     gfx_copy(&screen, &wall);
     draw_widget(&t);
-    for (int i = 0; i < nwin; i++) draw_window(&wins[i], i == nwin - 1 && !menu_open);
+    for (int i = 0; i < nwin; i++) if (!wins[i].min) draw_window(&wins[i], i == top_win() && !menu_open);
     draw_hint();
     draw_tray(&t);
     if (menu_open) draw_menu();
@@ -687,19 +845,49 @@ static void on_click(void) {
     if (inside(mx, my, dock_x(), dy, dock_w(), DOCK_H)) {
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) { menu_open = 1; return; }
         for (int i = 0; i < NDOCK; i++)
-            if (inside(mx, my, dock_item_x(i + 2), dy, DOCK_SLOT, DOCK_H)) { open_app(dock_apps[i]); return; }
+            if (inside(mx, my, dock_item_x(i + 2), dy, DOCK_SLOT, DOCK_H)) {
+                int t = top_win();
+                if (t >= 0 && wins[t].app == dock_apps[i]) minimize_win(t);   /* второ щракване скрива */
+                else open_app(dock_apps[i]);
+                return;
+            }
         return;
     }
     /* прозорци – отгоре надолу */
     for (int i = nwin - 1; i >= 0; i--) {
         struct win *w = &wins[i];
-        if (!inside(mx, my, w->x, w->y, w->w, w->h)) continue;
+        if (w->min || !inside(mx, my, w->x, w->y, w->w, w->h)) continue;
         raise_win(i); w = &wins[nwin - 1];
         int bx, by; win_buttons(w, &bx, &by);
-        if (inside(mx, my, bx + 72, by, 34, 28) || inside(mx, my, bx, by, 34, 28)) { close_win(nwin - 1); return; }
+        if (inside(mx, my, bx + 72, by, 34, 28)) { close_win(nwin - 1); return; }
+        if (inside(mx, my, bx, by, 34, 28)) { minimize_win(nwin - 1); return; }
+        if (inside(mx, my, bx + 36, by, 34, 28)) { maximize_toggle(w); return; }
+        if (!w->max) {                                   /* ръбове: смяна на размера */
+            int r = mx >= w->x + w->w - 8, b = my >= w->y + w->h - 8;
+            if (mx >= w->x + w->w - 18 && my >= w->y + w->h - 18) r = b = 1;
+            if (r || b) {
+                resize = nwin - 1; rs_mode = r | b << 1;
+                rs_mx = mx; rs_my = my; rs_w = w->w; rs_h = w->h;
+                return;
+            }
+        }
+        if (my < w->y + TITLE_H) {
+            uint64_t now = timer_ticks();
+            if (title_click_app == w->app && now - title_click_t < 45) {   /* двойно щракване */
+                maximize_toggle(w); title_click_app = -1; return;
+            }
+            title_click_app = w->app; title_click_t = now;
+        }
         if (apps[w->app].kind == K_SOON &&
             inside(mx, my, w->x + w->w - 120, w->y + w->h - 58, 100, 38)) { close_win(nwin - 1); return; }
-        if (my < w->y + TITLE_H) { drag = nwin - 1; drag_dx = mx - w->x; drag_dy = my - w->y; return; }
+        if (my < w->y + TITLE_H) {
+            if (w->max) {                                /* влачене на увеличен прозорец го възстановява */
+                int fx = (mx - w->x) * w->rw / w->w;
+                maximize_toggle(w);
+                w->x = mx - fx; w->y = my - TITLE_H / 2;
+            }
+            drag = nwin - 1; drag_dx = mx - w->x; drag_dy = my - w->y; return;
+        }
         if (apps[w->app].kind == K_FILES) files_click(w);
         return;
     }
@@ -707,11 +895,22 @@ static void on_click(void) {
 
 static void on_key(int c) {
     if (c == KEY_WIN) { menu_open = !menu_open; return; }
-    if (c == KEY_ESC) { menu_open = 0; return; }
-    if (!nwin || menu_open) return;
+    if (c == KEY_ESC && (menu_open || !fdlg)) { menu_open = 0; return; }
+    if (top_win() < 0 || menu_open) return;
     int kind = apps[wins[nwin - 1].app].kind;
     if (kind == K_NOTES) { notes_key(c); return; }
-    if (kind == K_FILES) { if (c == '\b') files_up(); return; }
+    if (kind == K_FILES) {
+        if (fdlg) { dlg_key(c); return; }
+        if (c == '\b') files_up();
+        else if (c == '\n') files_open_sel();
+        else if (c == KEY_DEL) dlg_open(4);
+        else if (fcount > 0 && (c == KEY_RIGHT || c == KEY_LEFT)) {
+            fsel = fsel < 0 ? 0 : fsel + (c == KEY_RIGHT ? 1 : -1);
+            if (fsel < 0) fsel = 0;
+            if (fsel >= fcount) fsel = fcount - 1;
+        }
+        return;
+    }
     if (kind != K_TERM) return;
     if (c == '\n') {
         tinput[tlen] = 0;
@@ -737,7 +936,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.4 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.5 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;
@@ -746,7 +945,7 @@ void desktop_run(void) {
         if (mouse_poll(&dx, &dy, &dz, &b)) {
             for (int i = nwin - 1; dz && i >= 0; i--) {         /* колелце: превъртане */
                 struct win *w = &wins[i];
-                if (!inside(mx, my, w->x, w->y, w->w, w->h)) continue;
+                if (w->min || !inside(mx, my, w->x, w->y, w->w, w->h)) continue;
                 int kind = apps[w->app].kind;
                 if (kind == K_FILES) {
                     int gx, gy, cols, rows; files_geom(w, &gx, &gy, &cols, &rows);
@@ -764,7 +963,13 @@ void desktop_run(void) {
             mx = mx < 0 ? 0 : mx >= W ? W - 1 : mx;
             my = my < 0 ? 0 : my >= H ? H - 1 : my;
             if ((b & 1) && !(mbtn & 1)) on_click();
-            if (!(b & 1)) drag = -1;
+            if (!(b & 1)) drag = resize = -1;
+            if (resize >= 0 && resize < nwin) {
+                struct win *w = &wins[resize];
+                int minw = apps[w->app].kind == K_FILES ? 620 : 360, minh = 240;
+                if (rs_mode & 1) { w->w = rs_w + mx - rs_mx; if (w->w < minw) w->w = minw; if (w->x + w->w > W) w->w = W - w->x; }
+                if (rs_mode & 2) { w->h = rs_h + my - rs_my; if (w->h < minh) w->h = minh; if (w->y + w->h > H) w->h = H - w->y; }
+            }
             if (drag >= 0 && drag < nwin) {
                 wins[drag].x = mx - drag_dx;
                 wins[drag].y = my - drag_dy;

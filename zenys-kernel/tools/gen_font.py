@@ -11,7 +11,7 @@ MONO = sys.argv[2] if len(sys.argv) > 2 else "/usr/share/fonts/truetype/jetbrain
 OUT = os.path.join(os.path.dirname(__file__), "..", "kernel", "font_data.h")
 
 TEXT_CHARS = [chr(c) for c in range(32, 127)] + \
-             [chr(c) for c in range(0x410, 0x450)] + list("ЁёЙй·°›‹—–…•●✓×")
+             [chr(c) for c in range(0x410, 0x450)] + list("ЁёЙй·°›‹—–…•●✓×„“”")
 FONTS = [  # име, файл, размер, символи
     ("font_ui",    "Inter-Regular.otf",        15, TEXT_CHARS),
     ("font_bold",  "Inter-SemiBold.otf",       15, TEXT_CHARS),
