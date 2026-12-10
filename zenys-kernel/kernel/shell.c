@@ -90,7 +90,7 @@ void shell_exec(char *line) {
     } else if (!kstrcmp(line, "disk")) {
         if (!disk.present) kprintf("No ATA disk found\n");
         else {
-            kprintf("Disk: %s, %u MB\n", disk.model, disk.sectors / 2048);
+            kprintf("Disk: %s, %u MB\n", disk.model, (unsigned)(disk.sectors / 2048));
             if (fat_mounted()) kprintf("FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);
             else kprintf("No FAT32 file system\n");
         }

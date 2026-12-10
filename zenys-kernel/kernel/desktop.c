@@ -577,7 +577,7 @@ static void draw_window(struct win *w, int focused) {
         ksprintf(vals[2], "%lu MiB", (fr > total ? total : fr) / 1024);
         ksprintf(vals[3], "%u x %u, 32 бита", (unsigned)W, (unsigned)H);
         ksprintf(vals[4], "%lu мин %lu сек", up / 60, up % 60);
-        if (disk.present) ksprintf(vals[5], "%s, %u MB%s", disk.model, disk.sectors / 2048, fat_mounted() ? ", FAT32" : "");
+        if (disk.present) ksprintf(vals[5], "%s, %u MB%s", disk.model, (unsigned)(disk.sectors / 2048), fat_mounted() ? ", FAT32" : "");
         else ksprintf(vals[5], "няма");
         for (int i = 0; i < 6; i++) {
             int y = cy + 60 + i * 28;

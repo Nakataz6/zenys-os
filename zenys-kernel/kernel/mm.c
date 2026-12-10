@@ -56,6 +56,7 @@ static struct block *heap_head;
 static uint64_t heap_size, heap_used;
 
 void mm_init(uint64_t mbi_addr) {
+    uint64_t usable_kb = 0;
     memset(bitmap, 0xFF, sizeof(bitmap));
     free_pages = 0;
     /* освобождаваме само областите, които GRUB обявява за свободни (тип 1) */
@@ -64,8 +65,10 @@ void mm_init(uint64_t mbi_addr) {
         uint64_t base = *(uint64_t *)e, len = *(uint64_t *)(e + 8);
         uint32_t type = *(uint32_t *)(e + 16);
         if (type != 1) continue;
+        usable_kb += len / 1024;
         for (uint64_t pg = (base + PAGE - 1) / PAGE; pg < (base + len) / PAGE && pg < NPAGES; pg++) set_free(pg);
     }
+    if (usable_kb > boot.mem_kb) boot.mem_kb = usable_kb;   /* при UEFI основната стойност е непълна */
     reserve(0, 0x100000);                                   /* първи 1 MiB (BIOS, VGA) */
     reserve(0x100000, (uint64_t)kernel_end);                /* самото ядро */
     reserve(mbi_addr, mbi_addr + *(uint32_t *)mbi_addr);    /* данните от GRUB */

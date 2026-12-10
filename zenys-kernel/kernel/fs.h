@@ -1,12 +1,23 @@
 #pragma once
 #include <stdint.h>
 
-/* Диск */
-struct disk_info { int present; uint32_t sectors; char model[41]; };
+/* Диск: SATA (AHCI) или стар IDE (ATA PIO) */
+struct disk_info { int present; uint64_t sectors; char model[41]; const char *bus; };
 extern struct disk_info disk;
+int disk_init(void);                                         /* 1 ако има диск */
+int disk_read(uint32_t lba, uint32_t count, void *buf);
+int disk_write(uint32_t lba, uint32_t count, const void *buf);
 int ata_init(void);
 int ata_read(uint32_t lba, uint32_t count, void *buf);
 int ata_write(uint32_t lba, uint32_t count, const void *buf);
+int ahci_init(void);
+int ahci_read(uint32_t lba, uint32_t count, void *buf);
+int ahci_write(uint32_t lba, uint32_t count, const void *buf);
+
+/* PCI */
+uint32_t pci_read(int bus, int dev, int fn, int off);
+void pci_write(int bus, int dev, int fn, int off, uint32_t v);
+int pci_find_class(int cls, int sub, int prog, int *bus, int *dev, int *fn);
 
 /* Файлова система FAT32 (с дълги имена на кирилица) */
 struct fat_entry {

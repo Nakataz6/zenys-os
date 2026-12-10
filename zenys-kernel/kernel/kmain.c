@@ -27,11 +27,11 @@ void kmain(uint64_t mbi) {
     __asm__ volatile("mov %0, %%cr0; mov %1, %%cr4" : : "r"(cr0), "r"(cr4));
     kprintf("[ OK ] FPU/SSE\n");
     sched_init();        kprintf("[ OK ] Scheduler\n");
-    if (ata_init()) {
-        kprintf("[ OK ] Disk: %s, %u MB\n", disk.model, disk.sectors / 2048);
+    if (disk_init()) {
+        kprintf("[ OK ] Disk (%s): %s, %u MB\n", disk.bus, disk.model, (unsigned)(disk.sectors / 2048));
         if (fat_mount()) kprintf("[ OK ] FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);
         else kprintf("[INFO] Disk has no FAT32 file system\n");
-    } else kprintf("[INFO] No ATA disk\n");
+    } else kprintf("[INFO] No disk found\n");
     __asm__ volatile("sti");
 
     if (gfx_init()) {

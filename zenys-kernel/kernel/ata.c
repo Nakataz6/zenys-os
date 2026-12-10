@@ -16,7 +16,6 @@
 #define ST_DF  0x20
 #define ST_BSY 0x80
 
-struct disk_info disk;
 
 static int wait_ready(int need_drq) {
     for (int i = 0; i < 4; i++) inb(ATA_CTRL);            /* ~400 ns пауза */
@@ -46,6 +45,7 @@ int ata_init(void) {
     disk.model[40] = 0;
     for (int i = 39; i >= 0 && disk.model[i] == ' '; i--) disk.model[i] = 0;
     disk.present = disk.sectors > 0;
+    disk.bus = "IDE";
     return disk.present;
 }
 
@@ -61,7 +61,6 @@ static int setup(uint32_t lba, uint8_t cmd) {
 }
 
 int ata_read(uint32_t lba, uint32_t count, void *buf) {
-    if (!disk.present) return -1;
     uint16_t *p = buf;
     for (uint32_t i = 0; i < count; i++, p += 256) {
         if (setup(lba + i, 0x20)) return -1;               /* READ SECTORS */
@@ -72,7 +71,6 @@ int ata_read(uint32_t lba, uint32_t count, void *buf) {
 }
 
 int ata_write(uint32_t lba, uint32_t count, const void *buf) {
-    if (!disk.present) return -1;
     const uint16_t *p = buf;
     for (uint32_t i = 0; i < count; i++, p += 256) {
         if (setup(lba + i, 0x30)) return -1;               /* WRITE SECTORS */
