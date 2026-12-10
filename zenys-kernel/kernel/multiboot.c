@@ -17,6 +17,9 @@ void multiboot_parse(uint64_t mbi) {
             boot.mmap_addr = (uint64_t)(p + 16);
             boot.mmap_size = size - 16;
             break;
+        case 3:   /* модул (първият): инсталационният пакет */
+            if (!boot.mod_start) { boot.mod_start = *(uint32_t *)(p + 8); boot.mod_end = *(uint32_t *)(p + 12); }
+            break;
         case 8:   /* framebuffer (графичен режим) */
             boot.fb_addr  = *(uint64_t *)(p + 8);
             boot.fb_pitch = *(uint32_t *)(p + 16);

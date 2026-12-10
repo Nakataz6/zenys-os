@@ -27,32 +27,64 @@ static int is_fat32(const uint8_t *b) {
     return b[510] == 0x55 && b[511] == 0xAA && !kstrncmp((const char *)b + 82, "FAT32", 5) && rd16(b + 11) == 512;
 }
 
+static int fat_dirty;
+/* записва променения сектор от FAT (във всички копия) */
+static void fat_flush(void) {
+    if (!fat_dirty) return;
+    for (uint32_t k = 0; k < nfats; k++) disk_write(fatbuf_lba + k * fat_size, 1, fatbuf);
+    fat_dirty = 0;
+}
+
 static uint32_t fat_get(uint32_t c) {
     uint32_t lba = fat_lba + c * 4 / 512;
-    if (lba != fatbuf_lba) { if (disk_read(lba, 1, fatbuf)) return EOC; fatbuf_lba = lba; }
+    if (lba != fatbuf_lba) { fat_flush(); if (disk_read(lba, 1, fatbuf)) { fatbuf_lba = 0xFFFFFFFF; return EOC; } fatbuf_lba = lba; }
     return rd32(fatbuf + (c * 4) % 512) & 0x0FFFFFFF;
 }
 
 static void fat_set(uint32_t c, uint32_t v) {
     uint32_t lba = fat_lba + c * 4 / 512;
-    if (lba != fatbuf_lba) { disk_read(lba, 1, fatbuf); fatbuf_lba = lba; }
+    if (lba != fatbuf_lba) { fat_flush(); disk_read(lba, 1, fatbuf); fatbuf_lba = lba; }
     uint8_t *p = fatbuf + (c * 4) % 512;
     uint32_t old = rd32(p);
     wr32(p, (old & 0xF0000000) | (v & 0x0FFFFFFF));
-    for (uint32_t k = 0; k < nfats; k++) disk_write(lba + k * fat_size, 1, fatbuf);   /* всички копия на FAT */
+    fat_dirty = 1;
     if ((old & 0x0FFFFFFF) == 0 && v) free_clusters--;
     if ((old & 0x0FFFFFFF) && !v) free_clusters++;
 }
 
+/* GPT: първият дял с FAT32 */
+static uint32_t gpt_find_fat(void) {
+    uint8_t h[512];
+    if (disk_read(1, 1, h) || memcmp(h, "EFI PART", 8)) return 0;
+    uint32_t elba = rd32(h + 72), n = rd32(h + 80), esz = rd32(h + 84);
+    if (esz < 128 || esz > 512 || n > 256) return 0;
+    for (uint32_t i = 0; i < n; i++) {
+        uint32_t off = i * esz, lba = elba + off / 512;
+        if (disk_read(lba, 1, h)) return 0;
+        uint8_t *e = h + off % 512;
+        int empty = 1;
+        for (int k = 0; k < 16; k++) if (e[k]) empty = 0;
+        if (empty) continue;
+        uint32_t first = rd32(e + 32);
+        if (!disk_read(first, 1, sec) && is_fat32(sec)) return first;
+    }
+    return 0;
+}
+
 int fat_mount(void) {
+    mounted = 0;
+    fatbuf_lba = 0xFFFFFFFF; fat_dirty = 0;
     if (!disk.present || disk_read(0, 1, sec)) return 0;
     part_lba = 0;
-    if (!is_fat32(sec)) {                       /* таблица на дяловете (MBR) */
+    if (!is_fat32(sec)) {                       /* таблица на дяловете (MBR или GPT) */
         if (sec[510] != 0x55 || sec[511] != 0xAA) return 0;
+        int gpt = 0;
         for (int i = 0; i < 4; i++) {
             uint8_t *e = sec + 446 + i * 16;
+            if (e[4] == 0xEE) gpt = 1;
             if (e[4] == 0x0B || e[4] == 0x0C) { part_lba = rd32(e + 8); break; }
         }
+        if (!part_lba && gpt) part_lba = gpt_find_fat();
         if (!part_lba || disk_read(part_lba, 1, sec) || !is_fat32(sec)) return 0;
     }
     fsinfo_lba = rd16(sec + 48) ? part_lba + rd16(sec + 48) : 0;
@@ -74,6 +106,7 @@ int fat_mount(void) {
 
 /* обновява брояча на свободните клъстери в сектора FSInfo */
 static void fsinfo_sync(void) {
+    fat_flush();
     if (!fsinfo_lba || disk_read(fsinfo_lba, 1, sec)) return;
     if (rd32(sec) != 0x41615252 || rd32(sec + 484) != 0x61417272) return;
     wr32(sec + 488, (uint32_t)free_clusters);
@@ -216,23 +249,45 @@ int fat_write(const char *path, const void *data, uint32_t len) {
     if (need > free_clusters + (e.size + csize - 1) / csize) return -1;   /* няма място */
     /* освобождаваме старите клъстери */
     for (uint32_t c = e.cluster; c >= 2 && c < EOC;) { uint32_t n = fat_get(c); fat_set(c, 0); c = n; }
-    /* заемаме нови и записваме данните */
+    /* заемаме нови клъстери и записваме данните на парчета от поредни клъстери */
     uint32_t first = 0, prev = 0, hint = 2;
     const uint8_t *src = data;
-    for (uint32_t k = 0; k < need; k++) {
-        while (hint < nclusters + 2 && fat_get(hint) != 0) hint++;
-        if (hint >= nclusters + 2) return -1;
-        uint32_t c = hint++;
-        fat_set(c, 0x0FFFFFFF);
-        if (prev) fat_set(prev, c); else first = c;
-        prev = c;
-        for (uint32_t s = 0; s < spc; s++) {
-            uint32_t off = k * csize + s * 512;
-            memset(sec, 0, 512);
-            if (off < len) memcpy(sec, src + off, len - off < 512 ? len - off : 512);
-            disk_write(clus_lba(c) + s, 1, sec);
+    uint8_t *chunk = kmalloc(128 * 1024);
+    uint32_t run_start = 0, run_n = 0, run_k = 0;           /* текущо парче: първи клъстер, брой, индекс */
+    uint32_t max_run = chunk ? (128 * 1024) / csize : 1;
+    if (!max_run) max_run = 1;
+    for (uint32_t k = 0; k <= need; k++) {
+        uint32_t c = 0;
+        if (k < need) {
+            while (hint < nclusters + 2 && fat_get(hint) != 0) hint++;
+            if (hint >= nclusters + 2) { kfree(chunk); return -1; }
+            c = hint++;
+            fat_set(c, 0x0FFFFFFF);
+            if (prev) fat_set(prev, c); else first = c;
+            prev = c;
         }
+        if (run_n && (k == need || c != run_start + run_n || run_n == max_run)) {   /* записваме парчето */
+            for (uint32_t j = 0; j < run_n; j++) {
+                uint32_t off = (run_k + j) * csize;
+                uint8_t *dst = chunk ? chunk + j * csize : sec;
+                uint32_t sz = chunk ? csize : 512;
+                memset(dst, 0, sz);
+                if (off < len) memcpy(dst, src + off, len - off < sz ? len - off : sz);
+                if (!chunk) {                                 /* без буфер: сектор по сектор */
+                    for (uint32_t s2 = 0; s2 < spc; s2++) {
+                        memset(sec, 0, 512);
+                        uint32_t o2 = off + s2 * 512;
+                        if (o2 < len) memcpy(sec, src + o2, len - o2 < 512 ? len - o2 : 512);
+                        disk_write(clus_lba(run_start + j) + s2, 1, sec);
+                    }
+                }
+            }
+            if (chunk) disk_write(clus_lba(run_start), run_n * spc, chunk);
+            run_n = 0;
+        }
+        if (k < need) { if (!run_n) { run_start = c; run_k = k; } run_n++; }
     }
+    kfree(chunk);
     /* обновяваме записа в директорията: първи клъстер и размер */
     if (disk_read(e.dirent_lba, 1, sec)) return -1;
     uint8_t *d = sec + e.dirent_off;
@@ -365,8 +420,38 @@ static void fat_now(uint16_t *date, uint16_t *time) {
     *time = (uint16_t)((t.hour << 11) | (t.min << 5) | (t.sec / 2));
 }
 
+/* името е точно 8.3 с главни букви (напр. EFI, BOOTX64.EFI) – пишем го без дълго име */
+static int exact_short(const char *n, uint8_t *sn) {
+    memset(sn, ' ', 11);
+    int i = 0, k = 0;
+    for (; n[i] && n[i] != '.'; i++, k++) {
+        char c = n[i];
+        if (k >= 8 || !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return 0;
+        sn[k] = c;
+    }
+    if (!k) return 0;
+    if (n[i] == '.') {
+        i++; k = 0;
+        for (; n[i]; i++, k++) {
+            char c = n[i];
+            if (k >= 3 || !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return 0;
+            sn[8 + k] = c;
+        }
+        if (!k) return 0;
+    }
+    return 1;
+}
+
 /* записва дълго име + кратък запис в dir; ent32 е готовият кратък запис (без името) */
 static int dir_add(uint32_t dir, const char *name, uint8_t *ent) {
+    uint8_t sn[11];
+    if (exact_short(name, sn) && !short_exists(dir, sn)) {
+        struct slot one;
+        if (find_free_slots(dir, 1, &one)) return -1;
+        memcpy(ent, sn, 11);
+        slot_write(one, ent);
+        return 0;
+    }
     uint16_t u[130];
     int n = utf8_to_utf16(name, u, 128);
     if (n == 0) return -1;
@@ -511,4 +596,60 @@ int fat_rename(const char *path, const char *newname) {
     int r = dir_add(pc, newname, ent);
     fsinfo_sync();
     return r;
+}
+
+
+/* ===== форматиране: нова FAT32 файлова система в дял от lba с дадения брой сектори ===== */
+int fat_format(uint32_t lba, uint32_t nsect, const char *lbl, void (*progress)(int pct)) {
+    if (nsect < 70000) return -1;                         /* FAT32 иска поне 65525 клъстера */
+    uint32_t spc_ = nsect <= 532480 ? 1 : nsect <= 16777216 ? 8 : nsect <= 33554432 ? 16 : nsect <= 67108864 ? 32 : 64;
+    uint32_t rsvd = 32, nf = 2;
+    uint32_t t1 = nsect - rsvd, t2 = (256 * spc_ + nf) / 2;
+    uint32_t fsz = (t1 + t2 - 1) / t2;
+    uint32_t data = rsvd + nf * fsz;
+    uint32_t ncl = (nsect - data) / spc_;
+    if (ncl < 65525) return -1;
+    uint8_t *z = kmalloc(65536);
+    if (!z) return -1;
+    memset(z, 0, 65536);
+    /* служебната област и двете FAT таблици = нули */
+    uint32_t total = data, done = 0;
+    while (done < total) {
+        uint32_t n = total - done > 128 ? 128 : total - done;
+        if (disk_write(lba + done, n, z)) { kfree(z); return -1; }
+        done += n;
+        if (progress && (done & 0x3FFF) < 128) progress((int)((uint64_t)done * 100 / total));
+    }
+    for (uint32_t s2 = 0; s2 < spc_; s2++) disk_write(lba + data + s2, 1, z);   /* коренната папка */
+    /* boot сектор */
+    uint8_t *b = z;
+    memset(b, 0, 512);
+    b[0] = 0xEB; b[1] = 0x58; b[2] = 0x90; memcpy(b + 3, "ZENYS   ", 8);
+    wr16(b + 11, 512); b[13] = spc_; wr16(b + 14, rsvd); b[16] = nf; b[21] = 0xF8;
+    wr16(b + 24, 63); wr16(b + 26, 255); wr32(b + 28, lba); wr32(b + 32, nsect);
+    wr32(b + 36, fsz); wr32(b + 44, 2); wr16(b + 48, 1); wr16(b + 50, 6);
+    b[64] = 0x80; b[66] = 0x29; wr32(b + 67, (uint32_t)(timer_ticks() * 2654435761u) ^ 0x5A454E59);
+    memset(b + 71, ' ', 11);
+    for (int i = 0; i < 11 && lbl[i]; i++) b[71 + i] = lbl[i];
+    memcpy(b + 82, "FAT32   ", 8);
+    b[510] = 0x55; b[511] = 0xAA;
+    disk_write(lba, 1, b); disk_write(lba + 6, 1, b);
+    /* FSInfo */
+    memset(b, 0, 512);
+    wr32(b, 0x41615252); wr32(b + 484, 0x61417272); wr32(b + 488, ncl - 1); wr32(b + 492, 3);
+    wr32(b + 508, 0xAA550000);
+    disk_write(lba + 1, 1, b); disk_write(lba + 7, 1, b);
+    /* началото на FAT: запазените записи и коренната папка (клъстер 2) */
+    memset(b, 0, 512);
+    wr32(b, 0x0FFFFFF8); wr32(b + 4, 0x0FFFFFFF); wr32(b + 8, 0x0FFFFFFF);
+    disk_write(lba + rsvd, 1, b); disk_write(lba + rsvd + fsz, 1, b);
+    /* етикет на диска в коренната папка */
+    memset(b, 0, 512);
+    memset(b, ' ', 11);
+    for (int i = 0; i < 11 && lbl[i]; i++) b[i] = lbl[i];
+    b[11] = 0x08;
+    disk_write(lba + data, 1, b);
+    kfree(z);
+    if (progress) progress(100);
+    return 0;
 }

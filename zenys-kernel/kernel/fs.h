@@ -38,3 +38,4 @@ int fat_create(const char *path, int is_dir);                     /* 0, -1 гр�
 int fat_delete(const char *path);                                 /* папките се трият с цялото съдържание */
 int fat_rename(const char *path, const char *newname);
 uint64_t fat_free_bytes(void);
+int fat_format(uint32_t lba, uint32_t nsect, const char *label, void (*progress)(int pct));

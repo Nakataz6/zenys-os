@@ -5,6 +5,7 @@
 #include "sched.h"
 #include "uwin.h"
 #include "net.h"
+#include "install.h"
 #include "fs.h"
 
 /* ---------- цветове от дизайна ---------- */
@@ -23,7 +24,7 @@ static int menu_open, dirty = 1;
 static int last_min = -1;
 
 /* ---------- програми ---------- */
-enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES, K_PROG, K_PROC };   /* K_PROG: програма от диска с прозорец */
+enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES, K_PROG, K_PROC, K_INSTALL };   /* K_PROG: програма от диска с прозорец */
 struct app { const char *name; const uint32_t *i52, *i38, *i26; int kind; const char *prog; };
 static const struct app apps[] = {
     { "Файлове",       ICON_FILES_52, ICON_FILES_38, ICON_FILES_26, K_FILES, 0 },
@@ -41,6 +42,7 @@ static const struct app apps[] = {
     { "Часовник",      ICON_CLOCK_52, ICON_CLOCK_38, ICON_CLOCK_26, K_PROG, "clock" },
     { "Рисуване",      ICON_PAINT_52, ICON_PAINT_38, ICON_PAINT_26, K_PROG, "paint" },
     { "Змийче",        ICON_SNAKE_52, ICON_SNAKE_38, ICON_SNAKE_26, K_PROG, "snake" },
+    { "Инсталиране",   ICON_INSTALL_52, ICON_INSTALL_38, ICON_INSTALL_26, K_INSTALL, 0 },
     { "Програма",      ICON_TERMINAL_52, ICON_TERMINAL_38, ICON_TERMINAL_26, K_PROC, 0 },   /* скрита: прозорец на друга програма */
 };
 #define NAPPS (int)(sizeof(apps) / sizeof(apps[0]))
@@ -241,6 +243,7 @@ static void open_app(int a) {
     if (apps[a].kind == K_MONITOR) { w.w = 540; w.h = 558; }
     if (apps[a].kind == K_FILES)   { w.w = 740; w.h = 480; files_load(); }
     if (apps[a].kind == K_NOTES)   { w.w = 640; w.h = 440; }
+    if (apps[a].kind == K_INSTALL) { w.w = 600; w.h = 430; }
     w.x = 90 + nwin * 34; w.y = 60 + nwin * 30;
     if (w.x + w.w > W - 20) w.x = W - 20 - w.w;
     if (w.y + w.h > dock_y() - 10) w.y = dock_y() - 10 - w.h;
@@ -651,6 +654,116 @@ static void files_open_sel(void) {
     notes_open(p);
 }
 
+/* ---------- Инсталиране ---------- */
+static int inst_page, inst_ok, inst_last_state;
+
+static void inst_button(int x, int y, int w, const char *t, int kind, int enabled) {   /* kind: 0 син, 1 червен, 2 сив */
+    uint32_t a = kind == 1 ? HEX(0xf0565b) : kind == 2 ? HEXA(0xffffff, 30) : HEX(0x4d8dff);
+    uint32_t b = kind == 1 ? HEX(0xc0303a) : kind == 2 ? HEXA(0xffffff, 20) : HEX(0x2459d6);
+    if (!enabled || kind == 2) gfx_rrect(&screen, x, y, w, 40, 11, enabled ? HEXA(0xffffff, 26) : HEXA(0xffffff, 12), enabled ? C_LINE : 0);
+    else gfx_rrect_grad(&screen, x, y, w, 40, 11, a, b);
+    if (enabled && inside(mx, my, x, y, w, 40)) gfx_rrect(&screen, x, y, w, 40, 11, HEXA(0xffffff, 30), 0);
+    text_c(&font_bold, x + w / 2, y + 11, t, enabled ? HEX(0xffffff) : HEXA(0x9aa8cc, 140));
+}
+static void inst_geom(struct win *w, int *bx, int *by) { *bx = w->x + w->w - 24; *by = w->y + w->h - 24 - 40; }
+
+static void draw_install(struct win *w) {
+    int x = w->x + 28, y = w->y + TITLE_H + 22, cw = w->w - 56;
+    int bx, by; inst_geom(w, &bx, &by);
+    gfx_image(&screen, x, y, 52, 52, ICON_INSTALL_52, 1);
+    gfx_text(&screen, &font_title, x + 70, y + 2, "Инсталиране на Zenys", C_TEXT);
+    gfx_text(&screen, &font_small, x + 71, y + 32, "Записва системата на твърдия диск на компютъра", C_MUTED);
+    y += 80;
+    char s[160];
+    if (inst.state != inst_last_state) {                 /* след инсталиране: обновяваме „Файлове“ */
+        inst_last_state = inst.state;
+        if (inst.state == INST_DONE || inst.state == INST_FAILED) files_load();
+    }
+    if (!install_available() && inst.state == INST_IDLE) {
+        gfx_text(&screen, &font_bold, x, y, "Zenys вече работи от твърдия диск", C_TEXT);
+        gfx_text(&screen, &font_ui, x, y + 30, "Инсталаторът работи, когато компютърът е стартиран", C_MUTED);
+        gfx_text(&screen, &font_ui, x, y + 52, "от инсталационната флашка или DVD с Zenys.", C_MUTED);
+        inst_button(bx - 120, by, 120, "Затвори", 2, 1);
+        return;
+    }
+    if (!disk.present) {
+        gfx_text(&screen, &font_bold, x, y, "Не е намерен твърд диск", C_TEXT);
+        gfx_text(&screen, &font_ui, x, y + 30, "Поддържат се SATA (AHCI) и IDE дискове.", C_MUTED);
+        inst_button(bx - 120, by, 120, "Затвори", 2, 1);
+        return;
+    }
+    if (inst.state == INST_IDLE && inst_page == 0) {
+        gfx_rrect(&screen, x, y, cw, 74, 14, HEXA(0x000000, 60), C_LINE);
+        gfx_mask(&screen, x + 18, y + 27, 20, 20, ICON_G_DRIVE, C_TEXT);
+        ksprintf(s, "%s", disk.model);
+        gfx_text(&screen, &font_bold, x + 52, y + 14, s, C_TEXT);
+        ksprintf(s, "%s · %u MB", disk.bus, (unsigned)(disk.sectors / 2048));
+        gfx_text(&screen, &font_small, x + 52, y + 42, s, C_MUTED);
+        y += 92;
+        ksprintf(s, "Ще бъдат копирани %u файла (%u MB): ядрото, програмите и документите.", install_files(), (unsigned)(install_size() >> 20));
+        gfx_text(&screen, &font_ui, x, y, s, C_TEXT);
+        gfx_text(&screen, &font_ui, x, y + 26, "Компютърът трябва да стартира в режим UEFI.", C_MUTED);
+        gfx_text(&screen, &font_ui, x, y + 48, "Ако е включен Secure Boot, изключете го в настройките.", C_MUTED);
+        inst_button(bx - 130, by, 130, "Напред", 0, 1);
+    } else if (inst.state == INST_IDLE) {
+        gfx_rrect(&screen, x, y, cw, 92, 14, HEXA(0xe5484d, 40), HEXA(0xff6b6b, 120));
+        gfx_text(&screen, &font_bold, x + 18, y + 14, "Внимание: всичко на диска ще бъде изтрито", HEX(0xffd0d0));
+        ksprintf(s, "%s (%u MB)", disk.model, (unsigned)(disk.sectors / 2048));
+        gfx_text(&screen, &font_ui, x + 18, y + 42, s, HEX(0xffd0d0));
+        gfx_text(&screen, &font_small, x + 18, y + 66, "Направете резервно копие на важните файлове преди това.", HEX(0xffb0b0));
+        y += 112;
+        gfx_rrect(&screen, x, y, 22, 22, 6, inst_ok ? C_BLUE : HEXA(0xffffff, 20), C_LINE);
+        if (inst_ok) { gfx_line(&screen, x + 5, y + 11, x + 9, y + 16, 2, HEX(0xffffff)); gfx_line(&screen, x + 9, y + 16, x + 17, y + 6, 2, HEX(0xffffff)); }
+        gfx_text(&screen, &font_ui, x + 34, y + 1, "Разбирам, че данните на диска ще бъдат изтрити", C_TEXT);
+        inst_button(bx - 150, by, 150, "Инсталирай", 1, inst_ok);
+        inst_button(bx - 150 - 12 - 110, by, 110, "Назад", 2, 1);
+    } else if (inst.state == INST_RUNNING) {
+        gfx_text(&screen, &font_bold, x, y, "Инсталиране...", C_TEXT);
+        gfx_rrect(&screen, x, y + 40, cw, 12, 6, HEXA(0xffffff, 22), 0);
+        int pw = cw * inst.percent / 100; if (pw < 12) pw = 12;
+        gfx_rrect_grad(&screen, x, y + 40, pw, 12, 6, C_BLUE, C_ORANGE);
+        char st[128]; fit_text(&font_ui, inst.step, cw - 60, st, sizeof(st));
+        gfx_text(&screen, &font_ui, x, y + 66, st, C_MUTED);
+        ksprintf(s, "%d%%", inst.percent);
+        gfx_text(&screen, &font_ui, x + cw - gfx_text_width(&font_ui, s), y + 66, s, C_TEXT);
+        gfx_text(&screen, &font_small, x, y + 104, "Не изключвайте компютъра.", C_MUTED);
+    } else if (inst.state == INST_DONE) {
+        gfx_circle(&screen, x + 22, y + 22, 22, HEX(0x22985a));
+        gfx_line(&screen, x + 12, y + 22, x + 19, y + 30, 3, HEX(0xffffff));
+        gfx_line(&screen, x + 19, y + 30, x + 33, y + 14, 3, HEX(0xffffff));
+        gfx_text(&screen, &font_title, x + 60, y + 6, "Zenys е инсталиран!", C_TEXT);
+        gfx_text(&screen, &font_ui, x, y + 66, "Извадете инсталационната флашка или DVD", C_MUTED);
+        gfx_text(&screen, &font_ui, x, y + 88, "и рестартирайте компютъра.", C_MUTED);
+        inst_button(bx - 150, by, 150, "Рестартирай", 0, 1);
+    } else {
+        gfx_text(&screen, &font_bold, x, y, "Инсталирането не успя", HEX(0xff8a8a));
+        char st[128]; fit_text(&font_ui, inst.step, cw, st, sizeof(st));
+        gfx_text(&screen, &font_ui, x, y + 30, st, C_MUTED);
+        inst_button(bx - 120, by, 120, "Затвори", 2, 1);
+    }
+}
+
+static void install_click(struct win *w) {
+    int bx, by; inst_geom(w, &bx, &by);
+    int x = w->x + 28, y = w->y + TITLE_H + 22 + 80;
+    if ((!install_available() && inst.state == INST_IDLE) || !disk.present || inst.state == INST_FAILED) {
+        if (inside(mx, my, bx - 120, by, 120, 40)) { close_win(nwin - 1); if (inst.state == INST_FAILED) inst.state = INST_IDLE; inst_page = 0; }
+        return;
+    }
+    if (inst.state == INST_IDLE && inst_page == 0) { if (inside(mx, my, bx - 130, by, 130, 40)) { inst_page = 1; inst_ok = 0; } return; }
+    if (inst.state == INST_IDLE) {
+        if (inside(mx, my, x, y + 112, 400, 24)) inst_ok = !inst_ok;
+        else if (inside(mx, my, bx - 150 - 12 - 110, by, 110, 40)) inst_page = 0;
+        else if (inst_ok && inside(mx, my, bx - 150, by, 150, 40)) {
+            int r = install_start();
+            if (r == -2) { ksprintf(inst.step, "Дискът е твърде малък (нужни са поне 128 MB)"); inst.state = INST_FAILED; }
+            else if (r) { ksprintf(inst.step, "Инсталирането не можа да започне"); inst.state = INST_FAILED; }
+        }
+        return;
+    }
+    if (inst.state == INST_DONE && inside(mx, my, bx - 150, by, 150, 40)) reboot();
+}
+
 /* ---------- рисуване ---------- */
 static void draw_widget(struct rtc_time *t) {
     int x = W - 24 - 260, y = 24, w = 260, h = 168;
@@ -730,6 +843,13 @@ static void draw_hint(void) {
     int x = 16, y = dock_y(), w = 300;
     gfx_shadow(&screen, x, y, w, DOCK_H, 20, 18, 90);
     gfx_glass(&screen, &blur, x, y, w, DOCK_H, 20, C_GLASS, C_LINE);
+    if (install_available() && inst.state != INST_DONE) {      /* стартирано от инсталационна флашка */
+        if (inside(mx, my, x, y, w, DOCK_H)) gfx_rrect(&screen, x, y, w, DOCK_H, 20, C_HOVER, 0);
+        gfx_image(&screen, x + 11, y + 11, 38, 38, ICON_INSTALL_38, 1);
+        gfx_text(&screen, &font_bold, x + 60, y + 11, "Инсталирайте Zenys", C_TEXT);
+        gfx_text(&screen, &font_small, x + 60, y + 32, "Щракнете тук, за да започнете", C_MUTED);
+        return;
+    }
     gfx_image(&screen, x + 11, y + 11, 38, 38, ICON_BELL_38, 1);
     gfx_text(&screen, &font_bold, x + 60, y + 11, "Добре дошли в Zenys", C_TEXT);
     gfx_text(&screen, &font_small, x + 60, y + 32, "Натиснете Z или клавиша Win", C_MUTED);
@@ -808,6 +928,7 @@ static void draw_window(struct win *w, int focused) {
         int px, py; pw_content(w, &px, &py);
         gfx_image(&screen, px, py, p->w, p->h, p->front.px, 0);
     } else if (a->kind == K_FILES) draw_files(w);
+    else if (a->kind == K_INSTALL) draw_install(w);
     else if (a->kind == K_NOTES) draw_notes(w, focused);
     else if (a->kind == K_TERM) {
         int lh = 18, rows = (w->h - TITLE_H - 28) / lh;
@@ -822,7 +943,7 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.7", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.8", C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
         const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск", "Мрежа" };
@@ -941,6 +1062,10 @@ static void on_click(void) {
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) return;
     }
     if (inside(mx, my, W - 16 - 186 + 12, dy + 12, 44, 36)) { keyboard_toggle_layout(); return; }   /* EN/БГ */
+    if (install_available() && inst.state != INST_DONE && inside(mx, my, 16, dy, 300, DOCK_H)) {    /* подсказка */
+        for (int i = 0; i < NMENU; i++) if (apps[i].kind == K_INSTALL) open_app(i);
+        return;
+    }
     /* лента на задачите */
     if (inside(mx, my, dock_x(), dy, dock_w(), DOCK_H)) {
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) { menu_open = 1; return; }
@@ -1008,6 +1133,7 @@ static void on_click(void) {
             drag = nwin - 1; drag_dx = mx - w->x; drag_dy = my - w->y; return;
         }
         if (apps[w->app].kind == K_FILES) files_click(w);
+        if (apps[w->app].kind == K_INSTALL) install_click(w);
         return;
     }
 }
@@ -1056,7 +1182,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.7 - type 'help' for commands.\n");
+    kprintf("Zenys Kernel 0.8 - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
 
     uint64_t last_frame = 0, last_check = 0;

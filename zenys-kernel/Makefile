@@ -64,15 +64,24 @@ $(BUILD)/%.o: %.asm
 	@mkdir -p $(dir $@)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/%.o: %.c kernel/kernel.h kernel/gfx.h kernel/sched.h $(BUILD)/assets.h
+$(BUILD)/%.o: %.c $(wildcard kernel/*.h) $(BUILD)/assets.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(OBJS) linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 
-$(ISO): $(KERNEL) iso/boot/grub/grub.cfg
-	rm -rf $(BUILD)/iso && cp -r iso $(BUILD)/iso && cp $(KERNEL) $(BUILD)/iso/boot/
+# Зареждаща програма за инсталираната система (UEFI) и инсталационният пакет
+EFI_BOOT := $(BUILD)/BOOTX64.EFI
+PAK      := $(BUILD)/install.pak
+$(EFI_BOOT): tools/grub-installed.cfg
+	grub-mkstandalone -O x86_64-efi --compress=xz -o $@ "boot/grub/grub.cfg=tools/grub-installed.cfg"
+
+$(PAK): tools/make_install.py $(EFI_BOOT) $(KERNEL) $(USER_ELFS) $(shell find disk -type f | sed 's/ /\\ /g')
+	python3 tools/make_install.py $@ $(EFI_BOOT) $(KERNEL) disk $(USER_ELFS)
+
+$(ISO): $(KERNEL) $(PAK) iso/boot/grub/grub.cfg
+	rm -rf $(BUILD)/iso && cp -r iso $(BUILD)/iso && cp $(KERNEL) $(PAK) $(BUILD)/iso/boot/
 	grub-mkrescue -o $@ $(BUILD)/iso 2>/dev/null
 
 # Стартиране във виртуална машина (QEMU)

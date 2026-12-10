@@ -59,7 +59,7 @@ void shell_exec(char *line) {
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.7 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys 0.8 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);

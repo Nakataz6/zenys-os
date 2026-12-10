@@ -23,6 +23,7 @@ struct boot_info {
     uint64_t mem_kb;                      /* обща памет */
     uint64_t mmap_addr; uint32_t mmap_size, mmap_entry;
     uint64_t fb_addr; uint32_t fb_pitch, fb_w, fb_h; uint8_t fb_bpp, fb_type;
+    uint32_t mod_start, mod_end;          /* модул от GRUB (инсталационният пакет) */
 };
 extern struct boot_info boot;
 void multiboot_parse(uint64_t mbi);

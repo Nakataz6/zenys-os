@@ -11,7 +11,7 @@ const ICONS = [ // име, символ, градиент
   ['music','music','#ff7aa2,#d63c6b'],  ['video','video','#f3c75c,#d1931f'],   ['calc','calc','#8e9bb8,#56627e'],
   ['monitor','chart','#61d68a,#22985a'],['zeni','chat','#4d8dff,#2459d6'],     ['settings','gear','#2b3550,#141a2c'],
   ['bell','bell','#5ad1c5,#1f8f9e'],
-  ['clock','clock','#5b97ff,#6a3fe0'], ['paint','brush','#ff9a5c,#e5484d'], ['snake','game','#61d68a,#1f8f9e'],
+  ['clock','clock','#5b97ff,#6a3fe0'], ['paint','brush','#ff9a5c,#e5484d'], ['snake','game','#61d68a,#1f8f9e'], ['install','down','#f39a3c,#e5484d'],
 ];
 const GLYPHS = ['search','term','folder','back','wifi','vol','bat','power','lock','home','note','img','music','video','down','trash','drive'];
 (async () => {

@@ -70,6 +70,7 @@ void mm_init(uint64_t mbi_addr) {
     reserve(0, 0x100000);                                   /* първи 1 MiB (BIOS, VGA) */
     reserve(0x100000, (uint64_t)kernel_end);                /* самото ядро */
     reserve(mbi_addr, mbi_addr + *(uint32_t *)mbi_addr);    /* данните от GRUB */
+    if (boot.mod_start) reserve(boot.mod_start, boot.mod_end);   /* модулът от GRUB */
 
     /* heap: половината от свободната памет, най-много 96 MiB */
     uint64_t pages = free_pages / 2;
