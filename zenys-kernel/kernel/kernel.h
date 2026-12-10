@@ -6,6 +6,7 @@
 /* Портове вход/изход */
 static inline void outb(uint16_t port, uint8_t v) { __asm__ volatile("outb %0, %1" : : "a"(v), "Nd"(port)); }
 static inline uint8_t inb(uint16_t port) { uint8_t v; __asm__ volatile("inb %1, %0" : "=a"(v) : "Nd"(port)); return v; }
+static inline void outw(uint16_t port, uint16_t v) { __asm__ volatile("outw %0, %1" : : "a"(v), "Nd"(port)); }
 static inline void io_wait(void) { outb(0x80, 0); }
 
 /* Регистри, записани от isr.asm (в обратен ред на push) */
@@ -15,22 +16,47 @@ struct regs {
     uint64_t rip, cs, rflags, rsp, ss;
 };
 
-/* Текстов екран + сериен порт (лог за отстраняване на грешки) */
+/* Информация от GRUB (Multiboot2) */
+struct boot_info {
+    uint64_t mem_kb;                      /* обща памет */
+    uint64_t mmap_addr; uint32_t mmap_size, mmap_entry;
+    uint64_t fb_addr; uint32_t fb_pitch, fb_w, fb_h; uint8_t fb_bpp, fb_type;
+};
+extern struct boot_info boot;
+void multiboot_parse(uint64_t mbi);
+
+/* Памет */
+void mm_init(uint64_t mbi_addr);
+void *kmalloc(size_t n);
+void kfree(void *p);
+uint64_t mm_free_kb(void);
+uint64_t mm_heap_used(void);
+
+/* Текстов екран + сериен порт */
 void console_init(void);
 void console_clear(void);
 void console_set_color(uint8_t fg, uint8_t bg);
 void console_putc(char c);
+void console_disable_vga(void);
+extern void (*console_hook)(char c);   /* допълнителен изход (напр. прозорец „Терминал“) */
 void kprintf(const char *fmt, ...);
 void serial_init(void);
 void serial_putc(char c);
 
-/* Прекъсвания, таймер, клавиатура */
+/* Прекъсвания, таймер, клавиатура, мишка, часовник */
 void idt_init(void);
 void timer_init(uint32_t hz);
 uint64_t timer_ticks(void);
 void keyboard_init(void);
 int keyboard_getchar(void);   /* -1 ако няма натиснат клавиш */
 void keyboard_irq(void);
+#define KEY_WIN   0x100
+#define KEY_ESC   27
+void mouse_init(void);
+void mouse_irq(void);
+int mouse_poll(int *dx, int *dy, int *buttons);   /* 1 ако има ново движение */
+struct rtc_time { int sec, min, hour, day, mon, year; };
+void rtc_read(struct rtc_time *t);
 
 /* Помощни (string) */
 size_t kstrlen(const char *s);
@@ -38,9 +64,13 @@ int kstrcmp(const char *a, const char *b);
 int kstrncmp(const char *a, const char *b, size_t n);
 void *memset(void *d, int c, size_t n);
 void *memcpy(void *d, const void *s, size_t n);
+void ksprintf(char *buf, const char *fmt, ...);
 
 void shell_run(void);
-extern uint64_t total_memory_kb;
+void shell_exec(char *line);
+void power_off(void);
+void reboot(void);
+void desktop_run(void);
 
 enum { BLACK, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, LGRAY,
        DGRAY, LBLUE, LGREEN, LCYAN, LRED, LMAGENTA, YELLOW, WHITE };

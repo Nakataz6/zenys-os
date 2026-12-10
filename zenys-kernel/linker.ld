@@ -9,5 +9,8 @@ SECTIONS {
     .data   : { *(.data .data.*) }
     .bss    : { *(COMMON) *(.bss .bss.*) }
 
+    . = ALIGN(4096);
+    kernel_end = .;
+
     /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
 }

@@ -8,6 +8,10 @@
 static volatile uint16_t *const vga = (uint16_t *)0xB8000;
 static int row, col;
 static uint8_t color = LGRAY | (BLACK << 4);
+static int vga_off;            /* 1 = графичен режим, пишем само в серийния порт */
+
+void console_disable_vga(void) { vga_off = 1; }
+void (*console_hook)(char c);
 
 void serial_init(void) {
     outb(COM1 + 1, 0x00);
@@ -34,6 +38,7 @@ static void move_cursor(void) {
 void console_set_color(uint8_t fg, uint8_t bg) { color = (uint8_t)(fg | (bg << 4)); }
 
 void console_clear(void) {
+    if (console_hook) console_hook('\f');
     for (int i = 0; i < COLS * ROWS; i++) vga[i] = (uint16_t)(' ' | (color << 8));
     row = col = 0;
     move_cursor();
@@ -49,6 +54,8 @@ static void scroll(void) {
 
 void console_putc(char c) {
     serial_putc(c);
+    if (console_hook) console_hook(c);
+    if (vga_off) return;
     if (c == '\n') { col = 0; row++; }
     else if (c == '\b') {
         if (col > 0) { col--; vga[row * COLS + col] = (uint16_t)(' ' | (color << 8)); }
@@ -60,33 +67,48 @@ void console_putc(char c) {
     move_cursor();
 }
 
+static void (*emit)(char) = console_putc;
+static char *sbuf;
+static void emit_buf(char c) { *sbuf++ = c; }
+
 static void put_num(uint64_t n, int base, int neg) {
     char buf[32]; int i = 0;
     if (n == 0) buf[i++] = '0';
     while (n) { buf[i++] = "0123456789abcdef"[n % base]; n /= base; }
     if (neg) buf[i++] = '-';
-    while (i--) console_putc(buf[i]);
+    while (i--) emit(buf[i]);
 }
 
 /* Поддържа: %s %c %d %u %x %p %% и префикс l (64 бита) */
-void kprintf(const char *fmt, ...) {
-    va_list ap; va_start(ap, fmt);
+static void vformat(const char *fmt, va_list ap) {
     for (; *fmt; fmt++) {
-        if (*fmt != '%') { console_putc(*fmt); continue; }
+        if (*fmt != '%') { emit(*fmt); continue; }
         fmt++;
         int lng = 0;
         while (*fmt == 'l') { lng = 1; fmt++; }
         switch (*fmt) {
-        case 's': { const char *s = va_arg(ap, const char *); while (s && *s) console_putc(*s++); break; }
-        case 'c': console_putc((char)va_arg(ap, int)); break;
+        case 's': { const char *s = va_arg(ap, const char *); while (s && *s) emit(*s++); break; }
+        case 'c': emit((char)va_arg(ap, int)); break;
         case 'd': { int64_t v = lng ? va_arg(ap, int64_t) : va_arg(ap, int);
                     put_num(v < 0 ? (uint64_t)-v : (uint64_t)v, 10, v < 0); break; }
         case 'u': put_num(lng ? va_arg(ap, uint64_t) : va_arg(ap, unsigned), 10, 0); break;
         case 'x': put_num(lng ? va_arg(ap, uint64_t) : va_arg(ap, unsigned), 16, 0); break;
-        case 'p': console_putc('0'); console_putc('x'); put_num(va_arg(ap, uint64_t), 16, 0); break;
-        case '%': console_putc('%'); break;
-        default: console_putc('%'); console_putc(*fmt);
+        case 'p': emit('0'); emit('x'); put_num(va_arg(ap, uint64_t), 16, 0); break;
+        case '%': emit('%'); break;
+        default: emit('%'); emit(*fmt);
         }
     }
+}
+
+void kprintf(const char *fmt, ...) {
+    va_list ap; va_start(ap, fmt);
+    emit = console_putc; vformat(fmt, ap);
+    va_end(ap);
+}
+
+void ksprintf(char *buf, const char *fmt, ...) {
+    va_list ap; va_start(ap, fmt);
+    sbuf = buf; emit = emit_buf; vformat(fmt, ap); *sbuf = 0;
+    emit = console_putc;
     va_end(ap);
 }

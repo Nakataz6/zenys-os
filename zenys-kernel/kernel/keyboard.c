@@ -17,14 +17,25 @@ static const char shifted[128] = {
 };
 
 #define BUF 256
-static volatile char buf[BUF];
+static volatile uint16_t buf[BUF];
 static volatile unsigned head, tail;
-static int shift, caps;
+static int shift, caps, ext;
+
+static void push(uint16_t c) {
+    unsigned next = (head + 1) % BUF;
+    if (next != tail) { buf[head] = c; head = next; }
+}
 
 void keyboard_init(void) { while (inb(0x64) & 1) inb(0x60); }
 
 void keyboard_irq(void) {
     uint8_t sc = inb(0x60);
+    if (sc == 0xE0) { ext = 1; return; }
+    if (ext) {                                    /* разширени клавиши */
+        ext = 0;
+        if (sc == 0x5B || sc == 0x5C) push(KEY_WIN);
+        return;
+    }
     if (sc == 0x2A || sc == 0x36) { shift = 1; return; }
     if (sc == 0xAA || sc == 0xB6) { shift = 0; return; }
     if (sc == 0x3A) { caps = !caps; return; }
@@ -32,14 +43,12 @@ void keyboard_irq(void) {
     char c = shift ? shifted[sc] : normal[sc];
     if (caps && c >= 'a' && c <= 'z') c -= 32;
     else if (caps && c >= 'A' && c <= 'Z') c += 32;
-    if (!c) return;
-    unsigned next = (head + 1) % BUF;
-    if (next != tail) { buf[head] = c; head = next; }
+    if (c) push((uint8_t)c);
 }
 
 int keyboard_getchar(void) {
     if (head == tail) return -1;
-    char c = buf[tail];
+    uint16_t c = buf[tail];
     tail = (tail + 1) % BUF;
-    return (unsigned char)c;
+    return c;
 }

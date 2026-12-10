@@ -10,6 +10,12 @@ header_start:
     dd 0                                   ; архитектура: i386
     dd header_end - header_start
     dd 0x100000000 - (MB2_MAGIC + (header_end - header_start))
+    ; таг „framebuffer“: искаме графичен режим 1280x720, 32 бита
+    align 8
+    dw 5, 0
+    dd 20
+    dd 1280, 720, 32
+    align 8
     dw 0, 0                                ; крайен таг
     dd 8
 header_end:
@@ -18,7 +24,7 @@ section .bss
 align 4096
 p4_table:   resb 4096
 p3_table:   resb 4096
-p2_table:   resb 4096
+p2_tables:  resb 4096*4               ; 4 таблици = 4 GiB
 stack_bottom:
             resb 16384
 stack_top:
@@ -41,21 +47,29 @@ _start:
     mov esp, stack_top
     mov edi, ebx                 ; адрес на Multiboot2 информацията -> 1-ви аргумент на kmain
 
-    ; Идентично картографиране на първия 1 GiB с 2 MiB страници
+    ; Идентично картографиране на първите 4 GiB с 2 MiB страници
+    ; (видеопаметта обикновено е близо до 4 GiB)
     mov eax, p3_table
     or eax, 0b11
     mov [p4_table], eax
-    mov eax, p2_table
+    xor ecx, ecx
+.map_p3:
+    mov eax, ecx
+    shl eax, 12
+    add eax, p2_tables
     or eax, 0b11
-    mov [p3_table], eax
+    mov [p3_table + ecx*8], eax
+    inc ecx
+    cmp ecx, 4
+    jne .map_p3
     xor ecx, ecx
 .map_p2:
     mov eax, 0x200000
     mul ecx
     or eax, 0b10000011           ; present | writable | huge
-    mov [p2_table + ecx*8], eax
+    mov [p2_tables + ecx*8], eax
     inc ecx
-    cmp ecx, 512
+    cmp ecx, 2048
     jne .map_p2
 
     mov eax, p4_table

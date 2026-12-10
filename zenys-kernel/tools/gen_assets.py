@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Подготвя картинките за ядрото от artwork/ на Zenys OS.
+  build/wallpaper.raw – тапет „Злато“ 1280x720, пиксели BGRX (32 бита)
+  build/logo.raw      – лого Z 40x40, пиксели BGRA (с прозрачност)
+"""
+import os, sys
+from PIL import Image
+
+here = os.path.dirname(os.path.abspath(__file__))
+art = os.path.join(here, "..", "..", "artwork")
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "build")
+os.makedirs(out, exist_ok=True)
+
+wall = Image.open(os.path.join(art, "wallpaper-source.png")).convert("RGB")
+wall = wall.resize((1280, 720), Image.LANCZOS).convert("RGBA")
+r, g, b, a = wall.split()
+open(os.path.join(out, "wallpaper.raw"), "wb").write(Image.merge("RGBA", (b, g, r, a)).tobytes())
+
+logo = Image.open(os.path.join(art, "zenys-logo-1024.png")).convert("RGBA")
+bbox = logo.getbbox()
+logo = logo.crop(bbox).resize((40, 40), Image.LANCZOS)
+r, g, b, a = logo.split()
+open(os.path.join(out, "logo.raw"), "wb").write(Image.merge("RGBA", (b, g, r, a)).tobytes())
+print("assets ->", out)
+
+# Иконки: един общ файл build/icons.raw + build/assets.h с отместванията
+icons_dir = os.path.join(here, "..", "assets", "icons")
+blob, defs = bytearray(), []
+for f in sorted(os.listdir(icons_dir)):
+    im = Image.open(os.path.join(icons_dir, f)).convert("RGBA")
+    r, g, b, a = im.split()
+    name = f[:-4].replace("-", "_")
+    defs.append(f"#define ICON_{name.upper()} ((const uint32_t *)(icons_data + {len(blob)}))  /* {im.width}x{im.height} */")
+    blob += Image.merge("RGBA", (b, g, r, a)).tobytes()
+open(os.path.join(out, "icons.raw"), "wb").write(blob)
+with open(os.path.join(out, "assets.h"), "w") as fh:
+    fh.write("/* Генериран от tools/gen_assets.py */\n#pragma once\n#include <stdint.h>\n"
+             "extern const uint8_t icons_data[];\nextern const uint32_t wallpaper_data[], logo_data[];\n"
+             + "\n".join(defs) + "\n")
+print("icons:", len(defs))

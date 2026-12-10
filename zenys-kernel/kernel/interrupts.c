@@ -13,6 +13,7 @@ struct idt_ptr { uint16_t limit; uint64_t base; } __attribute__((packed));
 static struct idt_entry idt[256];
 extern uint64_t isr_stub_table[48];
 static volatile uint64_t ticks;
+void (*panic_hook)(const char *name, uint64_t rip);   /* графичен екран при грешка */
 
 static const char *exc_names[32] = {
     "Division by zero", "Debug", "NMI", "Breakpoint", "Overflow", "Bound range",
@@ -29,7 +30,7 @@ static void pic_remap(void) {
     outb(0x21, 0x20); io_wait(); outb(0xA1, 0x28); io_wait();   /* IRQ0-15 -> 32-47 */
     outb(0x21, 0x04); io_wait(); outb(0xA1, 0x02); io_wait();
     outb(0x21, 0x01); io_wait(); outb(0xA1, 0x01); io_wait();
-    outb(0x21, 0xFC); outb(0xA1, 0xFF);   /* разрешени само таймер (0) и клавиатура (1) */
+    outb(0x21, 0xF8); outb(0xA1, 0xEF);   /* разрешени: таймер, клавиатура, каскада, мишка (12) */
 }
 
 void idt_init(void) {
@@ -60,10 +61,12 @@ void isr_handler(struct regs *r) {
         kprintf("\n*** KERNEL PANIC: %s (#%lu) ***\n", exc_names[r->int_no], r->int_no);
         kprintf("err=%lx rip=%p rsp=%p cr2=%p\n", r->err_code, r->rip, r->rsp, cr2);
         kprintf("System halted.\n");
+        if (panic_hook) panic_hook(exc_names[r->int_no], r->rip);
         for (;;) __asm__ volatile("cli; hlt");
     }
     if (r->int_no == 32) ticks++;
     else if (r->int_no == 33) keyboard_irq();
+    else if (r->int_no == 44) mouse_irq();
     if (r->int_no >= 40) outb(0xA0, 0x20);   /* EOI */
     outb(0x20, 0x20);
 }
