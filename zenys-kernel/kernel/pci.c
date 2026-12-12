@@ -27,6 +27,7 @@ int pci_find_class(int cls, int sub, int prog, int *b, int *d, int *f) {
 
 /* ---- команда devices: списък на устройствата и дали Zenys има драйвер ---- */
 int e1000_known(uint16_t vendor, uint16_t device);
+int tg3_known(uint16_t vendor, uint16_t device);
 
 static const struct { uint16_t id; const char *name; } vendors[] = {
     { 0x8086, "Intel" }, { 0x1022, "AMD" }, { 0x1002, "AMD/ATI" }, { 0x10DE, "NVIDIA" }, { 0x10EC, "Realtek" },
@@ -72,7 +73,7 @@ static const char *class_name(int c, int s, int p) {
 /* 1 = Zenys го ползва, 0 = няма драйвер, -1 = не е нужен драйвер */
 static int supported(uint16_t v, uint16_t d, int c, int s, int p) {
     if (c == 0x01) return (s == 0x06 && p == 1) || s == 0x01;
-    if (c == 0x02) return e1000_known(v, d);
+    if (c == 0x02) return e1000_known(v, d) || tg3_known(v, d);
     if (c == 0x03) return 1;                                     /* рисуваме през екрана от GRUB/UEFI */
     if (c == 0x0C && s == 0x03) return p == 0x30;
     if (c == 0x04 || c == 0x0D || c == 0x07 || (c == 0x08 && s == 0x05) || (c == 0x0C && s == 0x00)) return 0;

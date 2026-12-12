@@ -59,7 +59,7 @@ static void eth_send(const uint8_t *dst, uint16_t type, const uint8_t *payload, 
     if (len > 1500) return;
     memcpy(f, dst, 6); memcpy(f + 6, net.mac, 6); wr16(f + 12, type);
     memcpy(f + 14, payload, len);
-    if (!e1000_send(f, 14 + len)) net.tx_packets++;
+    if (!net.send(f, 14 + len)) net.tx_packets++;
 }
 
 static void arp_send(int op, const uint8_t *tmac, uint32_t tip) {
@@ -409,7 +409,7 @@ void net_poll(void) {
     if (!net.has_nic) return;
     uint64_t f = irq_save();
     for (int k = 0; k < 64; k++) {
-        int n = e1000_recv(rxf);
+        int n = net.recv(rxf);
         if (n == 0) break;
         if (n < 14) continue;
         net.rx_packets++;
@@ -426,14 +426,19 @@ void net_poll(void) {
 static volatile int busy;
 
 static void cmd_ifconfig(void) {
-    if (!net.has_nic) { kprintf("No network card found (supported: Intel e1000/e1000e)\n"); return; }
+    if (!net.has_nic) {
+        kprintf("No network card found (supported: Intel e1000/e1000e, Broadcom BCM5784M)\n");
+        if (tg3_diag[0]) kprintf("  %s\n", tg3_diag);
+        return;
+    }
     char a[16], m[16], g[16], d[16];
     ip_to_str(net.ip, a); ip_to_str(net.mask, m); ip_to_str(net.gw, g); ip_to_str(net.dns, d);
-    kprintf("eth0: %s, link %s\n", net.nic, e1000_link() ? "up" : "down");
+    kprintf("eth0: %s, link %s\n", net.nic, net.link() ? "up" : "down");
     kprintf("  MAC     %02x:%02x:%02x:%02x:%02x:%02x\n", net.mac[0], net.mac[1], net.mac[2], net.mac[3], net.mac[4], net.mac[5]);
     if (net.configured) kprintf("  IPv4    %s  mask %s\n  gateway %s  DNS %s\n", a, m, g, d);
     else kprintf("  no address (DHCP did not answer); try: dhcp\n");
     kprintf("  packets: %lu received, %lu sent\n", net.rx_packets, net.tx_packets);
+    if (net.info) net.info();
 }
 
 static int need_net(void) {
@@ -688,6 +693,22 @@ int net_command(const char *line) {
 static void boot_dhcp(void *arg) {
     (void)arg;
     ksleep(500);                                    /* връзката се вдига */
+    for (int t = 0; t < 100 && !net.link(); t++) ksleep(100);   /* до 10 с за договаряне на скоростта */
+    if (!net.link()) {                              /* няма кабел: чакаме го, без да заемаме мрежата */
+        kprintf("[net] %s: no cable\n", net.nic);
+        busy = 0;
+        for (;;) {
+            ksleep(1000);
+            if (net.configured) return;             /* някой е пуснал dhcp ръчно */
+            if (!net.link()) continue;
+            uint64_t f = irq_save();
+            int mine = !busy;
+            if (mine) busy = 1;
+            irq_restore(f);
+            if (mine) break;
+        }
+        ksleep(1000);
+    }
     if (dhcp_run()) {
         char a[16]; ip_to_str(net.ip, a);
         kprintf("[net] %s: address %s (DHCP)\n", net.nic, a);
@@ -716,7 +737,11 @@ static void entropy_init(void) {
 
 void net_init(void) {
     entropy_init();
-    if (!e1000_init()) { kprintf("[INFO] No network card\n"); return; }
+    if (!e1000_init() && !tg3_init()) {
+        if (tg3_diag[0]) kprintf("[WARN] Network: %s\n", tg3_diag);
+        else kprintf("[INFO] No network card\n");
+        return;
+    }
     rng_seed(net.mac, 6);
     kprintf("[ OK ] Network: %s, MAC %02x:%02x:%02x:%02x:%02x:%02x\n", net.nic,
             net.mac[0], net.mac[1], net.mac[2], net.mac[3], net.mac[4], net.mac[5]);

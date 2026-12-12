@@ -8,6 +8,11 @@ struct netcfg {
     int has_nic, configured;
     const char *nic;
     uint64_t rx_packets, tx_packets;
+    /* драйверът на картата */
+    int  (*link)(void);
+    int  (*send)(const void *data, int len);   /* 0 = изпратен */
+    int  (*recv)(void *buf);                   /* дължина, 0 = няма, -1 = повреден кадър */
+    void (*info)(void);                        /* допълнителни редове за ifconfig */
 };
 extern struct netcfg net;
 
@@ -16,6 +21,16 @@ int e1000_init(void);
 int e1000_link(void);
 int e1000_send(const void *data, int len);
 int e1000_recv(void *buf);
+int e1000_known(uint16_t vendor, uint16_t device);
+
+/* драйвер (tg3.c): Broadcom NetLink/NetXtreme */
+int tg3_init(void);
+int tg3_link(void);
+int tg3_send(const void *data, int len);
+int tg3_recv(void *buf);
+void tg3_info(void);
+int tg3_known(uint16_t vendor, uint16_t device);
+extern char tg3_diag[160];
 
 /* стек (net.c) */
 void net_init(void);                 /* търси мрежова карта и пуска DHCP във фонов режим */

@@ -118,6 +118,9 @@ int e1000_init(void) {
     rx_cur = tx_cur = 0;
     net.nic = name;
     net.has_nic = 1;
+    net.link = e1000_link;
+    net.send = e1000_send;
+    net.recv = e1000_recv;
     return 1;
 }
 
