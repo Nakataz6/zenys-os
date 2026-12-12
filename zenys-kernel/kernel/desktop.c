@@ -9,6 +9,7 @@
 #include "install.h"
 #include "fs.h"
 #include "user.h"
+#include "update.h"
 
 /* ---------- цветове от дизайна ---------- */
 #define C_TEXT    HEX(0xe9eefc)
@@ -26,7 +27,7 @@ static int menu_open, dirty = 1;
 static int last_min = -1;
 
 /* ---------- програми ---------- */
-enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES, K_PROG, K_PROC, K_INSTALL };   /* K_PROG: програма от диска с прозорец */
+enum { K_SOON, K_TERM, K_MONITOR, K_FILES, K_NOTES, K_PROG, K_PROC, K_INSTALL, K_SETTINGS };   /* K_PROG: програма от диска с прозорец */
 struct app { const char *name; const uint32_t *i52, *i38, *i26; int kind; const char *prog; };
 static const struct app apps[] = {
     { "Файлове",       ICON_FILES_52, ICON_FILES_38, ICON_FILES_26, K_FILES, 0 },
@@ -40,7 +41,7 @@ static const struct app apps[] = {
     { "Калкулатор",    ICON_CALC_52, ICON_CALC_38, ICON_CALC_26, K_PROG, "calc" },
     { "Монитор",       ICON_MONITOR_52, ICON_MONITOR_38, ICON_MONITOR_26, K_MONITOR, 0 },
     { "Помощник Зени", ICON_ZENI_52, ICON_ZENI_38, ICON_ZENI_26, K_SOON, 0 },
-    { "Настройки",     ICON_SETTINGS_52, ICON_SETTINGS_38, ICON_SETTINGS_26, K_SOON, 0 },
+    { "Настройки",     ICON_SETTINGS_52, ICON_SETTINGS_38, ICON_SETTINGS_26, K_SETTINGS, 0 },
     { "Часовник",      ICON_CLOCK_52, ICON_CLOCK_38, ICON_CLOCK_26, K_PROG, "clock" },
     { "Рисуване",      ICON_PAINT_52, ICON_PAINT_38, ICON_PAINT_26, K_PROG, "paint" },
     { "Змийче",        ICON_SNAKE_52, ICON_SNAKE_38, ICON_SNAKE_26, K_PROG, "snake" },
@@ -246,6 +247,7 @@ static void open_app(int a) {
     if (apps[a].kind == K_FILES)   { w.w = 740; w.h = 480; files_load(); }
     if (apps[a].kind == K_NOTES)   { w.w = 640; w.h = 440; }
     if (apps[a].kind == K_INSTALL) { w.w = 600; w.h = 430; }
+    if (apps[a].kind == K_SETTINGS) { w.w = 600; w.h = 420; }
     w.x = 90 + nwin * 34; w.y = 60 + nwin * 30;
     if (w.x + w.w > W - 20) w.x = W - 20 - w.w;
     if (w.y + w.h > dock_y() - 10) w.y = dock_y() - 10 - w.h;
@@ -726,7 +728,7 @@ static void draw_install(struct win *w) {
         y += 92;
         ksprintf(s, "Ще бъдат копирани %u файла (%u MB): ядрото, програмите и документите.", install_files(), (unsigned)(install_size() >> 20));
         gfx_text(&screen, &font_ui, x, y, s, C_TEXT);
-        gfx_text(&screen, &font_ui, x, y + 26, "Компютърът трябва да стартира в режим UEFI.", C_MUTED);
+        gfx_text(&screen, &font_ui, x, y + 26, "Работи на компютри с UEFI и със стар BIOS.", C_MUTED);
         gfx_text(&screen, &font_ui, x, y + 48, "Ако е включен Secure Boot, изключете го в настройките.", C_MUTED);
         inst_button(bx - 130, by, 130, "Напред", 0, 1);
     } else if (inst.state == INST_IDLE) {
@@ -765,6 +767,59 @@ static void draw_install(struct win *w) {
         gfx_text(&screen, &font_ui, x, y + 30, st, C_MUTED);
         inst_button(bx - 120, by, 120, "Затвори", 2, 1);
     }
+}
+
+/* ---------- Настройки: версия, актуализации, потребител ---------- */
+static int upd_busy(void) { return upd.state == UPD_CHECKING || upd.state == UPD_DOWNLOADING || upd.state == UPD_INSTALLING; }
+
+static void draw_settings(struct win *w) {
+    int x = w->x + 28, y = w->y + TITLE_H + 22, cw = w->w - 56;
+    int bx, by; inst_geom(w, &bx, &by);
+    char s[200];
+    gfx_image(&screen, x, y, 52, 52, ICON_SETTINGS_52, 1);
+    ksprintf(s, "Zenys %s", ZENYS_VERSION);
+    gfx_text(&screen, &font_title, x + 70, y + 2, s, C_TEXT);
+    gfx_text(&screen, &font_small, x + 71, y + 32, "Операционна система, написана от нулата", C_MUTED);
+    y += 78;
+    gfx_text(&screen, &font_bold, x, y, "Актуализации", C_TEXT);
+    y += 30;
+    gfx_rrect(&screen, x, y, cw, 118, 14, HEXA(0x000000, 60), C_LINE);
+    const char *m = upd.msg[0] ? upd.msg : update_supported() ? "Zenys проверява сам при всяко стартиране." :
+                    "Актуализациите работят, след като Zenys е инсталиран на диска.";
+    char st[200]; fit_text(&font_ui, m, cw - 36, st, sizeof(st));
+    uint32_t col = upd.state == UPD_ERROR ? HEX(0xff9a9a) : upd.state == UPD_AVAILABLE || upd.state == UPD_DONE ? HEX(0x8fe3a8) : C_TEXT;
+    gfx_text(&screen, &font_ui, x + 18, y + 16, st, col);
+    if (upd.state == UPD_DOWNLOADING || upd.state == UPD_INSTALLING) {
+        int pct = upd.state == UPD_DOWNLOADING ? (upd.size ? (int)((uint64_t)net_dl_bytes * 80 / upd.size) : 0) : upd.percent;
+        if (pct > 100) pct = 100;
+        gfx_rrect(&screen, x + 18, y + 52, cw - 36, 12, 6, HEXA(0xffffff, 22), 0);
+        int pw = (cw - 36) * pct / 100; if (pw < 12) pw = 12;
+        gfx_rrect_grad(&screen, x + 18, y + 52, pw, 12, 6, C_BLUE, C_ORANGE);
+        ksprintf(s, "%d%%", pct);
+        gfx_text(&screen, &font_small, x + 18, y + 80, "Не изключвайте компютъра.", C_MUTED);
+        gfx_text(&screen, &font_small, x + cw - 18 - gfx_text_width(&font_small, s), y + 80, s, C_TEXT);
+    } else if (upd.state == UPD_AVAILABLE) {
+        gfx_text(&screen, &font_small, x + 18, y + 48, "Старата версия остава като резервна: ако новата не тръгне,", C_MUTED);
+        gfx_text(&screen, &font_small, x + 18, y + 68, "компютърът ще стартира предишната. Файловете ви се запазват.", C_MUTED);
+    } else {
+        ksprintf(s, "Мрежа: %s", net.configured ? "свързана" : net.has_nic ? "няма връзка" : "няма поддържана мрежова карта");
+        gfx_text(&screen, &font_small, x + 18, y + 52, s, C_MUTED);
+    }
+    y += 136;
+    gfx_text(&screen, &font_bold, x, y, "Потребител", C_TEXT);
+    ksprintf(s, "%s · %s", user.name, user.has_pw ? "с парола" : "без парола");
+    gfx_text(&screen, &font_ui, x, y + 28, s, C_MUTED);
+    gfx_text(&screen, &font_small, x, y + 52, "Смяна в Терминала: user <име>, passwd <парола>", C_MUTED);
+    if (upd.state == UPD_AVAILABLE) inst_button(bx - 210, by, 210, "Изтегли и инсталирай", 0, !net_busy());
+    else if (upd.state == UPD_DONE) inst_button(bx - 150, by, 150, "Рестартирай", 0, 1);
+    else inst_button(bx - 200, by, 200, upd_busy() ? "Моля, изчакайте..." : "Провери за нова версия", 0, !upd_busy() && update_supported() && net.configured && !net_busy());
+}
+
+static void settings_click(struct win *w) {
+    int bx, by; inst_geom(w, &bx, &by);
+    if (upd.state == UPD_AVAILABLE) { if (inside(mx, my, bx - 210, by, 210, 40) && !net_busy()) net_command("update install"); }
+    else if (upd.state == UPD_DONE) { if (inside(mx, my, bx - 150, by, 150, 40)) reboot(); }
+    else if (inside(mx, my, bx - 200, by, 200, 40) && !upd_busy() && update_supported() && net.configured && !net_busy()) net_command("update");
 }
 
 static void install_click(struct win *w) {
@@ -874,6 +929,15 @@ static void draw_hint(void) {
         gfx_text(&screen, &font_small, x + 60, y + 32, "Щракнете тук, за да започнете", C_MUTED);
         return;
     }
+    if (upd.state == UPD_AVAILABLE || upd.state == UPD_DONE) {   /* има нова версия */
+        if (inside(mx, my, x, y, w, DOCK_H)) gfx_rrect(&screen, x, y, w, DOCK_H, 20, C_HOVER, 0);
+        gfx_image(&screen, x + 11, y + 11, 38, 38, ICON_BELL_38, 1);
+        gfx_circle(&screen, x + 45, y + 15, 5, HEX(0xff5a5f));
+        char s[80]; ksprintf(s, upd.state == UPD_DONE ? "Рестартирайте за Zenys %s" : "Нова версия: Zenys %s", upd.latest_ver);
+        gfx_text(&screen, &font_bold, x + 60, y + 11, s, C_TEXT);
+        gfx_text(&screen, &font_small, x + 60, y + 32, upd.state == UPD_DONE ? "Щракнете тук" : "Щракнете, за да я инсталирате", C_MUTED);
+        return;
+    }
     gfx_image(&screen, x + 11, y + 11, 38, 38, ICON_BELL_38, 1);
     gfx_text(&screen, &font_bold, x + 60, y + 11, "Добре дошли в Zenys", C_TEXT);
     gfx_text(&screen, &font_small, x + 60, y + 32, "Натиснете Z или клавиша Win", C_MUTED);
@@ -953,6 +1017,7 @@ static void draw_window(struct win *w, int focused) {
         gfx_image(&screen, px, py, p->w, p->h, p->front.px, 0);
     } else if (a->kind == K_FILES) draw_files(w);
     else if (a->kind == K_INSTALL) draw_install(w);
+    else if (a->kind == K_SETTINGS) draw_settings(w);
     else if (a->kind == K_NOTES) draw_notes(w, focused);
     else if (a->kind == K_TERM) {
         int lh = 18, rows = (w->h - TITLE_H - 28) / lh;
@@ -967,7 +1032,7 @@ static void draw_window(struct win *w, int focused) {
         if (focused && (timer_ticks() / 50) % 2 == 0) gfx_rect(&screen, px + 1, y + 2, 8, 15, HEXA(0x7fb0ff, 220));
     } else if (a->kind == K_MONITOR) {
         gfx_image(&screen, cx, cy + 4, 40, 40, logo_data, 1);
-        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys Kernel 0.9", C_TEXT);
+        gfx_text(&screen, &font_title, cx + 54, cy, "Zenys " ZENYS_VERSION, C_TEXT);
         gfx_text(&screen, &font_small, cx + 55, cy + 30, "x86_64 · написано от нулата · без Linux", C_MUTED);
         uint64_t up = timer_ticks() / 100, total = boot.mem_kb, fr = mm_free_kb();
         const char *labels[] = { "Процесор", "Памет", "Свободна", "Екран", "Работи от", "Диск", "Мрежа" };
@@ -1214,6 +1279,10 @@ static void on_click(void) {
         for (int i = 0; i < NMENU; i++) if (apps[i].kind == K_INSTALL) open_app(i);
         return;
     }
+    if ((upd.state == UPD_AVAILABLE || upd.state == UPD_DONE) && inside(mx, my, 16, dy, 300, DOCK_H)) {
+        for (int i = 0; i < NMENU; i++) if (apps[i].kind == K_SETTINGS) open_app(i);
+        return;
+    }
     /* лента на задачите */
     if (inside(mx, my, dock_x(), dy, dock_w(), DOCK_H)) {
         if (inside(mx, my, dock_item_x(0), dy, 2 * DOCK_SLOT, DOCK_H)) { menu_open = 1; return; }
@@ -1282,6 +1351,7 @@ static void on_click(void) {
         }
         if (apps[w->app].kind == K_FILES) files_click(w);
         if (apps[w->app].kind == K_INSTALL) install_click(w);
+        if (apps[w->app].kind == K_SETTINGS) settings_click(w);
         return;
     }
 }
@@ -1330,7 +1400,7 @@ void desktop_run(void) {
 
     console_hook = term_putc;
     panic_hook = panic_screen;
-    kprintf("Zenys Kernel 0.9 - type 'help' for commands.\n");
+    kprintf("Zenys " ZENYS_VERSION " - type 'help' for commands.\n");
     kprintf("Try: programs, run hello, run mandel, ls, ps\n");
     login_run();
 
@@ -1401,6 +1471,7 @@ void desktop_run(void) {
         sched_reap();
         uwin_sync();
         if (uwin_dirty) { uwin_dirty = 0; dirty = 1; }
+        { static int last_upd = -1; if (upd.state != last_upd) { last_upd = upd.state; dirty = 1; } }
         if (dirty && now != last_frame) { compose(); dirty = 0; last_frame = now; }
         if (sched_others_ready()) sched_yield();     /* даваме време на програмите */
         else __asm__ volatile("hlt");

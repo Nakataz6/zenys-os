@@ -20,6 +20,9 @@ int e1000_recv(void *buf);
 /* стек (net.c) */
 void net_init(void);                 /* търси мрежова карта и пуска DHCP във фонов режим */
 void net_poll(void);                 /* обработва приетите пакети (вика се често) */
-void net_command(const char *line);  /* ifconfig, ping, host, http, dhcp – в отделна задача */
+int  net_command(const char *line);  /* 0 = пусната, -1 = мрежата е заета */  /* ifconfig, ping, host, http, dhcp – в отделна задача */
 int  net_is_command(const char *line);
 void ip_to_str(uint32_t ip, char *out);
+int  net_busy(void);                 /* тече ли мрежова команда */
+int  http_get(const char *url, uint8_t *buf, uint32_t cap, uint32_t *body, uint32_t *len, int *complete);
+extern volatile uint32_t net_dl_bytes;

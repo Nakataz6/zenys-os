@@ -5,6 +5,7 @@
 #include "sched.h"
 #include "fs.h"
 #include "tls.h"
+#include "update.h"
 
 struct netcfg net;
 
@@ -497,6 +498,7 @@ static int tls_tcp_send(void *ctx, const uint8_t *d, int n) { (void)ctx; return 
 static int tls_tcp_recv(void *ctx, uint8_t *d, int n) { (void)ctx; return tcp_read(d, n, 15000); }
 
 static struct tls *tls_conn;
+volatile uint32_t net_dl_bytes;                 /* докъде е стигнало тегленето (за лентата с напредъка) */
 
 /* текущото време за проверка на сертификатите (часовникът на компютъра) */
 static void now_str(char *o) {
@@ -505,6 +507,7 @@ static void now_str(char *o) {
 }
 
 /* разделя адреса: [http[s]://]хост[:порт][/път] */
+#define URL_MAX 2048
 static int parse_url(const char *u, int *https, char *host, uint16_t *port, char *path) {
     *https = 0;
     if (!kstrncmp(u, "https://", 8)) { *https = 1; u += 8; }
@@ -516,7 +519,7 @@ static int parse_url(const char *u, int *https, char *host, uint16_t *port, char
     if (*u == ':') { *port = 0; u++; while (*u >= '0' && *u <= '9') *port = *port * 10 + *u++ - '0'; }
     int k = 0;
     if (*u != '/') path[k++] = '/';
-    while (*u && k < 399) path[k++] = *u++;
+    while (*u && k < URL_MAX - 1) path[k++] = *u++;
     path[k] = 0;
     return host[0] ? 0 : -1;
 }
@@ -528,10 +531,10 @@ static int fetch(int https, const char *host, uint16_t port, const char *path, u
     ip_to_str(ip, a);
     kprintf("Connecting to %s (%s) port %u%s...\n", host, a, port, https ? ", secure (HTTPS)" : "");
     if (tcp_connect(ip, port, 256 * 1024)) { kprintf("http: connection failed\n"); return -1; }
-    char req[640];
-    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/0.9\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
+    static char req[URL_MAX + 256];
+    ksprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Zenys/" ZENYS_VERSION "\r\nAccept: */*\r\nConnection: close\r\n\r\n", path, host);
     uint32_t n = 0;
-    int r;
+    int r = 0;
     *complete = 0;
     if (https) {
         if (!tls_conn) tls_conn = kmalloc(sizeof(struct tls));
@@ -545,13 +548,13 @@ static int fetch(int https, const char *host, uint16_t port, const char *path, u
         }
         kprintf("Secure connection: %s (%lu ms)\n", tls_conn->cipher, now_ms() - t0);
         if (tls_write(tls_conn, req, kstrlen(req))) { kprintf("https: send failed\n"); tcp_close(); return -1; }
-        while (n < cap && (r = tls_read(tls_conn, buf + n, cap - n)) > 0) n += r;
+        while (n < cap && (r = tls_read(tls_conn, buf + n, cap - n)) > 0) { n += r; net_dl_bytes = n; }
         *complete = n < cap && r == 0;
         if (r < 0 && tls_conn->err) kprintf("https: %s\n", tls_conn->err);
         tls_close(tls_conn);
     } else {
         if (tcp_write((const uint8_t *)req, kstrlen(req))) { kprintf("http: send failed\n"); tcp_close(); return -1; }
-        while (n < cap && (r = tcp_read(buf + n, cap - n, 8000)) > 0) n += r;
+        while (n < cap && (r = tcp_read(buf + n, cap - n, 8000)) > 0) { n += r; net_dl_bytes = n; }
         *complete = n < cap && r == 0;
     }
     tcp_close();
@@ -573,58 +576,70 @@ static int header(const char *b, uint32_t hl, const char *name, char *out, int m
     return 0;
 }
 
+/* изтегля адрес (следва до 5 пренасочвания); връща HTTP кода или -1.
+ * *body и *len: къде в buf започва съдържанието и колко е; *complete = цялото ли е */
+int http_get(const char *url, uint8_t *buf, uint32_t cap, uint32_t *body, uint32_t *len, int *complete) {
+    static char host[128], path[URL_MAX], loc[URL_MAX];
+    int https; uint16_t port;
+    if (parse_url(url, &https, host, &port, path)) return -1;
+    int n = -1, code = -1;
+    *body = 0; *len = 0; *complete = 0;
+    for (int hop = 0; hop < 5; hop++) {
+        net_dl_bytes = 0;
+        n = fetch(https, host, port, path, buf, cap, complete);
+        if (n <= 0) { if (n == 0) kprintf("http: no answer\n"); return -1; }
+        uint32_t b = 0;
+        for (int k = 0; k + 3 < n; k++) if (buf[k] == '\r' && buf[k + 1] == '\n' && buf[k + 2] == '\r' && buf[k + 3] == '\n') { b = k + 4; break; }
+        code = n > 12 ? (buf[9] - '0') * 100 + (buf[10] - '0') * 10 + (buf[11] - '0') : 0;
+        *body = b; *len = n - b;
+        if ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && header((char *)buf, b, "location", loc, sizeof(loc))) {
+            if (loc[0] == '/') { int k = kstrlen(loc); memcpy(path, loc, k + 1); }
+            else if (parse_url(loc, &https, host, &port, path)) return -1;
+            kprintf("Redirect (%d) to %s%.80s%s\n", code, loc[0] == '/' ? host : "", loc, kstrlen(loc) > 80 ? "..." : "");
+            continue;
+        }
+        return code;
+    }
+    return code;
+}
+
 #define HTTP_MAX (8u << 20)                                 /* до 8 MB */
 static void cmd_http(const char *args) {
-    char url[400], file[160] = "", host[128], path[400];
+    static char url[URL_MAX];
+    char file[160] = "";
     int i = 0;
     while (*args == ' ') args++;
-    while (*args && *args != ' ' && i < 399) url[i++] = *args++;
+    while (*args && *args != ' ' && i < URL_MAX - 1) url[i++] = *args++;
     url[i] = 0;
     while (*args == ' ') args++;
     for (i = 0; *args && i < 159; i++) file[i] = *args++;
     file[i] = 0;
-    int https; uint16_t port;
-    if (parse_url(url, &https, host, &port, path)) { kprintf("Usage: http <[https://]host[:port]/path> [file to save]\n"); return; }
+    { int h; uint16_t pt; static char hh[128], pp[URL_MAX];
+      if (parse_url(url, &h, hh, &pt, pp)) { kprintf("Usage: http <[https://]host[:port]/path> [file to save]\n"); return; } }
     if (!need_net()) return;
     uint8_t *buf = pmm_alloc_aligned(HTTP_MAX / 4096, 1);
     if (!buf) { kprintf("http: out of memory\n"); return; }
-    int n = -1, complete = 0;
-    uint32_t body = 0;
-    for (int hop = 0; hop < 5; hop++) {
-        n = fetch(https, host, port, path, buf, HTTP_MAX, &complete);
-        if (n <= 0) break;
-        body = 0;
-        for (int k = 0; k + 3 < n; k++) if (buf[k] == '\r' && buf[k + 1] == '\n' && buf[k + 2] == '\r' && buf[k + 3] == '\n') { body = k + 4; break; }
-        char loc[400];
-        int code = n > 12 ? (buf[9] - '0') * 100 + (buf[10] - '0') * 10 + (buf[11] - '0') : 0;
-        if ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && header((char *)buf, body, "location", loc, sizeof(loc))) {
-            if (loc[0] == '/') { int k = kstrlen(loc); if (k < 399) memcpy(path, loc, k + 1); }
-            else if (parse_url(loc, &https, host, &port, path)) break;
-            kprintf("Redirect (%d) to %s%s%s\n", code, loc[0] == '/' ? host : "", loc[0] == '/' ? "" : "", loc);
-            continue;
-        }
-        break;
-    }
-    if (n == 0) kprintf("http: no answer\n");
-    if (n <= 0) { pmm_free(buf, HTTP_MAX / 4096); return; }
+    uint32_t body, len; int complete;
+    int code = http_get(url, buf, HTTP_MAX, &body, &len, &complete);
+    if (code < 0) { pmm_free(buf, HTTP_MAX / 4096); return; }
     char *b = (char *)buf;
-    uint32_t e = 0; while (e < (uint32_t)n && b[e] != '\r' && b[e] != '\n' && e < 100) e++;
+    uint32_t e = 0; while (e < body && b[e] != '\r' && b[e] != '\n' && e < 100) e++;
     char status[104]; memcpy(status, b, e); status[e] = 0;
-    kprintf("%s (%u bytes%s)\n", status, n - body, complete ? "" : ", incomplete");
+    kprintf("%s (%u bytes%s)\n", status, len, complete ? "" : ", incomplete");
     if (file[0]) {
         if (fat_stat(file, &(struct fat_entry){0}) && fat_create(file, 0)) kprintf("http: cannot create %s\n", file);
-        else if (fat_write(file, b + body, n - body) < 0) kprintf("http: cannot write %s\n", file);
+        else if (fat_write(file, b + body, len) < 0) kprintf("http: cannot write %s\n", file);
         else kprintf("Saved to %s\n", file);
     } else {
         uint32_t shown = 0;
-        for (uint32_t k = body; k < (uint32_t)n && shown < 1500; k++, shown++) {
+        for (uint32_t k = body; k < body + len && shown < 1500; k++, shown++) {
             char c = b[k];
             if (c == '\r') continue;
             if (c == '\t') c = ' ';
             if ((unsigned char)c < 32 && c != '\n') c = '.';
             console_putc(c);
         }
-        if (n - body > 1500) kprintf("\n... (%u more bytes; add a file name to save all)\n", n - body - 1500);
+        if (len > 1500) kprintf("\n... (%u more bytes; add a file name to save all)\n", len - 1500);
         else kprintf("\n");
     }
     pmm_free(buf, HTTP_MAX / 4096);
@@ -636,6 +651,8 @@ static void cmd_thread(void *arg) {
     else if (!kstrncmp(line, "ping ", 5)) cmd_ping(line + 5);
     else if (!kstrncmp(line, "host ", 5)) cmd_host(line + 5);
     else if (!kstrncmp(line, "http ", 5)) cmd_http(line + 5);
+    else if (!kstrcmp(line, "update")) { if (need_net()) update_check(1); }
+    else if (!kstrcmp(line, "update install")) { if (need_net()) update_install(); }
     else if (!kstrncmp(line, "dns ", 4)) {
         uint32_t ip;
         if (parse_ip(line + 4, &ip)) { net.dns = ip; kprintf("DNS server set to %s\n", line + 4); }
@@ -651,17 +668,21 @@ static void cmd_thread(void *arg) {
 
 int net_is_command(const char *l) {
     return !kstrcmp(l, "ifconfig") || !kstrcmp(l, "net") || !kstrcmp(l, "dhcp") ||
-           !kstrncmp(l, "ping ", 5) || !kstrncmp(l, "dns ", 4) || !kstrncmp(l, "host ", 5) || !kstrncmp(l, "http ", 5);
+           !kstrncmp(l, "ping ", 5) || !kstrncmp(l, "dns ", 4) || !kstrncmp(l, "host ", 5) || !kstrncmp(l, "http ", 5) ||
+           !kstrcmp(l, "update") || !kstrcmp(l, "update install");
 }
 
-void net_command(const char *line) {
-    if (busy) { kprintf("Network is busy, wait for the previous command\n"); return; }
+int net_busy(void) { return busy; }
+
+int net_command(const char *line) {
+    if (busy) { kprintf("Network is busy, wait for the previous command\n"); return -1; }
     int n = kstrlen(line);
     char *copy = kmalloc(n + 1);
-    if (!copy) return;
+    if (!copy) return -1;
     memcpy(copy, line, n + 1);
     busy = 1;
-    if (kthread_spawn("net", cmd_thread, copy) < 0) { kfree(copy); busy = 0; kprintf("Cannot start network task\n"); }
+    if (kthread_spawn("net", cmd_thread, copy) < 0) { kfree(copy); busy = 0; kprintf("Cannot start network task\n"); return -1; }
+    return 0;
 }
 
 static void boot_dhcp(void *arg) {
@@ -670,6 +691,7 @@ static void boot_dhcp(void *arg) {
     if (dhcp_run()) {
         char a[16]; ip_to_str(net.ip, a);
         kprintf("[net] %s: address %s (DHCP)\n", net.nic, a);
+        if (update_supported()) update_check(0);            /* тихо: има ли нова версия */
     } else kprintf("[net] %s: no DHCP answer\n", net.nic);
     busy = 0;
 }

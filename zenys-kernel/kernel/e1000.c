@@ -50,6 +50,12 @@ static const struct { uint16_t id; const char *name; } models[] = {
     { 0x15D7, "Intel I219-LM" }, { 0x15D8, "Intel I219-V" }, { 0x15E3, "Intel I219-LM" }, { 0x0D4F, "Intel I219-V" },
 };
 
+int e1000_known(uint16_t vendor, uint16_t device) {
+    if (vendor != 0x8086) return 0;
+    for (unsigned k = 0; k < sizeof(models) / sizeof(models[0]); k++) if (device == models[k].id) return 1;
+    return 0;
+}
+
 int e1000_init(void) {
     int bus = -1, dev = 0, fn = 0;
     const char *name = 0;

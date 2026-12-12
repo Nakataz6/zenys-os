@@ -7,6 +7,12 @@ on:
       - 'zenys-kernel/**'
       - '.github/workflows/build-kernel.yml'
 
+permissions:
+  contents: write
+
+concurrency:
+  group: build-kernel-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -19,7 +25,7 @@ jobs:
           sudo apt-get install -y nasm grub-pc-bin grub-efi-amd64-bin grub-common xorriso mtools dosfstools python3-pil
 
       - name: Компилиране
-        run: make -C zenys-kernel
+        run: make -C zenys-kernel BUILD_NUMBER=${{ github.run_number }}
 
       - name: Качване на ISO
         uses: actions/upload-artifact@v4
@@ -28,3 +34,24 @@ jobs:
           path: |
             zenys-kernel/build/zenys-kernel.iso
             zenys-kernel/build/disk.img
+
+      # Всяко ново сглобяване от claude/zenys-kernel става актуализация за инсталираните системи
+      # и постоянна връзка за изтегляне на ISO-то (Releases → kernel-latest).
+      - name: Публикуване на новата версия
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/zenys-kernel'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd zenys-kernel/build
+          VER="1.0.${{ github.run_number }}"
+          NOTES="Zenys $VER – най-новата версия на ядрото, написано от нулата.
+
+          Изтегляне: zenys-kernel.iso (запишете го на флашка с Rufus, режим DD Image).
+          Инсталираните системи получават тази версия сами (Настройки → Актуализации)."
+          gh release view kernel-latest >/dev/null 2>&1 || \
+            gh release create kernel-latest --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Zenys Kernel (най-новата версия)" --notes "$NOTES"
+          # първо пакетът, накрая описанието: инсталираните системи виждат новата версия, когато всичко е качено
+          gh release upload kernel-latest zenys-update.pak zenys-kernel.iso --clobber
+          gh release upload kernel-latest zenys-update.txt --clobber
+          gh release edit kernel-latest --title "Zenys Kernel $VER (най-новата версия)" --notes "$NOTES" --prerelease --latest=false

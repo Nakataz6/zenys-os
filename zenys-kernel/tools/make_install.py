@@ -6,7 +6,13 @@
 import os, struct, sys
 
 out, efi, kernel, disk_dir, progs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
-files = [("/EFI/BOOT/BOOTX64.EFI", efi), ("/boot/zenys.elf", kernel)]
+build = os.path.dirname(efi)
+here = os.path.dirname(os.path.abspath(__file__))
+# "#..." не са файлове: инсталаторът ги записва направо в секторите на диска (зареждане със стар BIOS)
+files = [("#mbr", os.path.join(build, "bios-mbr.bin")), ("#core", os.path.join(build, "bios-core.bin")),
+         ("/EFI/BOOT/BOOTX64.EFI", efi), ("/boot/zenys.elf", kernel),
+         ("/boot/grub/zenys-installed.cfg", os.path.join(here, "grub-installed.cfg")),
+         ("/boot/grub/splash.png", os.path.join(build, "splash.png"))]
 for root, dirs, names in sorted(os.walk(disk_dir)):
     dirs.sort()
     for n in sorted(names):

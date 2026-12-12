@@ -1,5 +1,6 @@
 /* Zenys – входна точка на ядрото */
 #include "kernel.h"
+#include "install.h"
 #include "gfx.h"
 #include "sched.h"
 #include "fs.h"
@@ -17,7 +18,13 @@ void kmain(uint64_t mbi) {
     multiboot_parse(mbi);
 
     console_set_color(WHITE, BLUE);
-    kprintf("                    Zenys Kernel 0.9 - written from scratch                     ");
+    {                                                    /* синя лента на целия ред (80 знака) */
+        char t[81], *m = "Zenys " ZENYS_VERSION " - written from scratch";
+        int n = kstrlen(m), l = (80 - n) / 2;
+        for (int i = 0; i < 80; i++) t[i] = i >= l && i < l + n ? m[i - l] : ' ';
+        t[80] = 0;
+        kprintf("%s", t);
+    }
     console_set_color(LGRAY, BLACK);
     kprintf("\n");
 
@@ -47,6 +54,9 @@ void kmain(uint64_t mbi) {
     net_init();
     __asm__ volatile("sti");
     if (usb.controller) kthread_spawn("usb", usb_thread, 0);
+#ifdef TEST_AUTOINSTALL
+    install_start();                     /* само за автоматичните тестове (make TEST=autoinstall) */
+#endif
 
     if (gfx) {
         kprintf("[ OK ] Graphics %ux%u\n", boot.fb_w, boot.fb_h);

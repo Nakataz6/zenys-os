@@ -1,11 +1,17 @@
 CC      := gcc
 LD      := ld
 AS      := nasm
+BUILD   := build
+# Номерът на сглобяването (в GitHub: номерът на изпълнението); 0 = местно сглобяване
+BUILD_NUMBER ?= 0
+VERSION := 1.0.$(BUILD_NUMBER)
+UPDATE_URL ?=
 CFLAGS  := -std=gnu11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-pic -fno-pie \
-           -mno-red-zone -mgeneral-regs-only -fno-asynchronous-unwind-tables -Ikernel -Ibuild
+           -mno-red-zone -mgeneral-regs-only -fno-asynchronous-unwind-tables -Ikernel -I$(BUILD)
+CFLAGS  += -DZENYS_BUILD=$(BUILD_NUMBER) -DZENYS_VERSION='"$(VERSION)"' $(if $(UPDATE_URL),-DUPDATE_URL='"$(UPDATE_URL)"')
+CFLAGS  += $(TESTDEFS)    # само за тестове, напр. TESTDEFS=-DTEST_AUTOINSTALL
 LDFLAGS := -n -nostdlib -T linker.ld -z noexecstack --no-warn-rwx-segments
 
-BUILD   := build
 C_SRC   := $(wildcard kernel/*.c)
 ASM_SRC := $(wildcard boot/*.asm)
 OBJS    := $(patsubst %.asm,$(BUILD)/%.o,$(ASM_SRC)) $(patsubst %.c,$(BUILD)/%.o,$(C_SRC))
@@ -14,7 +20,8 @@ ISO     := $(BUILD)/zenys-kernel.iso
 DISK    := $(BUILD)/disk.img
 
 .PHONY: all iso run clean disk
-all: $(ISO) $(DISK)
+UPDATE_PAK := $(BUILD)/zenys-update.pak
+all: $(ISO) $(DISK) $(UPDATE_PAK)
 
 # Потребителски програми (ring 3), линкнати на адрес 0x8000000000
 USER_PROGS := hello counter spin primes crash mandel calc clock paint snake
@@ -89,11 +96,23 @@ $(KERNEL): $(OBJS) linker.ld
 # Зареждаща програма за инсталираната система (UEFI) и инсталационният пакет
 EFI_BOOT := $(BUILD)/BOOTX64.EFI
 PAK      := $(BUILD)/install.pak
-$(EFI_BOOT): tools/grub-installed.cfg $(BUILD)/splash.png
-	grub-mkstandalone -O x86_64-efi --compress=xz -o $@ "boot/grub/grub.cfg=tools/grub-installed.cfg" "boot/grub/splash.png=$(BUILD)/splash.png"
+BIOS_MBR := $(BUILD)/bios-mbr.bin
+BIOS_CORE := $(BUILD)/bios-core.bin
+GRUB_PC  := /usr/lib/grub/i386-pc
+BIOS_MODS := biosdisk part_gpt part_msdos fat search search_fs_file configfile normal test echo \
+             multiboot2 boot all_video vbe vga video_bochs video_cirrus gfxterm gfxterm_background png
+$(EFI_BOOT): tools/grub-early.cfg
+	grub-mkstandalone -O x86_64-efi --compress=xz -o $@ "boot/grub/grub.cfg=tools/grub-early.cfg"
+$(BIOS_CORE): tools/grub-early.cfg tools/make_bios_boot.py
+	grub-mkimage -O i386-pc -d $(GRUB_PC) -p /boot/grub -c tools/grub-early.cfg -o $(BUILD)/core.img $(BIOS_MODS)
+	python3 tools/make_bios_boot.py $(GRUB_PC)/boot.img $(BUILD)/core.img $(BIOS_MBR) $@
+$(BIOS_MBR): $(BIOS_CORE)
 
-$(PAK): tools/make_install.py $(EFI_BOOT) $(KERNEL) $(USER_ELFS) $(shell find disk -type f | sed 's/ /\\ /g')
+$(PAK): tools/make_install.py tools/grub-installed.cfg $(EFI_BOOT) $(BIOS_CORE) $(BUILD)/splash.png $(KERNEL) $(USER_ELFS) $(shell find disk -type f | sed 's/ /\\ /g')
 	python3 tools/make_install.py $@ $(EFI_BOOT) $(KERNEL) disk $(USER_ELFS)
+
+$(UPDATE_PAK): tools/make_update.py $(KERNEL) tools/grub-installed.cfg $(BUILD)/splash.png $(USER_ELFS)
+	python3 tools/make_update.py $@ $(BUILD)/zenys-update.txt $(BUILD_NUMBER) $(VERSION) $(KERNEL) tools/grub-installed.cfg $(BUILD)/splash.png $(USER_ELFS)
 
 $(ISO): $(KERNEL) $(PAK) iso/boot/grub/grub.cfg $(BUILD)/splash.png
 	rm -rf $(BUILD)/iso && cp -r iso $(BUILD)/iso && cp $(KERNEL) $(PAK) $(BUILD)/iso/boot/ && cp $(BUILD)/splash.png $(BUILD)/iso/boot/grub/

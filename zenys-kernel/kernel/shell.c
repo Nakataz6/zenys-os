@@ -58,11 +58,11 @@ void shell_exec(char *line) {
                 "  mv <path> <new name>, cp <file> <dest>, disk, usb, ps,\n"
                 "  run <program>, kill <pid>, ifconfig, dhcp, dns <ip>,\n"
                 "  ping <host>, host <name>, http <url> [file],\n"
-                "  user [name], passwd [new password], programs, reboot, poweroff, panic\n");
+                "  devices, user [name], passwd [new password], programs, reboot, poweroff, panic\n");
     } else if (!kstrcmp(line, "clear")) {
         console_clear();
     } else if (!kstrcmp(line, "info")) {
-        kprintf("Zenys 0.9 (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
+        kprintf("Zenys " ZENYS_VERSION " (x86_64)\nMemory: %lu MiB\n", boot.mem_kb / 1024);
     } else if (!kstrcmp(line, "uptime")) {
         uint64_t t = timer_ticks();
         kprintf("Uptime: %lu.%lu s\n", t / 100, (t % 100) / 10);
@@ -134,6 +134,8 @@ void shell_exec(char *line) {
         if (n != (int)e.size || (c && c != -2) || fat_write(dst, buf, e.size) != (int)e.size) kprintf("Cannot copy to %s\n", dst);
         else kprintf("Copied %u bytes to %s\n", e.size, dst);
         pmm_free(buf, pages);
+    } else if (!kstrcmp(line, "devices") || !kstrcmp(line, "lspci")) {
+        pci_list();
     } else if (!kstrcmp(line, "usb")) {
         if (!usb.controller) { kprintf("No USB controller (xHCI)\n"); return; }
         kprintf("USB controller: %d ports, %d hub(s), %d keyboard(s), %d mouse/mice\n", usb.ports, usb.hubs, usb.keyboards, usb.mice);

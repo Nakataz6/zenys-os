@@ -2,6 +2,10 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdarg.h>
+#ifndef ZENYS_BUILD
+#define ZENYS_BUILD 0
+#define ZENYS_VERSION "1.0.0"
+#endif
 
 /* Портове вход/изход */
 static inline void outb(uint16_t port, uint8_t v) { __asm__ volatile("outb %0, %1" : : "a"(v), "Nd"(port)); }
@@ -93,6 +97,7 @@ void shell_run(void);
 void shell_exec(char *line);
 void power_off(void);
 void reboot(void);
+void pci_list(void);
 void desktop_run(void);
 
 enum { BLACK, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, LGRAY,

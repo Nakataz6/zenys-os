@@ -31,6 +31,8 @@ static uint64_t pak_total(void) { return boot.mod_end - boot.mod_start; }
 
 /* ---- GPT с един дял (EFI System Partition) ---- */
 static const uint8_t ESP_GUID[16] = { 0x28, 0x73, 0x2A, 0xC1, 0x1F, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B };
+/* „BIOS boot“: тук стои GRUB за компютри със стар BIOS (сектори 34..2047) */
+static const uint8_t BIOSBOOT_GUID[16] = { 0x48, 0x61, 0x68, 0x21, 0x49, 0x64, 0x6F, 0x6E, 0x74, 0x4E, 0x65, 0x65, 0x64, 0x45, 0x46, 0x49 };
 
 static void rand_guid(uint8_t *g, uint32_t salt) {
     uint64_t x = timer_ticks() * 6364136223846793005ULL + salt * 1442695040888963407ULL + 0x5A454E59;
@@ -47,6 +49,7 @@ static int write_gpt(uint64_t total, uint32_t *part_first, uint32_t *part_n) {
     /* предпазен MBR */
     memset(b, 0, 512);
     uint8_t *e = b + 446;
+    e[0] = 0x80;                          /* „активен“: някои стари BIOS-и иначе не зареждат от диска */
     e[1] = 0; e[2] = 2; e[3] = 0; e[4] = 0xEE; e[5] = 0xFF; e[6] = 0xFF; e[7] = 0xFF;
     wr32(e + 8, 1); wr32(e + 12, total - 1 > 0xFFFFFFFF ? 0xFFFFFFFF : (uint32_t)(total - 1));
     b[510] = 0x55; b[511] = 0xAA;
@@ -59,6 +62,12 @@ static int write_gpt(uint64_t total, uint32_t *part_first, uint32_t *part_n) {
     wr64(ents + 32, first); wr64(ents + 40, last);
     const char *nm = "Zenys";
     for (int i = 0; nm[i]; i++) wr16(ents + 56 + i * 2, nm[i]);
+    uint8_t *e2 = ents + 128;
+    memcpy(e2, BIOSBOOT_GUID, 16);
+    rand_guid(e2 + 16, 3);
+    wr64(e2 + 32, 34); wr64(e2 + 40, first - 1);
+    const char *bn = "BIOS boot";
+    for (int i = 0; bn[i]; i++) wr16(e2 + 56 + i * 2, bn[i]);
     uint32_t ecrc = crc32(ents, 512 * 32);
     /* заглавие */
     uint8_t *h = b + 512;
@@ -120,6 +129,21 @@ static void install_thread(void *arg) {
         const uint8_t *data = p + 6 + nl;
         if ((uint64_t)(data + size - (const uint8_t *)(uint64_t)boot.mod_start) > all) { fail("Повреден инсталационен пакет"); return; }
         char msg[300];
+        if (path[0] == '#') {                                   /* сектори, не файл */
+            int bad = 0;
+            if (!kstrcmp(path, "#mbr") && size == 440) {
+                uint8_t *sec = kmalloc(512);
+                bad = !sec || disk_read(0, 1, sec);
+                if (!bad) { memcpy(sec, data, 440); bad = disk_write(0, 1, sec); }
+                kfree(sec);
+            } else if (!kstrcmp(path, "#core") && size % 512 == 0 && size / 512 <= 2048 - 34) {
+                bad = disk_write(34, size / 512, data);
+            }
+            if (bad) { fail("Грешка при запис на зареждането (BIOS)"); return; }
+            done += size + nl + 6;
+            p = data + size;
+            continue;
+        }
         const char *base = path; for (const char *q = path; *q; q++) if (*q == '/') base = q + 1;
         ksprintf(msg, "Копиране: %s", base);
         step(msg, 30 + (int)(done * 68 / all));
