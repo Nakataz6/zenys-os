@@ -29,7 +29,12 @@ void *memcpy(void *d, const void *s, size_t n) {
     return r;
 }
 
+int acpi_power_off(void);
 void power_off(void) {
+    acpi_power_off();                 /* истински компютри: ACPI, състояние S5 */
+#ifdef TEST_ACPI_ONLY
+    kprintf("ACPI power off failed\n"); return;
+#endif
     outw(0x604, 0x2000);              /* QEMU */
     outw(0xB004, 0x2000);             /* Bochs, стари QEMU */
     outw(0x4004, 0x3400);             /* VirtualBox */
@@ -144,7 +149,8 @@ void shell_exec(char *line) {
         else if (usb.storage) kprintf("Flash drive: %s, %u MB (no FAT32 file system)\n", usb.storage_name, usb.storage_sectors / 2048);
         else kprintf("No flash drive\n");
     } else if (!kstrcmp(line, "disk")) {
-        if (!disk.present) kprintf("No ATA disk found\n");
+        extern char ahci_diag[];
+        if (!disk.present) kprintf("No disk found\n%s", ahci_diag);
         else {
             kprintf("Disk: %s, %u MB\n", disk.model, (unsigned)(disk.sectors / 2048));
             if (fat_mounted()) kprintf("FAT32 \"%s\", free %lu MB\n", fat_label(), fat_free_bytes() >> 20);

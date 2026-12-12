@@ -10,6 +10,7 @@
 /* Портове вход/изход */
 static inline void outb(uint16_t port, uint8_t v) { __asm__ volatile("outb %0, %1" : : "a"(v), "Nd"(port)); }
 static inline uint8_t inb(uint16_t port) { uint8_t v; __asm__ volatile("inb %1, %0" : "=a"(v) : "Nd"(port)); return v; }
+static inline uint16_t inw(uint16_t port) { uint16_t v; __asm__ volatile("inw %1, %0" : "=a"(v) : "Nd"(port)); return v; }
 static inline void outw(uint16_t port, uint16_t v) { __asm__ volatile("outw %0, %1" : : "a"(v), "Nd"(port)); }
 static inline void outl(uint16_t port, uint32_t v) { __asm__ volatile("outl %0, %1" : : "a"(v), "Nd"(port)); }
 static inline uint32_t inl(uint16_t port) { uint32_t v; __asm__ volatile("inl %1, %0" : "=a"(v) : "Nd"(port)); return v; }
@@ -28,6 +29,7 @@ struct boot_info {
     uint64_t mmap_addr; uint32_t mmap_size, mmap_entry;
     uint64_t fb_addr; uint32_t fb_pitch, fb_w, fb_h; uint8_t fb_bpp, fb_type;
     uint32_t mod_start, mod_end;          /* модул от GRUB (инсталационният пакет) */
+    uint8_t rsdp[36]; int has_rsdp;       /* ACPI (копие от GRUB) */
 };
 extern struct boot_info boot;
 void multiboot_parse(uint64_t mbi);

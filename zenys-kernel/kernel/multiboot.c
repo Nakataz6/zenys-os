@@ -20,6 +20,13 @@ void multiboot_parse(uint64_t mbi) {
         case 3:   /* модул (първият): инсталационният пакет */
             if (!boot.mod_start) { boot.mod_start = *(uint32_t *)(p + 8); boot.mod_end = *(uint32_t *)(p + 12); }
             break;
+        case 14:  /* ACPI 1.0 RSDP */
+        case 15:  /* ACPI 2.0+ RSDP */
+            if (!boot.has_rsdp || type == 15) {
+                uint32_t n = size - 8; if (n > 36) n = 36;
+                memcpy(boot.rsdp, p + 8, n); boot.has_rsdp = 1;
+            }
+            break;
         case 8:   /* framebuffer (графичен режим) */
             boot.fb_addr  = *(uint64_t *)(p + 8);
             boot.fb_pitch = *(uint32_t *)(p + 16);

@@ -30,6 +30,8 @@
 #define TFD_DRQ 0x08
 #define IS_TFES (1u << 30)
 
+char ahci_diag[512];                /* за командата disk, ако дискът не се намери */
+
 struct cmd_header {                 /* 32 байта, по един на команда */
     uint8_t  cfl_flags;             /* дължина на FIS в думи (5) | бит 6 = запис */
     uint8_t  flags2;
@@ -102,6 +104,30 @@ static int issue(uint8_t ata_cmd, uint64_t lba, uint32_t count, int write) {
     return 0;
 }
 
+static void udelay(uint32_t us) { while (us--) inb(0x80); }      /* ~1 µs (таймерът още не върви) */
+#define P_SCTL 0x2C
+
+/* пробва порта: включва приемането на FIS, чака диска и пита IDENTIFY */
+static int try_port(volatile uint8_t *p, uint8_t *mem) {
+    port = p;
+    memset(mem, 0, 4096);
+    clist = (struct cmd_header *)mem;                                /* 1 KiB */
+    uint8_t *fis = mem + 1024;                                       /* 256 B */
+    ctable = (struct cmd_table *)(mem + 2048);                       /* подравнено на 128 */
+    port_stop();
+    wr(port, P_CLB, (uint32_t)(uint64_t)clist); wr(port, P_CLBU, 0);
+    wr(port, P_FB, (uint32_t)(uint64_t)fis);    wr(port, P_FBU, 0);
+    wr(port, P_SERR, 0xFFFFFFFF);
+    wr(port, P_IE, 0);
+    wr(port, P_CMD, rd(port, P_CMD) | CMD_FRE);
+    for (int t = 0; t < 3000 && (rd(port, P_TFD) & (TFD_BSY | TFD_DRQ)); t++) udelay(1000);   /* до 3 с: дискът се завърта */
+    uint32_t sig = rd(port, P_SIG);
+    if (sig == 0xEB140101 || sig == 0xC33C0101 || sig == 0x96690101) { port_stop(); return 0; }   /* CD/DVD, мост, множител */
+    port_start();
+    if (issue(0xEC, 0, 0, 0)) { port_stop(); return 0; }              /* IDENTIFY */
+    return 1;
+}
+
 int ahci_init(void) {
     int b, d, f;
     if (!pci_find_class(0x01, 0x06, 0x01, &b, &d, &f)) return 0;
@@ -113,35 +139,62 @@ int ahci_init(void) {
     __asm__ volatile("invlpg (%0)" : : "r"((uint64_t)bar5) : "memory");
     hba = (volatile uint8_t *)(uint64_t)bar5;
     wr(hba, HBA_GHC, rd(hba, HBA_GHC) | 0x80000000u);              /* AHCI режим */
-
-    uint32_t pi = rd(hba, HBA_PI);
-    for (int i = 0; i < 32; i++) {
-        if (!(pi & (1u << i))) continue;
-        volatile uint8_t *p = hba + 0x100 + i * 0x80;
-        uint32_t ssts = rd(p, P_SSTS);
-        if ((ssts & 0xF) != 3 || ((ssts >> 8) & 0xF) != 1) continue;   /* няма връзка */
-        if (rd(p, P_SIG) != 0x00000101) continue;                     /* не е SATA диск */
-        port = p;
-        break;
+    if (rd(hba, 0x24) & 1) {                                        /* BIOS-ът още държи контролера: искаме го */
+        wr(hba, 0x28, rd(hba, 0x28) | 2);
+        for (int t = 0; t < 2000 && (rd(hba, 0x28) & 1); t++) udelay(1000);
+        wr(hba, HBA_GHC, rd(hba, HBA_GHC) | 0x80000000u);
     }
-    if (!port) return 0;
-
-    /* памет за списъка с команди, FIS и таблицата (една страница е достатъчна) */
+    uint32_t cap = rd(hba, HBA_CAP), pi = rd(hba, HBA_PI);
+    /* събуждаме портовете: завъртане (при поетапно включване) и захранване */
+    for (int i = 0; i < 32; i++) if (pi & (1u << i)) {
+        volatile uint8_t *p = hba + 0x100 + i * 0x80;
+        uint32_t c = rd(p, P_CMD) | 4;                              /* POD */
+        if (cap & (1u << 27)) c |= 2;                               /* SUD */
+        wr(p, P_CMD, c);
+    }
+    /* до 1 с за връзка; порт с устройство, но без връзка, получава COMRESET */
+    for (int round = 0; round < 2; round++) {
+        int up = 0, waiting = 0;
+        for (int t = 0; t < 1000; t++) {
+            up = waiting = 0;
+            for (int i = 0; i < 32; i++) if (pi & (1u << i)) {
+                uint32_t det = rd(hba + 0x100 + i * 0x80, P_SSTS) & 0xF;
+                if (det == 3) up++; else if (det == 1) waiting++;
+            }
+            if (up && !waiting) break;
+            udelay(1000);
+        }
+        if (up || round) break;
+        for (int i = 0; i < 32; i++) if (pi & (1u << i)) {            /* никой не се свърза: COMRESET */
+            volatile uint8_t *p = hba + 0x100 + i * 0x80;
+            wr(p, P_SCTL, (rd(p, P_SCTL) & ~0xFu) | 1);
+            udelay(2000);
+            wr(p, P_SCTL, rd(p, P_SCTL) & ~0xFu);
+        }
+    }
     uint8_t *mem = pmm_alloc_aligned(1, 1);
     bounce = pmm_alloc_aligned(32, 1);                               /* 128 KiB = 256 сектора */
     if (!mem || !bounce) return 0;
-    memset(mem, 0, 4096);
-    clist = (struct cmd_header *)mem;                                /* 1 KiB */
-    uint8_t *fis = mem + 1024;                                       /* 256 B */
-    ctable = (struct cmd_table *)(mem + 2048);                       /* подравнено на 128 */
-    port_stop();
-    wr(port, P_CLB, (uint32_t)(uint64_t)clist); wr(port, P_CLBU, 0);
-    wr(port, P_FB, (uint32_t)(uint64_t)fis);    wr(port, P_FBU, 0);
-    wr(port, P_SERR, 0xFFFFFFFF);
-    wr(port, P_IE, 0);
-    port_start();
-
-    if (issue(0xEC, 0, 0, 0)) return 0;                              /* IDENTIFY */
+    int found = 0;
+    for (int i = 0; i < 32 && !found; i++) {
+        if (!(pi & (1u << i))) continue;
+        volatile uint8_t *p = hba + 0x100 + i * 0x80;
+        uint32_t ssts = rd(p, P_SSTS);
+        if ((ssts & 0xF) != 3) continue;                             /* няма връзка */
+        if (((ssts >> 8) & 0xF) != 1) wr(p, P_CMD, (rd(p, P_CMD) & ~0xF0000000u) | 0x10000000u);   /* събуди връзката (ICC = активна) */
+        found = try_port(p, mem);
+    }
+    if (!found) {
+        port = 0;
+        ksprintf(ahci_diag, "AHCI %04x:%04x cap %08x pi %08x ghc %08x\n", pci_read(b, d, f, 0) & 0xFFFF, pci_read(b, d, f, 0) >> 16, cap, pi, rd(hba, HBA_GHC));
+        int n = kstrlen(ahci_diag);
+        for (int i = 0; i < 32 && n < 440; i++) if (pi & (1u << i)) {
+            volatile uint8_t *p = hba + 0x100 + i * 0x80;
+            ksprintf(ahci_diag + n, " port %d: ssts %x sig %08x tfd %x cmd %08x\n", i, rd(p, P_SSTS), rd(p, P_SIG), rd(p, P_TFD), rd(p, P_CMD));
+            n += kstrlen(ahci_diag + n);
+        }
+        return 0;
+    }
     uint16_t *id = (uint16_t *)bounce;
     disk.sectors = id[100] | (uint64_t)id[101] << 16 | (uint64_t)id[102] << 32 | (uint64_t)id[103] << 48;
     if (!disk.sectors) disk.sectors = id[60] | ((uint32_t)id[61] << 16);
