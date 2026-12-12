@@ -54,9 +54,11 @@ static int arp_lookup(uint32_t ip, uint8_t *mac) {
     return 0;
 }
 
+static int nic_link(void) { return net.has_nic && net.link && net.link(); }
+
 static void eth_send(const uint8_t *dst, uint16_t type, const uint8_t *payload, int len) {
     uint8_t f[1514];
-    if (len > 1500) return;
+    if (len > 1500 || !net.has_nic || !net.send) return;
     memcpy(f, dst, 6); memcpy(f + 6, net.mac, 6); wr16(f + 12, type);
     memcpy(f + 14, payload, len);
     if (!net.send(f, 14 + len)) net.tx_packets++;
@@ -429,16 +431,18 @@ static void cmd_ifconfig(void) {
     if (!net.has_nic) {
         kprintf("No network card found (supported: Intel e1000/e1000e, Broadcom BCM5784M)\n");
         if (tg3_diag[0]) kprintf("  %s\n", tg3_diag);
+        if (ehci_diag[0]) kprintf("  %s\n", ehci_diag);
         return;
     }
     char a[16], m[16], g[16], d[16];
     ip_to_str(net.ip, a); ip_to_str(net.mask, m); ip_to_str(net.gw, g); ip_to_str(net.dns, d);
-    kprintf("eth0: %s, link %s\n", net.nic, net.link() ? "up" : "down");
+    kprintf("eth0: %s, link %s\n", net.nic, nic_link() ? "up" : "down");
     kprintf("  MAC     %02x:%02x:%02x:%02x:%02x:%02x\n", net.mac[0], net.mac[1], net.mac[2], net.mac[3], net.mac[4], net.mac[5]);
     if (net.configured) kprintf("  IPv4    %s  mask %s\n  gateway %s  DNS %s\n", a, m, g, d);
     else kprintf("  no address (DHCP did not answer); try: dhcp\n");
     kprintf("  packets: %lu received, %lu sent\n", net.rx_packets, net.tx_packets);
     if (net.info) net.info();
+    if (ehci_diag[0]) kprintf("  %s\n", ehci_diag);
 }
 
 static int need_net(void) {
@@ -693,14 +697,14 @@ int net_command(const char *line) {
 static void boot_dhcp(void *arg) {
     (void)arg;
     ksleep(500);                                    /* връзката се вдига */
-    for (int t = 0; t < 100 && !net.link(); t++) ksleep(100);   /* до 10 с за договаряне на скоростта */
-    if (!net.link()) {                              /* няма кабел: чакаме го, без да заемаме мрежата */
+    for (int t = 0; t < 100 && !nic_link(); t++) ksleep(100);   /* до 10 с за договаряне на скоростта */
+    if (!nic_link()) {                              /* няма кабел: чакаме го, без да заемаме мрежата */
         kprintf("[net] %s: no cable\n", net.nic);
         busy = 0;
         for (;;) {
             ksleep(1000);
             if (net.configured) return;             /* някой е пуснал dhcp ръчно */
-            if (!net.link()) continue;
+            if (!nic_link()) continue;
             uint64_t f = irq_save();
             int mine = !busy;
             if (mine) busy = 1;
@@ -715,6 +719,42 @@ static void boot_dhcp(void *arg) {
         if (update_supported()) update_check(0);            /* тихо: има ли нова версия */
     } else kprintf("[net] %s: no DHCP answer\n", net.nic);
     busy = 0;
+#ifdef TEST_NETCMD
+    ksleep(500);
+    kprintf("[test] %s\n", TEST_NETCMD);
+    net_command(TEST_NETCMD);                    /* само за автоматичните тестове */
+#endif
+}
+
+/* карта, появила се след стартиране (телефон по USB); предишната се пази, за да се върне */
+static struct netcfg saved;
+static int have_saved;
+
+void net_nic_added(void) {
+    uint64_t f = irq_save();
+    if (!have_saved) {                               /* запомняме вградената карта (без връзка) */
+        saved = net;
+        have_saved = 1;
+    }
+    net.configured = 0; net.ip = net.mask = net.gw = net.dns = 0;
+    int mine = !busy;
+    if (mine) busy = 1;
+    irq_restore(f);
+    rng_seed(net.mac, 6);
+    kprintf("[ OK ] Network: %s, MAC %02x:%02x:%02x:%02x:%02x:%02x\n", net.nic,
+            net.mac[0], net.mac[1], net.mac[2], net.mac[3], net.mac[4], net.mac[5]);
+    if (mine && kthread_spawn("dhcp", boot_dhcp, 0) < 0) busy = 0;
+}
+
+void net_nic_removed(void) {
+    uint64_t f = irq_save();
+    uint64_t rx = net.rx_packets, tx = net.tx_packets;
+    if (have_saved) { net = saved; have_saved = 0; }
+    else { net.has_nic = 0; net.link = 0; net.send = 0; net.recv = 0; net.info = 0; }
+    net.configured = 0; net.ip = net.mask = net.gw = net.dns = 0;
+    net.rx_packets = rx; net.tx_packets = tx;
+    irq_restore(f);
+    kprintf("[net] USB network removed\n");
 }
 
 extern const uint8_t ca_roots[], ca_roots_end[];

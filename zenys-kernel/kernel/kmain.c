@@ -13,6 +13,11 @@ static void usb_thread(void *a) {
     for (;;) { usb_poll(); usb_service(); ksleep(10); }
 }
 
+static void ehci_thread(void *a) {
+    (void)a;
+    for (;;) { ehci_service(); ksleep(250); }
+}
+
 void kmain(uint64_t mbi) {
     console_init();
     multiboot_parse(mbi);
@@ -51,8 +56,10 @@ void kmain(uint64_t mbi) {
         else kprintf("[INFO] Disk has no FAT32 file system\n");
     } else kprintf("[INFO] No disk found\n");
     if (usb_init()) kprintf("[ OK ] USB controller (xHCI), %d ports\n", usb.ports);
+    if (ehci_init()) kprintf("[ OK ] USB 2 controller (EHCI)\n");
     net_init();
     __asm__ volatile("sti");
+    if (ehci_present()) kthread_spawn("ehci", ehci_thread, 0);
     if (usb.controller) kthread_spawn("usb", usb_thread, 0);
 #ifdef TEST_AUTOINSTALL
     install_start();                     /* само за автоматичните тестове (make TEST=autoinstall) */

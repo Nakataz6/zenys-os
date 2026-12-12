@@ -804,6 +804,8 @@ static void draw_settings(struct win *w) {
     } else {
         ksprintf(s, "Мрежа: %s", net.configured ? "свързана" : net.has_nic ? "няма връзка" : "няма поддържана мрежова карта");
         gfx_text(&screen, &font_small, x + 18, y + 52, s, C_MUTED);
+        if (!net.configured && ehci_present())
+            gfx_text(&screen, &font_small, x + 18, y + 72, "Телефон с Android: USB кабел + „USB тетъринг“ в настройките му.", C_MUTED);
     }
     y += 136;
     gfx_text(&screen, &font_bold, x, y, "Потребител", C_TEXT);

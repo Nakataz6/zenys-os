@@ -32,7 +32,15 @@ void tg3_info(void);
 int tg3_known(uint16_t vendor, uint16_t device);
 extern char tg3_diag[160];
 
+/* USB 2 и телефон като мрежова карта (ehci.c) */
+int  ehci_init(void);
+void ehci_service(void);
+int  ehci_present(void);
+extern char ehci_diag[160];
+
 /* стек (net.c) */
+void net_nic_added(void);            /* появи се карта (напр. телефон по USB): DHCP */
+void net_nic_removed(void);          /* картата е извадена: връщаме предишната */
 void net_init(void);                 /* търси мрежова карта и пуска DHCP във фонов режим */
 void net_poll(void);                 /* обработва приетите пакети (вика се често) */
 int  net_command(const char *line);  /* 0 = пусната, -1 = мрежата е заета */  /* ifconfig, ping, host, http, dhcp – в отделна задача */

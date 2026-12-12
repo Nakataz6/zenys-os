@@ -75,7 +75,7 @@ static int supported(uint16_t v, uint16_t d, int c, int s, int p) {
     if (c == 0x01) return (s == 0x06 && p == 1) || s == 0x01;
     if (c == 0x02) return e1000_known(v, d) || tg3_known(v, d);
     if (c == 0x03) return 1;                                     /* рисуваме през екрана от GRUB/UEFI */
-    if (c == 0x0C && s == 0x03) return p == 0x30;
+    if (c == 0x0C && s == 0x03) return p == 0x30 || p == 0x20;
     if (c == 0x04 || c == 0x0D || c == 0x07 || (c == 0x08 && s == 0x05) || (c == 0x0C && s == 0x00)) return 0;
     return -1;
 }
