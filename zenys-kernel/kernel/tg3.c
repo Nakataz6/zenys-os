@@ -147,7 +147,7 @@ static volatile struct status_blk *st;
 static uint8_t *rxbuf, *txbuf;
 static int ret_ptr, std_prod, tx_prod;
 static int link_up, link_speed, link_full;
-static uint64_t link_checked, last_kick;
+static uint64_t link_checked, last_kick, link_down_since;
 static const char *model;
 char tg3_diag[160];
 
@@ -183,6 +183,103 @@ static int mii_wr(int reg, uint32_t val) {
     wrf(MAC_MI_COM, (1u << 21) | (uint32_t)reg << 16 | (val & 0xFFFF) | MI_CMD_WRITE | MI_BUSY);
     for (int i = 0; i < 5000; i++) { udelay(10); if (!(rd(MAC_MI_COM) & MI_BUSY)) { udelay(5); return 0; } }
     return -1;
+}
+
+/* допълнителни регистри на физическия слой на Broadcom */
+#define MII_DSP_RW_PORT  0x15
+#define MII_DSP_ADDRESS  0x17
+#define MII_AUX_CTRL     0x18
+#define MII_ISTAT        0x1A
+#define MII_IMASK        0x1B
+#define MII_MISC_SHDW    0x1C
+#define OTP_MODE         0x7500
+#define OTP_CTRL         0x7504
+#define OTP_STATUS       0x7508
+#define OTP_ADDRESS      0x750C
+#define OTP_READ_DATA    0x7514
+
+static int auxctl_rd(int sel, uint32_t *v) {
+    if (mii_wr(MII_AUX_CTRL, (uint32_t)sel << 12 | 0x7)) return -1;
+    return mii_rd(MII_AUX_CTRL, v);
+}
+static int auxctl_wr(int sel, uint32_t v) {
+    if (sel == 7) v |= 0x8000;                            /* MISC: разрешение за запис */
+    return mii_wr(MII_AUX_CTRL, v | sel);
+}
+static int smdsp(int on) {                                /* достъп до DSP на физическия слой */
+    uint32_t v;
+    if (auxctl_rd(0, &v)) return -1;
+    v = on ? (v | 0x0800) : (v & ~0x0800u);
+    return auxctl_wr(0, v | 0x0400);
+}
+static void dsp_wr(uint32_t reg, uint32_t v) { mii_wr(MII_DSP_ADDRESS, reg); mii_wr(MII_DSP_RW_PORT, v); }
+
+static int otp_cmd(uint32_t cmd) {
+    wr(OTP_CTRL, cmd | 1); wr(OTP_CTRL, cmd);
+    for (int i = 0; i < 100; i++) { if (rd(OTP_STATUS) & 1) return 0; udelay(10); }
+    return -1;
+}
+/* фабрични настройки на физическия слой, записани в чипа (OTP) */
+static uint32_t otp_phycfg(void) {
+    wr(OTP_MODE, 1);
+    if (otp_cmd(8)) return 0;
+    wr(OTP_ADDRESS, 0xA0);
+    if (otp_cmd(0)) return 0;
+    uint32_t top = rd(OTP_READ_DATA);
+    wr(OTP_ADDRESS, 0x80);
+    if (otp_cmd(0)) return 0;
+    uint32_t bot = rd(OTP_READ_DATA);
+    return (top & 0xFFFF) << 16 | bot >> 16;
+}
+
+static uint32_t phy_otp, phy_bmcr_after, phy_resets;
+
+/* събужда и рестартира физическия слой, както прави драйверът на производителя */
+static void phy_init(void) {
+    auxctl_wr(2, 0);                                      /* без пестене на енергия / изолиране (оставени от BIOS за WOL) */
+    int not_ax = (chip_id >> 8) != 0x57840;
+    uint32_t cpmu = 0;
+    if (not_ax) {
+        cpmu = rd(CPMU_CTRL);
+        if (cpmu & 0x00010000) wr(CPMU_CTRL, cpmu & ~0x00010000u);   /* GPHY_10MB_RXONLY */
+    }
+    uint32_t v = 0;
+    mii_wr(MII_BMCR, 0x8000);                             /* рестарт на физическия слой */
+    for (int i = 0; i < 5000; i++) {
+        if (!mii_rd(MII_BMCR, &v) && !(v & 0x8000)) { udelay(40); break; }
+        udelay(10);
+    }
+    phy_bmcr_after = v;
+    if (cpmu & 0x00010000) { dsp_wr(0x0F08, 0x0200 | 0x0001); wr(CPMU_CTRL, cpmu); }
+    if (!not_ax) {
+        v = rd(CPMU_LSPD_1000MB_CLK);
+        if ((v & 0x001F0000u) == 0x00110000u) { udelay(40); wrf(CPMU_LSPD_1000MB_CLK, v & ~0x001F0000u); }
+    }
+    if (not_ax) {
+        phy_otp = otp_phycfg();
+        if (!phy_otp) phy_otp = 0x286C1640;
+        if (!smdsp(1)) {
+            uint32_t o = phy_otp;
+            dsp_wr(0x0001, ((o & 0xE0) >> 1) | 7);
+            dsp_wr(0x001F, ((o & 0x300) >> 1) | ((o & 0x400) >> 1));
+            dsp_wr(0x601F, ((o & 0x800) >> 11) | 2);
+            dsp_wr(0x0F75, (o & 0xFF000000u) >> 24);
+            dsp_wr(0x0F96, (o & 0xF000) >> 8);
+            dsp_wr(0x0F97, ((o & 0xE00000) >> 11) | ((o & 0x1C0000) >> 16));
+            smdsp(0);
+        }
+    }
+    mii_wr(MII_MISC_SHDW, 0x8000 | 0x1400 | 0x1F);        /* без автоматично изключване (APD) */
+    mii_wr(MII_MISC_SHDW, 0x8000 | 0x2800 | 0x0001);
+    if (!smdsp(1)) { mii_wr(MII_DSP_ADDRESS, 0x000A); mii_wr(MII_DSP_RW_PORT, 0x010B); smdsp(0); }   /* поправка за трептене */
+    if (!auxctl_rd(7, &v)) auxctl_wr(7, v | 0x0010);      /* по-ниска скорост при лош кабел */
+    auxctl_wr(2, 0);
+    mii_rd(MII_ISTAT, &v); mii_rd(MII_ISTAT, &v);
+    mii_wr(MII_IMASK, 0xFFFF);
+    mii_wr(MII_ADVERTISE, 0x01E1);                        /* 10/100, пълен и полудуплекс */
+    mii_wr(MII_CTRL1000, 0x0300);                         /* 1000 */
+    mii_wr(MII_BMCR, 0x1200);                             /* автоматично договаряне */
+    phy_resets++;
 }
 
 static int pci_cap(int id) {
@@ -264,6 +361,11 @@ static void link_tick(void) {
     if (t - link_checked < 50 && link_checked) return;    /* веднъж на половин секунда */
     link_checked = t;
     link_check();
+    if (link_up) link_down_since = t;
+    else if (t - link_down_since > 1500) {               /* 15 с без връзка: събуждаме физическия слой отново */
+        link_down_since = t;
+        phy_init();
+    }
 }
 
 int tg3_link(void) {
@@ -447,10 +549,8 @@ int tg3_init(void) {
     uint32_t id1 = 0, id2 = 0;
     if (mii_rd(MII_PHYSID1, &id1) || mii_rd(MII_PHYSID2, &id2)) return fail("PHY does not answer");
     phy_id = id1 << 16 | id2;
-    mii_wr(MII_ADVERTISE, 0x01E1);
-    mii_wr(MII_CTRL1000, 0x0300);
-    mii_wr(MII_BMCR, 0x1200);
-    link_up = 0; link_checked = 0;
+    phy_init();
+    link_up = 0; link_checked = 0; link_down_since = timer_ticks();
 
     /* без групови адреси; правилата за приемане както при производителя */
     for (int k = 0; k < 4; k++) wr(MAC_HASH_REG_0 + k * 4, 0);
@@ -525,7 +625,10 @@ void tg3_info(void) {
     if (!regs) return;
     uint32_t bmsr = 0, aux = 0;
     uint64_t f = irq_save();
+    uint32_t bmcr = 0, adv = 0, lpa = 0, pwr = 0, misc = 0;
     mii_rd(MII_BMSR, &bmsr); mii_rd(MII_BMSR, &bmsr); mii_rd(MII_AUX_STAT, &aux);
+    mii_rd(MII_BMCR, &bmcr); mii_rd(MII_ADVERTISE, &adv); mii_rd(0x05, &lpa);
+    auxctl_rd(2, &pwr); auxctl_rd(7, &misc);
     irq_restore(f);
     if (link_up) kprintf("  speed   %d Mbit/s, %s duplex\n", link_speed, link_full ? "full" : "half");
     kprintf("  [tg3] %s\n", tg3_diag);
@@ -533,4 +636,6 @@ void tg3_info(void) {
             st->idx[0].rx_prod, ret_ptr, st->idx[0].tx_cons, tx_prod);
     kprintf("  [tg3] rdma %x wdma %x bufmgr %x nobd %d discard %d err %d\n", rd(RDMAC_STATUS), rd(WDMAC_STATUS),
             rd(BUFMGR_STATUS), rd(RCVLPC_NO_RCV_BD_CNT), rd(RCVLPC_IN_DISCARDS), rd(RCVLPC_IN_ERRORS));
+    kprintf("  [tg3] bmcr %x/%x adv %x lpa %x pwr %x misc %x cpmu %x otp %x resets %d\n", phy_bmcr_after, bmcr, adv, lpa,
+            pwr, misc, rd(CPMU_CTRL), phy_otp, phy_resets);
 }
